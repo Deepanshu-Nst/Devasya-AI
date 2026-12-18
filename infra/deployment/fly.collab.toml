@@ -1,0 +1,33 @@
+# Template for the DEVASYA collaboration service (Hocuspocus). No secrets here.
+# M1 ships the service boundary only (rejects every connection); auth and persistence arrive in M2.
+app = "devasya-collab"
+primary_region = "iad"
+
+[build]
+  dockerfile = "../../apps/collab/Dockerfile"
+
+[env]
+  COLLAB_ENV = "production"
+  COLLAB_HOST = "0.0.0.0"
+  COLLAB_PORT = "1234"
+  LOG_LEVEL = "info"
+  COLLAB_AUTH_MODE = "disabled"
+
+[http_service]
+  internal_port = 1234
+  force_https = true
+  # WebSocket connections are long-lived; keep one machine up.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

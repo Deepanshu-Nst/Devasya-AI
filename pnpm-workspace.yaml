@@ -1,2 +1,11 @@
-ignoredBuiltDependencies:
+packages:
+  - apps/web
+  - apps/collab
+  - packages/*
+
+# pnpm 10 blocks dependency lifecycle scripts by default. Only allow the
+# native/binary packages that need them.
+onlyBuiltDependencies:
+  - esbuild
   - sharp
+  - unrs-resolver

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Devasya">
+  <rect width="512" height="512" rx="112" fill="#1b1d26"/>
+  <path d="M168 128h104c70 0 120 50 120 128s-50 128-120 128H168V128Zm56 52v152h44c38 0 64-28 64-76s-26-76-64-76h-44Z" fill="#f4f5f8"/>
+  <circle cx="392" cy="136" r="26" fill="#5b5bd6"/>
+</svg>

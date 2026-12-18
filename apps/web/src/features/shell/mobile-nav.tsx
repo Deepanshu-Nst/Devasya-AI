@@ -1,0 +1,41 @@
+"use client";
+
+import { Menu } from "lucide-react";
+import { useState } from "react";
+
+import { Button } from "@devasya/ui/components/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@devasya/ui/components/sheet";
+
+import { Brand } from "./brand";
+import { NavList } from "./nav-list";
+
+export function MobileNav() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open navigation">
+          <Menu aria-hidden="true" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="p-2">
+        <SheetHeader className="p-0">
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <SheetDescription className="sr-only">Move between Devasya sections.</SheetDescription>
+          <div className="flex h-10 items-center">
+            <Brand />
+          </div>
+        </SheetHeader>
+        <NavList onNavigate={() => setOpen(false)} />
+      </SheetContent>
+    </Sheet>
+  );
+}

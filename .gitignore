@@ -1,24 +1,70 @@
-# v0 sandbox internal files
+# ---------------------------------------------------------------
+# Secrets and environment files. Only *.example templates are tracked.
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+service-account*.json
+
+# ---------------------------------------------------------------
+# JavaScript / TypeScript
+# ---------------------------------------------------------------
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+venv311/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------
+# ML artifacts: weights, datasets and run outputs never go in Git.
+# ---------------------------------------------------------------
+ml/**/artifacts/
+ml/**/data/raw/
+ml/**/data/processed/
+ml/**/runs/
+*.safetensors
+*.bin
+*.pt
+*.onnx
+*.ckpt
+
+# ---------------------------------------------------------------
+# OS / editors / v0 sandbox
+# ---------------------------------------------------------------
+.DS_Store
+.idea/
+*.swp
 __v0_runtime_loader.js
 __v0_devtools.tsx
 __v0_jsx-dev-runtime.ts
 .snowflake/
 .v0-trash/
-.vercel/
 next.user-config.*
-
-# Environment variables
-.env*.local
-.env
-
-
-# Common ignores
-node_modules
-.next/
-.DS_Store
-venv/
-__pycache__/
-*.pyc
-.env.env
-venv311/
-venv/

@@ -2,7 +2,8 @@ from sqlalchemy import create_engine, inspect
 import os
 import sys
 
-db_url = "***REMOVED-NEON-CONNECTION-STRING***"
+# Credential removed in M1 (was hard-coded). Rotate the Neon password; see docs/milestones/M1.md.
+db_url = os.environ["DATABASE_URL"]
 try:
     engine = create_engine(db_url)
     inspector = inspect(engine)
