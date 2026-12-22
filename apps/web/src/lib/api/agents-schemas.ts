@@ -30,6 +30,11 @@ export const planStepSchema = z.object({
     .nullish()
     .transform((value) => value ?? null),
   status: planStepStatusSchema.default("pending"),
+  /** M9: why a failed step failed (tool error code), when the server records it. */
+  error_code: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
 });
 export type PlanStep = z.infer<typeof planStepSchema>;
 
@@ -57,6 +62,16 @@ export const workflowSchema = z.enum([
 ]);
 export type Workflow = z.infer<typeof workflowSchema>;
 
+export const runOutcomeSchema = z.enum(["succeeded", "partial", "failed"]);
+export type RunOutcome = z.infer<typeof runOutcomeSchema>;
+
+export const runStepCountsSchema = z.object({
+  done: z.number().default(0),
+  failed: z.number().default(0),
+  not_run: z.number().default(0),
+});
+export type RunStepCounts = z.infer<typeof runStepCountsSchema>;
+
 export const agentRunSchema = z.object({
   id,
   workspace_id: id,
@@ -78,6 +93,19 @@ export const agentRunSchema = z.object({
     answer: z
       .string()
       .nullish()
+      .transform((value) => value ?? null),
+    /**
+     * M9 truthful outcome of a completed run: `partial` when some steps failed. Older
+     * payloads omit it; an unknown value from a newer server is treated as absent.
+     */
+    outcome: runOutcomeSchema
+      .nullish()
+      .catch(null)
+      .transform((value) => value ?? null),
+    /** M9 step counts (`not_run`: planned but never executed). */
+    steps: runStepCountsSchema
+      .nullish()
+      .catch(null)
       .transform((value) => value ?? null),
   }),
   usage: z.object({

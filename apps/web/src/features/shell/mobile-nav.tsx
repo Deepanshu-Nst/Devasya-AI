@@ -14,7 +14,8 @@ import {
 } from "@devasya/ui/components/sheet";
 
 import { Brand } from "./brand";
-import { NavList } from "./nav-list";
+import { ApiUnreachableAlert } from "./api-status";
+import { NavList, SettingsNavLink } from "./nav-list";
 import { PageTreeSection } from "./page-tree-section";
 
 export function MobileNav() {
@@ -37,6 +38,10 @@ export function MobileNav() {
         </SheetHeader>
         <NavList onNavigate={() => setOpen(false)} />
         <PageTreeSection onNavigate={() => setOpen(false)} />
+        <div className="mt-auto flex flex-col gap-2">
+          <ApiUnreachableAlert />
+          <SettingsNavLink onNavigate={() => setOpen(false)} />
+        </div>
       </SheetContent>
     </Sheet>
   );

@@ -1,18 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
-
-import { Badge } from "@devasya/ui/components/badge";
 
 import { PageHeader } from "@/components/page-header";
 import { ApiStatus } from "@/features/shell/api-status";
 
+import { useWorkspaceScope } from "../workspace/use-workspace";
+import { CapabilitiesList } from "./capabilities-section";
 import { ThemeSetting } from "./theme-setting";
-
-const PLANNED_SETTINGS = [
-  { label: "Account and sign-in", milestone: "M2" },
-  { label: "AI model and data controls", milestone: "M4" },
-  { label: "Voice and microphone preferences", milestone: "M5" },
-] as const;
 
 function Section({
   title,
@@ -34,12 +30,17 @@ function Section({
   );
 }
 
+const LINK_CLASS = "text-accent w-fit text-sm font-medium underline-offset-4 hover:underline";
+
 export function SettingsView() {
+  const scope = useWorkspaceScope();
+  const isOwner = scope?.role === "owner";
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <PageHeader
         title="Settings"
-        description="Appearance works now. Everything else is planned."
+        description="Appearance, people, connected tools and what this server can do."
       />
       <Section title="Appearance" description="Choose how Devasya looks. Saved in this browser.">
         <ThemeSetting />
@@ -48,10 +49,7 @@ export function SettingsView() {
         title="Members and sharing"
         description="See who has access to this workspace, change roles and invite people."
       >
-        <Link
-          href="/settings/members"
-          className="text-accent w-fit text-sm font-medium underline-offset-4 hover:underline"
-        >
+        <Link href="/settings/members" className={LINK_CLASS}>
           Manage members
         </Link>
       </Section>
@@ -59,28 +57,28 @@ export function SettingsView() {
         title="Integrations"
         description="MCP access tokens for other tools, and external MCP servers for the agent."
       >
-        <Link
-          href="/settings/integrations"
-          className="text-accent w-fit text-sm font-medium underline-offset-4 hover:underline"
-        >
+        <Link href="/settings/integrations" className={LINK_CLASS}>
           Manage integrations
         </Link>
       </Section>
+      {isOwner ? (
+        <Section
+          title="Responsible AI"
+          description="Safety signals, model versions and evaluation results for this workspace."
+        >
+          <Link href="/responsible-ai" className={LINK_CLASS}>
+            Open Responsible AI
+          </Link>
+        </Section>
+      ) : null}
+      <Section
+        title="Capabilities"
+        description="What this Devasya server can do right now. Anything unavailable shows the reason, so an administrator can fix the setup."
+      >
+        <CapabilitiesList />
+      </Section>
       <Section title="API connection" description="Live check of the Devasya API health endpoint.">
         <ApiStatus variant="detail" />
-      </Section>
-      <Section title="Planned settings" description="These are not available yet.">
-        <ul className="flex flex-col gap-2 text-sm">
-          {PLANNED_SETTINGS.map((item) => (
-            <li
-              key={item.label}
-              className="text-muted-foreground flex items-center justify-between gap-2"
-            >
-              {item.label}
-              <Badge variant="accent">Planned for {item.milestone}</Badge>
-            </li>
-          ))}
-        </ul>
       </Section>
     </div>
   );

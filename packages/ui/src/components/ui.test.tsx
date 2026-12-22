@@ -24,10 +24,10 @@ describe("Button", () => {
 });
 
 describe("EmptyState", () => {
-  it("renders title, description and planned milestone badge", () => {
-    render(<EmptyState icon={Inbox} title="Nothing here" description="Soon." plannedFor="M2" />);
+  it("renders title and description", () => {
+    render(<EmptyState icon={Inbox} title="Nothing here" description="Soon." />);
     expect(screen.getByRole("heading", { name: "Nothing here" })).toBeInTheDocument();
-    expect(screen.getByText("Planned for M2")).toBeInTheDocument();
+    expect(screen.getByText("Soon.")).toBeInTheDocument();
   });
 });
 

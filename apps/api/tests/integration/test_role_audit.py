@@ -134,6 +134,7 @@ COLUMN_PRIVILEGES: dict[tuple[str, str, str], set[str]] = {
         "id",
         "idempotency_key",
         "limits",
+        "queue_name",  # M9 (0008)
         "request",
         "source",
         "thread_id",
@@ -141,7 +142,12 @@ COLUMN_PRIVILEGES: dict[tuple[str, str, str], set[str]] = {
         "workflow",
         "workspace_id",
     },
-    ("agent_runs", "devasya_app", "UPDATE"): {"cancel_requested_at", "resume_requested_at"},
+    # M9 (0008): a user retry/decision adopts a run into the API's queue.
+    ("agent_runs", "devasya_app", "UPDATE"): {
+        "cancel_requested_at",
+        "queue_name",
+        "resume_requested_at",
+    },
     ("agent_runs", "devasya_worker", "UPDATE"): {
         "attempts",
         "checkpoint_id",
@@ -471,6 +477,7 @@ COLUMN_PRIVILEGES: dict[tuple[str, str, str], set[str]] = {
         "created_by",
         "icon",
         "id",
+        "origin",  # M9 (0008)
         "parent_page_id",
         "position",
         "title",
@@ -536,11 +543,12 @@ COLUMN_PRIVILEGES: dict[tuple[str, str, str], set[str]] = {
     ("workspaces", "devasya_app", "INSERT"): {
         "id",
         "is_personal",
+        "is_sample",  # M9 (0008): set once, never updatable
         "name",
         "owner_user_id",
         "slug",
     },
-    ("workspaces", "devasya_app", "UPDATE"): {"name", "slug"},
+    ("workspaces", "devasya_app", "UPDATE"): {"name", "sample_dismissed_at", "slug"},
     ("workspaces", "devasya_invites", "SELECT"): {"id", "name"},
 }
 

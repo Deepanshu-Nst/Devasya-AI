@@ -36,6 +36,18 @@ class AgentSweeper:
         self._interval = interval_seconds
 
     async def sweep_once(self) -> int:
+        for run_id, workspace_id, user_id in await self._store.expire_queued():
+            payload = {
+                "code": "expired",
+                "message": (
+                    "No worker started this task in time. Start it again if you still need it."
+                ),
+                "retryable": True,
+            }
+            await self._store.append_event(run_id, workspace_id, user_id, "error", payload)
+            await self._store.append_event(
+                run_id, workspace_id, user_id, "status", {"status": "failed"}
+            )
         for run_id, workspace_id, user_id in await self._store.fail_exhausted():
             payload = {
                 "code": "worker_crashed",

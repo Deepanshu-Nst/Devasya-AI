@@ -20,6 +20,8 @@ export const workspaceSummarySchema = z.object({
   name: z.string(),
   slug: z.string(),
   is_personal: z.boolean(),
+  /** Demo workspace created by POST /me/sample-workspace. Older APIs omit it. */
+  is_sample: z.boolean().default(false),
   role: workspaceRoleSchema,
   created_at: z.string(),
   updated_at: z.string(),
@@ -41,6 +43,11 @@ export const pageNodeSchema = z.object({
   icon: z.string().nullable(),
   position: z.union([z.number(), z.string()]),
   has_children: z.boolean(),
+  /**
+   * How the page was created ("capture", "import", "sample"); null for pages made in the
+   * editor. Optional so older API responses and existing fixtures stay valid.
+   */
+  origin: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -65,6 +72,23 @@ export type PageDetail = z.infer<typeof pageDetailSchema>;
 export function paginatedSchema<T extends z.ZodType>(item: T) {
   return z.object({ items: z.array(item), next_cursor: z.string().nullable() });
 }
+
+export const pageOriginSchema = z.enum(["capture", "import", "sample"]);
+export type PageOrigin = z.infer<typeof pageOriginSchema>;
+
+/** An entry of GET /workspaces/{ws}/pages/recent. Unknown origins are kept as null. */
+export const recentPageSchema = z.object({
+  id,
+  workspace_id: id,
+  parent_page_id: id.nullable(),
+  title: z.string(),
+  icon: z.string().nullable(),
+  origin: pageOriginSchema.nullable().catch(null).default(null),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type RecentPage = z.infer<typeof recentPageSchema>;
+export const recentPagesSchema = z.object({ items: z.array(recentPageSchema) });
 
 export const pageNodePageSchema = paginatedSchema(pageNodeSchema);
 export type PageNodePage = z.infer<typeof pageNodePageSchema>;

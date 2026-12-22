@@ -41,6 +41,7 @@ from devasya_api.agents.limits import (
 from devasya_api.agents.llm import AgentLLM
 from devasya_api.agents.multi.graph import SupervisorGraph
 from devasya_api.agents.multi.graph import initial_state as multi_initial_state
+from devasya_api.agents.outcome import ALL_STEPS_FAILED, step_outcome
 from devasya_api.agents.store import ClaimedRun, RunStore
 from devasya_api.agents.tooling import registry_with_external_tools
 from devasya_api.core.config import Settings
@@ -359,11 +360,38 @@ class AgentRuntime:
                     "internal_error", "The run stopped before it finished.", retryable=True
                 ),
             )
+        outcome = step_outcome(values)
         result = {
             "citations": values.get("citations", []),
             "changeset_ids": values.get("changeset_ids", []),
             "answer": values.get("answer"),
+            **outcome.as_result(),
         }
+        if outcome.outcome == "failed":
+            # M9: a graph that finished with every step failed did not complete the task.
+            # The graph has ended, so a retry could not redo the steps: not retryable.
+            await self._event(
+                claimed,
+                "error",
+                {
+                    "code": ALL_STEPS_FAILED,
+                    "message": outcome.failure_message(),
+                    "retryable": False,
+                    "step_errors": list(dict.fromkeys(outcome.error_codes))[:10],
+                },
+            )
+            await self._event(claimed, "status", {"status": "failed"})
+            if not await self.store.finish(
+                claimed.id,
+                claimed.owner,
+                "failed",
+                summary=values.get("summary"),
+                result=result,
+                usage=usage,
+                error_code=ALL_STEPS_FAILED,
+            ):
+                return "lease_lost", usage, None
+            return "failed", usage, ALL_STEPS_FAILED
         await self._event(claimed, "status", {"status": "completed"})
         if not await self.store.finish(
             claimed.id,

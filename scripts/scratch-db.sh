@@ -6,14 +6,15 @@
 #   scripts/scratch-db.sh create devasya_tmp_eval
 #   scripts/scratch-db.sh drop   devasya_tmp_eval
 #
-# Only names starting with devasya_tmp_ are accepted. Runs psql inside the postgres
+# Only names starting with devasya_tmp_, and the dedicated end-to-end database devasya_e2e
+# (M9), are accepted. Runs psql inside the postgres
 # container as the superuser (local tooling only; never used at runtime).
 set -euo pipefail
 
 action="${1:-}"
 name="${2:-}"
-if [[ ! "$name" =~ ^devasya_tmp_[a-z0-9_]{1,40}$ ]]; then
-  echo "usage: $0 create|drop devasya_tmp_<name>" >&2
+if [[ ! "$name" =~ ^devasya_tmp_[a-z0-9_]{1,40}$ && "$name" != "devasya_e2e" ]]; then
+  echo "usage: $0 create|drop devasya_tmp_<name>|devasya_e2e" >&2
   exit 2
 fi
 cd "$(dirname "$0")/.."

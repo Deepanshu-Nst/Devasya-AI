@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus, FileText } from "lucide-react";
+import { FilePlus, FileText, Inbox } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -64,10 +64,22 @@ export function PagesView() {
         title="No pages yet"
         description={
           canEdit
-            ? "Pages you create appear here and in the sidebar."
+            ? "Create your first page, or capture a note or import a Markdown file. Pages appear here and in the sidebar."
             : "Nothing has been shared in this workspace yet."
         }
-        actions={createButton}
+        actions={
+          canEdit ? (
+            <>
+              {createButton}
+              <Button asChild variant="outline">
+                <Link href="/inbox">
+                  <Inbox aria-hidden="true" />
+                  Capture or import
+                </Link>
+              </Button>
+            </>
+          ) : null
+        }
       />
     );
   } else {

@@ -88,10 +88,15 @@ async def startup(ctx: dict[str, Any]) -> None:
         agent_tool_services=services,
     )
     _apply_test_plugin(ctx, settings)
+    # M9: bound to this worker's queue, so it never claims or sweeps runs that another
+    # environment (for example the e2e suite) created in the same database.
     store = RunStore(
         worker_sessions,
         lease_seconds=settings.agent_lease_seconds,
         approval_ttl_hours=settings.agent_approval_ttl_hours,
+        queue_name=settings.agent_queue_name,
+        resume_min_seconds=settings.agent_resume_min_seconds,
+        queued_max_age_hours=settings.agent_queued_max_age_hours,
     )
     queue = AgentQueue(ctx["redis"], settings.agent_queue_name)
     runtime = AgentRuntime(
@@ -104,15 +109,26 @@ async def startup(ctx: dict[str, Any]) -> None:
         checkpointer=saver,
     )
     stop = asyncio.Event()
-    sweeper = AgentSweeper(store, queue, interval_seconds=sweep_interval(settings))
     ctx.update(
         agent_runtime=runtime,
         agent_pool=pool,
         agent_engines=(worker_engine, app_engine),
-        sweeper_stop=stop,
-        sweeper_task=asyncio.create_task(sweeper.run(stop), name="agent-sweeper"),
     )
-    logger.info("agent worker started", extra={"queue": settings.agent_queue_name})
+    if settings.agent_sweeper_enabled:
+        sweeper = AgentSweeper(store, queue, interval_seconds=sweep_interval(settings))
+        ctx.update(
+            sweeper_stop=stop,
+            sweeper_task=asyncio.create_task(sweeper.run(stop), name="agent-sweeper"),
+        )
+    else:
+        logger.warning(
+            "agent sweeper disabled: interrupted runs are not recovered automatically",
+            extra={"queue": settings.agent_queue_name},
+        )
+    logger.info(
+        "agent worker started",
+        extra={"queue": settings.agent_queue_name, "sweeper": settings.agent_sweeper_enabled},
+    )
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:

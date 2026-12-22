@@ -17,6 +17,9 @@ class Workspace(Base):
     slug: Mapped[str] = mapped_column(Text, unique=True)
     owner_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
     is_personal: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # M9 (migration 0008): a separate workspace holding only synthetic demo content.
+    is_sample: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    sample_dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )

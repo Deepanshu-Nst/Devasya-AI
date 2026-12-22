@@ -98,15 +98,35 @@ _CLAIM_TEMPLATE = """
         completed_at = CASE WHEN r.status = 'failed' THEN NULL ELSE r.completed_at END,
         deadline_at = CASE WHEN r.status = 'failed'
             THEN now() + make_interval(secs => CAST(:timeout AS double precision))
+            -- M9: time spent waiting for a human decision does not count against the run's
+            -- deadline, and a resumed run always gets at least :resume_min seconds.
+            WHEN r.status = 'waiting_approval' AND r.deadline_at IS NOT NULL THEN GREATEST(
+                r.deadline_at + GREATEST(now() - COALESCE(r.waiting_since, now()), interval '0'),
+                now() + make_interval(secs => CAST(:resume_min AS double precision)))
             ELSE r.deadline_at END,
         usage = CASE WHEN r.status = 'failed'
             THEN jsonb_set(r.usage - 'window_start', '{window_start}', r.usage - 'window_start')
             ELSE r.usage END
     FROM prev
-    WHERE r.id = prev.id AND (@CLAIMABLE@)
+    WHERE r.id = prev.id AND (@CLAIMABLE@) @QUEUE@
     RETURNING @COLUMNS@, prev.prev_status
 """
-_CLAIM_SQL = text(_CLAIM_TEMPLATE.replace("@CLAIMABLE@", CLAIMABLE).replace("@COLUMNS@", _COLUMNS))
+# M9: a store bound to a queue only claims, sweeps and expires runs stamped with that queue
+# (``agent_runs.queue_name``). Runs from other queues/environments, and legacy runs without a
+# queue, are never touched by it.
+_QUEUE_FILTER = "AND r.queue_name = :queue"
+
+
+def _claim_sql(scoped: bool) -> Any:
+    return text(
+        _CLAIM_TEMPLATE.replace("@CLAIMABLE@", CLAIMABLE)
+        .replace("@COLUMNS@", _COLUMNS)
+        .replace("@QUEUE@", _QUEUE_FILTER if scoped else "")
+    )
+
+
+_CLAIM_SQL = _claim_sql(False)
+_CLAIM_SQL_SCOPED = _claim_sql(True)
 
 _RENEW = text(
     """
@@ -208,23 +228,36 @@ _MARK_TOOLS_CANCELLED = text(
     """
 )
 
-_SWEEP = text(
-    f"""
+_SWEEP_TEMPLATE = f"""
     SELECT r.id, r.attempts FROM agent_runs r
     WHERE ({CLAIMABLE})
       AND (r.status <> 'queued' OR r.created_at < now() - interval '3 seconds')
+      @QUEUE@
     ORDER BY r.created_at
     LIMIT :batch
     """  # noqa: S608 - constant fragment
-)
+_SWEEP = text(_SWEEP_TEMPLATE.replace("@QUEUE@", ""))
+_SWEEP_SCOPED = text(_SWEEP_TEMPLATE.replace("@QUEUE@", _QUEUE_FILTER))
 
-_FAIL_EXHAUSTED = text(
-    """
-    UPDATE agent_runs SET status = 'failed', error_code = 'worker_crashed',
+_FAIL_EXHAUSTED_TEMPLATE = """
+    UPDATE agent_runs r SET status = 'failed', error_code = 'worker_crashed',
         completed_at = now(), lease_owner = NULL, lease_expires_at = NULL
-    WHERE status IN ('queued', 'planning', 'running') AND lease_expires_at < now()
-      AND attempts >= :max_attempts
-    RETURNING id, workspace_id, user_id
+    WHERE r.status IN ('queued', 'planning', 'running') AND r.lease_expires_at < now()
+      AND r.attempts >= :max_attempts @QUEUE@
+    RETURNING r.id, r.workspace_id, r.user_id
+    """
+_FAIL_EXHAUSTED = text(_FAIL_EXHAUSTED_TEMPLATE.replace("@QUEUE@", ""))
+_FAIL_EXHAUSTED_SCOPED = text(_FAIL_EXHAUSTED_TEMPLATE.replace("@QUEUE@", _QUEUE_FILTER))
+
+# M9: a queued run nobody started within the policy window is failed instead of being started
+# hours or days after the user asked (only for the store's own queue).
+_EXPIRE_QUEUED = text(
+    """
+    UPDATE agent_runs r SET status = 'failed', error_code = 'expired',
+        completed_at = now(), lease_owner = NULL, lease_expires_at = NULL
+    WHERE r.status = 'queued' AND r.queue_name = :queue
+      AND r.created_at < now() - make_interval(hours => :max_age_hours)
+    RETURNING r.id, r.workspace_id, r.user_id
     """
 )
 
@@ -285,23 +318,41 @@ def _json(value: Any) -> str | None:
 class RunStore:
     """Thin async wrapper over the SQL above. One short transaction per call."""
 
-    def __init__(self, sessions: SessionFactory, *, lease_seconds: int, approval_ttl_hours: int):
+    def __init__(
+        self,
+        sessions: SessionFactory,
+        *,
+        lease_seconds: int,
+        approval_ttl_hours: int,
+        queue_name: str | None = None,
+        resume_min_seconds: float = 60.0,
+        queued_max_age_hours: int = 24,
+    ):
         self._sessions = sessions
         self.lease_seconds = lease_seconds
         self._ttl_hours = approval_ttl_hours
+        # None = unscoped (tests and evaluation harnesses that own their database).
+        self.queue_name = queue_name
+        self._resume_min = float(resume_min_seconds)
+        self._queued_max_age_hours = int(queued_max_age_hours)
+
+    def _scope(self) -> dict[str, Any]:
+        return {} if self.queue_name is None else {"queue": self.queue_name}
 
     async def claim(self, run_id: UUID, owner: str, *, timeout_seconds: float) -> ClaimedRun | None:
         async with self._sessions() as session, session.begin():
             row = (
                 (
                     await session.execute(
-                        _CLAIM_SQL,
+                        _CLAIM_SQL if self.queue_name is None else _CLAIM_SQL_SCOPED,
                         {
                             "id": run_id,
                             "owner": owner,
                             "lease": float(self.lease_seconds),
                             "timeout": float(timeout_seconds),
                             "ttl_hours": self._ttl_hours,
+                            "resume_min": self._resume_min,
+                            **self._scope(),
                         },
                     )
                 )
@@ -488,7 +539,10 @@ class RunStore:
     async def sweep_candidates(self, batch: int = 50) -> list[tuple[UUID, int]]:
         async with self._sessions() as session, session.begin():
             rows = (
-                await session.execute(_SWEEP, {"batch": batch, "ttl_hours": self._ttl_hours})
+                await session.execute(
+                    _SWEEP if self.queue_name is None else _SWEEP_SCOPED,
+                    {"batch": batch, "ttl_hours": self._ttl_hours, **self._scope()},
+                )
             ).all()
         return [(row[0], int(row[1])) for row in rows]
 
@@ -496,7 +550,26 @@ class RunStore:
         """Runs whose worker crashed ``MAX_CLAIM_ATTEMPTS`` times become ``failed``."""
         async with self._sessions() as session, session.begin():
             rows = (
-                await session.execute(_FAIL_EXHAUSTED, {"max_attempts": MAX_CLAIM_ATTEMPTS})
+                await session.execute(
+                    _FAIL_EXHAUSTED if self.queue_name is None else _FAIL_EXHAUSTED_SCOPED,
+                    {"max_attempts": MAX_CLAIM_ATTEMPTS, **self._scope()},
+                )
+            ).all()
+        return [(row[0], row[1], row[2]) for row in rows]
+
+    async def expire_queued(self) -> list[tuple[UUID, UUID, UUID]]:
+        """Fail queued runs of this store's queue that waited longer than the policy allows.
+
+        Unscoped stores (no queue) never expire anything: they cannot tell whose runs they are.
+        """
+        if self.queue_name is None:
+            return []
+        async with self._sessions() as session, session.begin():
+            rows = (
+                await session.execute(
+                    _EXPIRE_QUEUED,
+                    {"queue": self.queue_name, "max_age_hours": self._queued_max_age_hours},
+                )
             ).all()
         return [(row[0], row[1], row[2]) for row in rows]
 

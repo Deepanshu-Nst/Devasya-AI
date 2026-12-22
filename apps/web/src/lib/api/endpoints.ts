@@ -5,9 +5,12 @@ import {
   bootstrapSchema,
   pageDetailSchema,
   pageNodePageSchema,
+  recentPagesSchema,
   type Bootstrap,
   type PageDetail,
   type PageNode,
+  type PageOrigin,
+  type RecentPage,
 } from "./schemas";
 
 const MAX_TREE_PAGES = 50;
@@ -95,4 +98,19 @@ export function archivePage(workspaceId: string, pageId: string): Promise<void> 
     path: `/workspaces/${workspaceId}/pages/${pageId}`,
     schema: null,
   });
+}
+
+/** Recently created or updated pages, newest first, optionally only those of one origin. */
+export async function listRecentPages(
+  workspaceId: string,
+  options: { origin?: PageOrigin; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<RecentPage[]> {
+  const page = await api.request({
+    path: `/workspaces/${workspaceId}/pages/recent`,
+    query: { limit: options.limit ?? 20, origin: options.origin },
+    schema: recentPagesSchema,
+    signal,
+  });
+  return page.items;
 }

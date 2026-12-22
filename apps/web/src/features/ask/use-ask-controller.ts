@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { streamAsk } from "@/lib/api/ask";
+import { isApiError } from "@/lib/api/errors";
 import type { AskGraph } from "@/lib/api/graph-schemas";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -85,7 +86,9 @@ export function useAskController(onConversation: (conversationId: string) => voi
         } else {
           dispatch({
             type: "failed",
-            code: (error as { code?: string }).code ?? "ask_failed",
+            code:
+              (error as { code?: string }).code ??
+              (isApiError(error, "network") ? "network_error" : "ask_failed"),
             message: askErrorMessage(error),
           });
         }

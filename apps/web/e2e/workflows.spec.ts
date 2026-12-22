@@ -14,7 +14,9 @@ async function startWorkflow(
   task: string,
 ): Promise<string> {
   await page.goto("/delegate");
-  await expect(page.getByRole("heading", { level: 1, name: "Delegate" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Agents" })).toBeVisible();
+  // M9: the workflow is chosen automatically; experts pick one under "Advanced".
+  await page.getByText("Advanced", { exact: true }).click();
   await page.getByTestId(`workflow-${workflow}`).check();
   await page.getByRole("textbox", { name: /What should the agent do/ }).fill(task);
   const created = page.waitForResponse(
@@ -76,7 +78,7 @@ test("research workflow: subtasks by agent, verification verdict and a cited ans
   await expect(page.getByTestId("verification-confidence")).toContainText("Confidence");
 
   // The final answer cites the workspace page; tool activity lists the real search.
-  await expect(page.getByTestId("tool-activity")).toContainText("search_workspace");
+  await expect(page.getByTestId("tool-activity")).toContainText("Searched the workspace");
   await expect(page.getByTestId("run-summary")).toBeVisible();
   await expect(
     page.getByTestId("source-item").filter({ hasText: source.title }).first(),
@@ -95,6 +97,7 @@ test("maintenance workflow requires a page and sends page_id", async ({ browser 
   const word = uniqueWord();
   const target = await createIndexedPage(page, "Workflow maintenance", [`Notes ${word}`]);
   await page.goto("/delegate");
+  await page.getByText("Advanced", { exact: true }).click();
   await page.getByTestId("workflow-maintenance").check();
   await page.getByRole("textbox", { name: /What should the agent do/ }).fill(`Tidy ${word}`);
   await expect(page.getByTestId("delegate-submit")).toBeDisabled();

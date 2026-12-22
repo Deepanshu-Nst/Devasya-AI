@@ -12,6 +12,8 @@ export interface ActivityLine {
   seq: number;
   tone: "info" | "success" | "warning" | "error";
   text: string;
+  /** Technical detail (raw tool name, error code) for a tooltip. */
+  detail?: string;
 }
 
 export interface RunProgress {
@@ -22,6 +24,8 @@ export interface RunProgress {
   /** Ids from `approval.waiting` that no `approval.resolved` event has closed. */
   awaitingChangesetIds: string[];
   activity: ActivityLine[];
+  /** Why steps failed, by plan index (tool error codes from the plan or events). */
+  stepErrors: Record<number, string>;
 }
 
 /** Merge event lists by `seq` (duplicates dropped, ascending). */
@@ -44,6 +48,53 @@ function strList(value: unknown): string[] {
 }
 
 const OK_OUTCOMES = new Set(["ok", "proposed", "no_tool"]);
+
+/** Readable descriptions of agent tools: `done` for finished work, `doing` while running. */
+const TOOL_LABELS: Record<string, { done: string; doing: string }> = {
+  search_workspace: { done: "Searched the workspace", doing: "Searching the workspace" },
+  list_pages: { done: "Listed pages", doing: "Listing pages" },
+  get_page: { done: "Opened a page", doing: "Opening a page" },
+  get_page_blocks: { done: "Read a page", doing: "Reading a page" },
+  get_citations: { done: "Looked up sources", doing: "Looking up sources" },
+  search_conversations: {
+    done: "Searched past conversations",
+    doing: "Searching past conversations",
+  },
+  summarize_material: { done: "Summarized material", doing: "Summarizing material" },
+  inspect_changeset: { done: "Checked a proposed change", doing: "Checking a proposed change" },
+  graph_search: { done: "Searched the knowledge graph", doing: "Searching the knowledge graph" },
+  graph_neighbors: { done: "Explored related notes", doing: "Exploring related notes" },
+  append_to_page: { done: "Proposed an addition", doing: "Proposing an addition" },
+  prepare_page_changes: { done: "Prepared edits", doing: "Preparing edits" },
+  create_page: { done: "Proposed a new page", doing: "Proposing a new page" },
+  rename_page: { done: "Proposed a new title", doing: "Proposing a new title" },
+  move_page: { done: "Proposed moving a page", doing: "Proposing to move a page" },
+  archive_page: { done: "Proposed archiving a page", doing: "Proposing to archive a page" },
+};
+
+/** "Searched the workspace" for `search_workspace`; unknown tools keep a tidied name. */
+export function toolLabel(tool: string, form: "done" | "doing" = "done"): string {
+  const known = TOOL_LABELS[tool];
+  if (known) return known[form];
+  const words = tool.replace(/[_.-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Tool";
+}
+
+/** User-facing reasons for step/tool failure codes (mirrors the API's agents/outcome.py). */
+const STEP_FAILURE_REASONS: Record<string, string> = {
+  document_service_unavailable:
+    "Devasya couldn't open your pages. An administrator needs to configure the document service (COLLAB_INTERNAL_SECRET).",
+  page_not_found: "A page the task needed no longer exists.",
+  not_found: "Something the task referred to could not be found.",
+  forbidden: "You do not have permission to change that page.",
+  invalid_arguments: "The agent could not prepare a valid change.",
+  tool_timeout: "This step took too long and was stopped.",
+  tool_unavailable: "A tool this step needed is not available.",
+};
+
+export function stepFailureReason(code: string | null | undefined): string {
+  return (code && STEP_FAILURE_REASONS[code]) || "This step failed.";
+}
 
 export const STATUS_LABELS: Record<RunStatus, string> = {
   queued: "Queued",
@@ -79,18 +130,25 @@ export function describeEvent(event: LiveEvent): ActivityLine | null {
         tone: ok ? "success" : "error",
         text: ok
           ? `Step ${Number(payload.index ?? 0) + 1} finished`
-          : `Step ${Number(payload.index ?? 0) + 1} failed (${outcome})`,
+          : `Step ${Number(payload.index ?? 0) + 1} failed`,
+        detail: ok ? undefined : outcome,
       };
     }
-    case "tool.started":
-      return { seq, tone: "info", text: `Calling ${str(payload.tool) ?? "tool"}` };
+    case "tool.started": {
+      const tool = str(payload.tool) ?? "tool";
+      return { seq, tone: "info", text: `${toolLabel(tool, "doing")}…`, detail: tool };
+    }
     case "tool.completed": {
       const ok = payload.ok === true;
       const tool = str(payload.tool) ?? "tool";
+      const code = str(payload.error_code);
       return {
         seq,
         tone: ok ? "success" : "error",
-        text: ok ? `${tool} finished` : `${tool} failed (${str(payload.error_code) ?? "error"})`,
+        text: ok
+          ? toolLabel(tool)
+          : `${toolLabel(tool, "doing")} failed. ${stepFailureReason(code)}`,
+        detail: code ? `${tool} (${code})` : tool,
       };
     }
     case "changeset.proposed":
@@ -176,6 +234,7 @@ function parsePlan(value: unknown): PlanStep[] | null {
       index: typeof item.index === "number" ? item.index : steps.length,
       title: str(item.title) ?? "",
       tool: str(item.tool),
+      error_code: str(item.error_code),
       status:
         status === "running" || status === "done" || status === "failed" || status === "skipped"
           ? status
@@ -197,6 +256,7 @@ export function reduceProgress(run: AgentRun, events: readonly LiveEvent[]): Run
   let limitReached: string | null = null;
   const awaiting = new Set<string>();
   const activity: ActivityLine[] = [];
+  const stepErrors: Record<number, string> = {};
   let sawStatus = false;
 
   for (const event of ordered) {
@@ -224,7 +284,11 @@ export function reduceProgress(run: AgentRun, events: readonly LiveEvent[]): Run
       }
       case "step.completed": {
         const step = plan.find((s) => s.index === payload.index);
-        if (step) step.status = OK_OUTCOMES.has(str(payload.outcome) ?? "ok") ? "done" : "failed";
+        const outcome = str(payload.outcome) ?? "ok";
+        if (step) step.status = OK_OUTCOMES.has(outcome) ? "done" : "failed";
+        if (!OK_OUTCOMES.has(outcome) && typeof payload.index === "number") {
+          stepErrors[payload.index] = outcome;
+        }
         break;
       }
       case "approval.waiting":
@@ -269,7 +333,53 @@ export function reduceProgress(run: AgentRun, events: readonly LiveEvent[]): Run
     error = { code: run.error_code, message: "The run failed.", retryable: false };
   }
   if (status !== "waiting_approval") awaiting.clear();
-  return { status, plan, error, limitReached, awaitingChangesetIds: [...awaiting], activity };
+  for (const step of plan) {
+    if (step.status === "failed" && step.error_code) stepErrors[step.index] = step.error_code;
+  }
+  return {
+    status,
+    plan,
+    error,
+    limitReached,
+    awaitingChangesetIds: [...awaiting],
+    activity,
+    stepErrors,
+  };
+}
+
+export type RunOutcomeView =
+  | { kind: "none" }
+  | { kind: "all_failed"; failed: number; total: number }
+  | { kind: "partial"; failed: number; total: number };
+
+/**
+ * The truthful outcome of a finished run (M9 contract): a failed run with
+ * `all_steps_failed`, or a completed run whose `result.outcome` is `partial`/`failed`.
+ */
+export function runOutcome(run: AgentRun, status: RunStatus = run.status): RunOutcomeView {
+  const counts = run.result.steps;
+  const failedSteps = run.plan.filter((s) => s.status === "failed").length;
+  const failed = counts?.failed ?? failedSteps;
+  const total = counts ? counts.done + counts.failed + counts.not_run : run.plan.length;
+  if (status === "failed" && run.error_code === ALL_STEPS_FAILED) {
+    return { kind: "all_failed", failed, total };
+  }
+  if (status === "completed" && run.result.outcome === "failed") {
+    return { kind: "all_failed", failed, total };
+  }
+  if (status === "completed" && run.result.outcome === "partial") {
+    return { kind: "partial", failed, total };
+  }
+  return { kind: "none" };
+}
+
+export const ALL_STEPS_FAILED = "all_steps_failed";
+
+/** "1 of 3 steps failed". */
+export function failedStepsText(failed: number, total: number): string {
+  return total > 0
+    ? `${failed} of ${total} ${total === 1 ? "step" : "steps"} failed`
+    : `${failed} ${failed === 1 ? "step" : "steps"} failed`;
 }
 
 export const ERROR_MESSAGES: Record<string, string> = {
@@ -282,6 +392,9 @@ export const ERROR_MESSAGES: Record<string, string> = {
   internal_error: "The agent failed unexpectedly.",
   forbidden: "You do not have permission to make that change in this workspace.",
   timeout: "The run took too long and was stopped.",
+  all_steps_failed: "None of the steps succeeded.",
+  document_service_unavailable: STEP_FAILURE_REASONS.document_service_unavailable!,
+  limit_timeout: "The run reached its time limit and was stopped.",
 };
 
 export function runErrorMessage(code: string | null | undefined): string {

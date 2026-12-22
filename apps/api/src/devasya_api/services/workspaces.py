@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, insert, select, text
+from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from devasya_api.auth.protocols import Principal
-from devasya_api.core.errors import NotFoundError
+from devasya_api.core.errors import ConflictError, ForbiddenError, NotFoundError
 from devasya_api.db.errors import mapped_db_errors
 from devasya_api.db.models import Membership, User, Workspace
 from devasya_api.domain.roles import Permission, Role
@@ -54,7 +54,7 @@ async def ensure_user(session: AsyncSession, principal: Principal) -> User:
 
 
 async def _create_workspace(
-    session: AsyncSession, owner_id: UUID, name: str, *, personal: bool
+    session: AsyncSession, owner_id: UUID, name: str, *, personal: bool, sample: bool = False
 ) -> UUID:
     workspace_id = uuid4()
     with mapped_db_errors():
@@ -65,6 +65,7 @@ async def _create_workspace(
                 slug=_slug(name, personal=personal),
                 owner_user_id=owner_id,
                 is_personal=personal,
+                **({"is_sample": True} if sample else {}),
             )
         )
         await session.execute(
@@ -90,6 +91,7 @@ def _to_summary(workspace: Workspace, role: str) -> WorkspaceSummary:
         name=workspace.name,
         slug=workspace.slug,
         is_personal=workspace.is_personal,
+        is_sample=workspace.is_sample,
         role=Role(role),
         created_at=workspace.created_at,
         updated_at=workspace.updated_at,
@@ -100,7 +102,8 @@ async def list_all_workspaces(session: AsyncSession, user_id: UUID) -> list[Work
     rows = await session.execute(
         select(Workspace, Membership.role)
         .join(Membership, Membership.workspace_id == Workspace.id)
-        .where(Membership.user_id == user_id)
+        # M9: a dismissed sample workspace is hidden (it can be restored from Home).
+        .where(Membership.user_id == user_id, Workspace.sample_dismissed_at.is_(None))
         .order_by(Workspace.created_at, Workspace.id)
     )
     return [_to_summary(w, r) for w, r in rows.all()]
@@ -192,4 +195,78 @@ async def list_workspaces_page(
         next_cursor = encode_cursor(last.created_at, last.id)
     return Paginated[WorkspaceSummary](
         items=[_to_summary(w, r) for w, r in page], next_cursor=next_cursor
+    )
+
+
+# ------------------------------------------------------------------------------ M9 samples
+SAMPLE_WORKSPACE_NAME = "Sample workspace (demo content)"
+
+
+async def ensure_sample_workspace(
+    session: AsyncSession, principal: Principal
+) -> tuple[WorkspaceSummary, bool]:
+    """The caller's own sample workspace: ``(summary, created)``.
+
+    Always a separate workspace (``is_sample``), never the user's own data. A dismissed
+    sample is restored instead of creating another one (one sample per owner, enforced by
+    ``uq_workspaces_sample_owner``).
+    """
+    user = await ensure_user(session, principal)
+    await session.execute(_LOCK_BOOTSTRAP, {"key": f"devasya.sample:{user.id}"})
+    existing = (
+        await session.execute(
+            select(Workspace).where(
+                Workspace.owner_user_id == user.id, Workspace.is_sample.is_(True)
+            )
+        )
+    ).scalar_one_or_none()
+    created = existing is None
+    if existing is None:
+        workspace_id = await _create_workspace(
+            session, user.id, SAMPLE_WORKSPACE_NAME, personal=False, sample=True
+        )
+    else:
+        workspace_id = existing.id
+        if existing.sample_dismissed_at is not None:
+            await session.execute(
+                update(Workspace)
+                .where(Workspace.id == workspace_id)
+                .values(sample_dismissed_at=None)
+            )
+    row = (
+        await session.execute(
+            select(Workspace, Membership.role)
+            .join(Membership, Membership.workspace_id == Workspace.id)
+            .where(Workspace.id == workspace_id, Membership.user_id == user.id)
+            .execution_options(populate_existing=True)
+        )
+    ).one()
+    return _to_summary(row[0], row[1]), created
+
+
+class NotSampleWorkspaceError(ConflictError):
+    def __init__(self) -> None:
+        super().__init__(
+            "Only the sample workspace can be removed here.", code="not_sample_workspace"
+        )
+
+
+async def dismiss_sample_workspace(
+    session: AsyncSession, user_id: UUID, workspace_id: UUID
+) -> None:
+    """Hide a sample workspace the caller owns (reversible; nothing is deleted)."""
+    role = await require_permission(session, user_id, workspace_id, Permission.READ_WORKSPACE)
+    workspace = (
+        await session.execute(select(Workspace).where(Workspace.id == workspace_id))
+    ).scalar_one_or_none()
+    if workspace is None:
+        raise NotFoundError("Workspace not found.")
+    if not workspace.is_sample:
+        raise NotSampleWorkspaceError
+    if role != Role.OWNER:
+        raise ForbiddenError("Only the owner can remove the sample workspace.")
+    await session.execute(
+        update(Workspace)
+        .where(Workspace.id == workspace_id, Workspace.is_sample.is_(True))
+        .values(sample_dismissed_at=func.now())
     )

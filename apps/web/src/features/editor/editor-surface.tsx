@@ -7,11 +7,12 @@ import { BlockNoteView } from "@blocknote/mantine";
 import { useCreateBlockNote } from "@blocknote/react";
 import { MantineProvider } from "@mantine/core";
 import { useTheme } from "next-themes";
-import { useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 
 import { readCspNonce } from "@/lib/csp-nonce";
 
 import type { CollabSession } from "./collab-session";
+import { EDITOR_LABEL, observeEditorA11y } from "./editor-a11y";
 import { FRAGMENT_NAME } from "./collab-session";
 import styles from "./editor.module.css";
 
@@ -46,21 +47,31 @@ export function EditorSurface({
         },
       }),
       _tiptapOptions: { injectNonce: styleNonce },
+      // BlockNote gives the editable element role="textbox"; name it (axe aria-input-field-name).
+      domAttributes: { editor: { "aria-label": EDITOR_LABEL } },
     },
     [session, styleNonce],
   );
+  // Check-list checkboxes are rendered by BlockNote without a label (axe `label`).
+  const wrapper = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = wrapper.current;
+    return root ? observeEditorA11y(root) : undefined;
+  }, [editor]);
   return (
-    <MantineProvider
-      withCssVariables={false}
-      getRootElement={() => undefined}
-      getStyleNonce={() => styleNonce ?? ""}
-    >
-      <BlockNoteView
-        editor={editor}
-        editable={editable}
-        theme={resolvedTheme === "dark" ? "dark" : "light"}
-        className={styles.editor}
-      />
-    </MantineProvider>
+    <div ref={wrapper}>
+      <MantineProvider
+        withCssVariables={false}
+        getRootElement={() => undefined}
+        getStyleNonce={() => styleNonce ?? ""}
+      >
+        <BlockNoteView
+          editor={editor}
+          editable={editable}
+          theme={resolvedTheme === "dark" ? "dark" : "light"}
+          className={styles.editor}
+        />
+      </MantineProvider>
+    </div>
   );
 }

@@ -74,3 +74,29 @@ export function ApiStatus({ variant = "compact", className }: ApiStatusProps) {
     </div>
   );
 }
+
+/** Nothing while the API is reachable; an alert as soon as it is not. */
+export function ApiUnreachableAlert({ collapsed = false }: { collapsed?: boolean }) {
+  const { state } = useApiHealth();
+  if (state !== "unreachable") return null;
+  return (
+    <div
+      role="alert"
+      data-testid="api-unreachable"
+      title={collapsed ? "Can't reach Devasya. Changes may not be saved." : undefined}
+      className={cn(
+        "border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-md border text-xs",
+        collapsed ? "justify-center p-1.5" : "px-2.5 py-2",
+      )}
+    >
+      <span aria-hidden="true" className="bg-destructive mt-1 size-2 shrink-0 rounded-full" />
+      {collapsed ? (
+        <span className="sr-only">Can&apos;t reach Devasya. Changes may not be saved.</span>
+      ) : (
+        <span>
+          Can&apos;t reach Devasya. Changes may not be saved until the connection is back.
+        </span>
+      )}
+    </div>
+  );
+}

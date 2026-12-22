@@ -83,17 +83,20 @@ export function Composer({
         · Enter to send, Shift+Enter for a new line
       </p>
       {onUseGraphChange ? (
-        <label className="text-muted-foreground flex w-fit items-center gap-2 px-2 text-xs">
-          <input
-            type="checkbox"
-            checked={useGraph === true}
-            onChange={(event) => onUseGraphChange(event.target.checked)}
-            className="accent-accent"
-            data-testid="ask-use-graph"
-          />
-          Use knowledge graph
-          {useGraph === null ? <span>(workspace default)</span> : null}
-        </label>
+        <details className="text-muted-foreground px-2 text-xs" data-testid="ask-options">
+          <summary className="w-fit cursor-pointer select-none">Options</summary>
+          <label className="mt-1 flex w-fit items-center gap-2">
+            <input
+              type="checkbox"
+              checked={useGraph === true}
+              onChange={(event) => onUseGraphChange(event.target.checked)}
+              className="accent-accent"
+              data-testid="ask-use-graph"
+            />
+            Use knowledge graph
+            {useGraph === null ? <span>(workspace default)</span> : null}
+          </label>
+        </details>
       ) : null}
     </form>
   );

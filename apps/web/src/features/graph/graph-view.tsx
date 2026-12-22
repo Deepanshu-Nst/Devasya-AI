@@ -3,7 +3,6 @@
 import { Network, Search } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent } from "react";
 
-import { Badge } from "@devasya/ui/components/badge";
 import { Button } from "@devasya/ui/components/button";
 import { EmptyState } from "@devasya/ui/components/empty-state";
 import { Spinner } from "@devasya/ui/components/spinner";
@@ -76,16 +75,12 @@ function StatsHeader({ stats }: { stats: GraphStats }) {
         </p>
       ) : null}
       {versions.length > 0 ? (
-        <p
-          className="text-muted-foreground flex flex-wrap gap-1 text-xs"
-          data-testid="graph-versions"
-        >
-          {versions.map((v) => (
-            <Badge key={v} variant="outline" className="font-mono">
-              {v}
-            </Badge>
-          ))}
-        </p>
+        <details className="text-muted-foreground text-xs">
+          <summary className="w-fit cursor-pointer select-none">Details</summary>
+          <p className="mt-1" data-testid="graph-versions">
+            Extraction: {versions.join(" · ")}
+          </p>
+        </details>
       ) : null}
     </div>
   );
@@ -120,14 +115,16 @@ function NodeSearch({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Search people, projects, decisions…"
-          className="bg-surface-muted focus-visible:ring-ring h-9 min-w-0 flex-1 rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
+          // Full row on its own so the type filter and button never squeeze it (it used to
+          // collapse to ~45 px in the 18rem sidebar).
+          className="bg-surface-muted focus-visible:ring-ring h-9 min-w-[220px] flex-[1_1_100%] rounded-md border px-3 text-sm outline-none focus-visible:ring-2"
           data-testid="graph-search"
         />
         <select
           aria-label="Entity type"
           value={type}
           onChange={(event) => setType(event.target.value)}
-          className="bg-surface-muted h-9 rounded-md border px-2 text-sm"
+          className="bg-surface-muted h-9 min-w-0 flex-1 rounded-md border px-2 text-sm"
           data-testid="graph-type-filter"
         >
           <option value="">All types</option>
@@ -220,7 +217,7 @@ function Explore({
   const panelNode = selectedNode ?? centerId;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
+    <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
       <aside className="flex flex-col gap-3">
         <NodeSearch onPick={explore} activeId={centerId} />
       </aside>

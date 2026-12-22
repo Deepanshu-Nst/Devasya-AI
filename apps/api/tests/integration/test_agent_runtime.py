@@ -255,10 +255,13 @@ async def test_non_idempotent_tool_is_never_retried(agent_env: AgentEnv) -> None
     _script(env, [{"title": "Unsafe", "tool": "unsafe_read"}])
     env.llm.args = {"unsafe_read": {}}
     run_id = await env.start()
-    assert await env.execute(run_id) == "completed"  # the step failed, the run did not
+    # M9: the only step failed, so the run failed (it used to report "completed")
+    assert await env.execute(run_id) == "failed"
     assert env.tools.count("unsafe_read") == 1
     assert env.sleeps == []
-    assert (await env.row(run_id))["plan"][0]["status"] == "failed"
+    row = await env.row(run_id)
+    assert row["plan"][0]["status"] == "failed"
+    assert row["error_code"] == "all_steps_failed"
 
 
 async def test_viewer_cannot_propose(agent_env: AgentEnv) -> None:

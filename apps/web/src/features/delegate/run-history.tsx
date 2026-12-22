@@ -12,6 +12,7 @@ import type { AgentRun } from "@/lib/api/agents-schemas";
 
 import { isMultiAgent, WORKFLOW_LABELS } from "../workflows/workflows";
 import { delegateErrorMessage } from "./messages";
+import { runOutcome } from "./run-state";
 import { RunStatusBadge } from "./run-status-badge";
 import { useRunHistory } from "./use-delegate";
 
@@ -30,7 +31,7 @@ function RunRow({ run }: { run: AgentRun }) {
       >
         <span className="line-clamp-2 text-sm font-medium">{run.request}</span>
         <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-          <RunStatusBadge status={run.status} />
+          <RunStatusBadge status={run.status} outcome={runOutcome(run).kind} />
           {isMultiAgent(run.workflow) ? (
             <Badge variant="outline">{WORKFLOW_LABELS[run.workflow]}</Badge>
           ) : null}
@@ -74,7 +75,7 @@ export function RunHistory() {
       <EmptyState
         icon={Bot}
         title="No tasks yet"
-        description="Describe a task above. The agent plans it, reads your workspace and proposes changes for you to review."
+        description="Describe an outcome above. Devasya plans it, works through your workspace and sends any changes to Review."
         className="max-w-none"
       />
     );

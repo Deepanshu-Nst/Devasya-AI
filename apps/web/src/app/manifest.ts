@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 
 /**
- * PWA foundation: installable manifest only. A service worker and offline
- * support are planned and intentionally not added yet.
+ * PWA foundation: installable manifest only. There is no service worker or
+ * offline support yet.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Devasya",
     short_name: "Devasya",
     description: "The workspace that keeps itself up to date.",
-    start_url: "/inbox",
+    start_url: "/home",
     scope: "/",
     display: "standalone",
     background_color: "#fbfbfc",

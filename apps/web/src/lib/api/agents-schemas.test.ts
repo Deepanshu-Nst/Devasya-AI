@@ -234,3 +234,38 @@ describe("mcp schemas", () => {
     ).toBe("echo");
   });
 });
+
+describe("M9 run outcome fields", () => {
+  it("default to null for older payloads", () => {
+    const parsed = agentRunSchema.parse(run);
+    expect(parsed.result.outcome).toBeNull();
+    expect(parsed.result.steps).toBeNull();
+    expect(parsed.plan[0]?.error_code).toBeNull();
+  });
+
+  it("parse outcome, step counts and step error codes", () => {
+    const parsed = agentRunSchema.parse({
+      ...run,
+      status: "failed",
+      error_code: "all_steps_failed",
+      plan: [
+        {
+          index: 0,
+          title: "Append",
+          tool: "append_to_page",
+          status: "failed",
+          error_code: "document_service_unavailable",
+        },
+      ],
+      result: { ...run.result, outcome: "failed", steps: { done: 0, failed: 1, not_run: 0 } },
+    });
+    expect(parsed.result.outcome).toBe("failed");
+    expect(parsed.result.steps).toEqual({ done: 0, failed: 1, not_run: 0 });
+    expect(parsed.plan[0]?.error_code).toBe("document_service_unavailable");
+  });
+
+  it("treats an unknown outcome as absent instead of rejecting the run", () => {
+    const parsed = agentRunSchema.parse({ ...run, result: { ...run.result, outcome: "weird" } });
+    expect(parsed.result.outcome).toBeNull();
+  });
+});

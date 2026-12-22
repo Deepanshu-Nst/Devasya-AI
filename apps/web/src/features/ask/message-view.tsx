@@ -11,6 +11,7 @@ import type { AskGraph } from "@/lib/api/graph-schemas";
 import { citationMap } from "./citation-link";
 import { GraphContextPanel } from "./graph-context-panel";
 import { MarkdownView } from "./markdown-view";
+import { askFailure } from "./messages";
 import { SourceList } from "./source-list";
 
 export const STAGE_LABEL: Record<AskStage, string> = {
@@ -91,9 +92,13 @@ export function AssistantMessage({
         </p>
       ) : null}
       {message.status === "failed" ? (
-        <p role="note" className="text-destructive flex items-center gap-2 text-xs">
-          <AlertTriangle className="size-3.5" aria-hidden="true" /> This answer could not be
-          generated.
+        <p
+          role="note"
+          data-testid="answer-failed"
+          className="text-destructive flex items-center gap-2 text-xs"
+        >
+          <AlertTriangle className="size-3.5" aria-hidden="true" />
+          {askFailure(message.error_code ?? undefined).title}. This answer could not be generated.
         </p>
       ) : null}
       {message.status === "streaming" || message.status === "pending" ? (

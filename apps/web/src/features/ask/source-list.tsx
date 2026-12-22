@@ -5,7 +5,10 @@ import type { Citation, RetrievalExplanation } from "@/lib/api/ask-schemas";
 
 import { citationHref } from "./citation-link";
 
-/** "graph + lexical · rank 2 · score 0.842", or null when the server sent no explanation. */
+/**
+ * "graph + lexical · rank 2 · score 0.842", or null when the server sent no explanation. Used
+ * only as a tooltip; retrieval internals are not part of the visible source text.
+ */
 export function explainSource(explanation: RetrievalExplanation | null | undefined): string | null {
   if (!explanation) return null;
   const parts: string[] = [];
@@ -44,6 +47,8 @@ export function SourceList({
               key={citation.ref}
               data-testid="source-item"
               data-citation-ref={citation.ref}
+              // Retrieval details (channel, rank, score) stay out of the visible text.
+              title={why ? `Why this source: ${why}` : undefined}
               className="bg-surface-muted flex gap-2 rounded-md border p-2 text-xs"
             >
               <span className="text-muted-foreground font-medium">{citation.ref}</span>
@@ -61,11 +66,6 @@ export function SourceList({
                   </span>
                 )}
                 {section ? <span className="text-muted-foreground">{section}</span> : null}
-                {why ? (
-                  <span className="text-muted-foreground" data-testid="source-explanation">
-                    Why this source: {why}
-                  </span>
-                ) : null}
                 {citation.available ? (
                   <span className="text-muted-foreground line-clamp-2">{citation.excerpt}</span>
                 ) : (

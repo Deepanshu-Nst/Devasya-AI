@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
@@ -38,6 +38,7 @@ class WorkspaceSummary(_Response):
     name: str
     slug: str
     is_personal: bool
+    is_sample: bool = False
     role: Role
     created_at: datetime
     updated_at: datetime
@@ -47,6 +48,9 @@ class MeResponse(_Response):
     user: UserProfile
     workspaces: list[WorkspaceSummary]
     default_workspace_id: UUID | None
+
+
+PageOrigin = Literal["capture", "import", "sample"]
 
 
 class PageNode(_Response):
@@ -59,6 +63,7 @@ class PageNode(_Response):
     has_children: bool
     created_at: datetime
     updated_at: datetime
+    origin: PageOrigin | None = None
 
 
 class Ancestor(_Response):
@@ -73,6 +78,21 @@ class PageDetail(PageNode):
     ancestors: list[Ancestor]
     document_name: str
     can_edit: bool
+
+
+class RecentPage(_Response):
+    id: UUID
+    workspace_id: UUID
+    parent_page_id: UUID | None
+    title: str
+    icon: str | None
+    origin: PageOrigin | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class RecentPages(BaseModel):
+    items: list[RecentPage]
 
 
 class Paginated[T](BaseModel):

@@ -1,48 +1,74 @@
 import { describe, expect, it } from "vitest";
 
-import { isNavItemActive, NAV_ITEMS, navItemsForRole } from "./nav-config";
+import {
+  countLabel,
+  isNavItemActive,
+  NAV_ITEMS,
+  PRIMARY_NAV_ITEMS,
+  SECONDARY_NAV_ITEMS,
+  SETTINGS_NAV_ITEM,
+} from "./nav-config";
 
-describe("NAV_ITEMS", () => {
-  it("lists the ten workspace routes in order", () => {
-    expect(NAV_ITEMS.map((item) => item.href)).toEqual([
-      "/inbox",
-      "/pages",
-      "/databases",
-      "/ask",
-      "/delegate",
-      "/talk",
-      "/search",
-      "/graph",
-      "/brief",
-      "/settings",
+describe("nav config", () => {
+  it("lists the core loop first, in order", () => {
+    expect(PRIMARY_NAV_ITEMS.map((item) => [item.label, item.href])).toEqual([
+      ["Home", "/home"],
+      ["Capture", "/inbox"],
+      ["Pages", "/pages"],
+      ["Ask", "/ask"],
+      ["Agents", "/delegate"],
+      ["Review", "/review"],
     ]);
   });
 
-  it("has unique ids and non-empty labels", () => {
-    expect(new Set(NAV_ITEMS.map((item) => item.id)).size).toBe(NAV_ITEMS.length);
-    for (const item of NAV_ITEMS) expect(item.label).not.toBe("");
+  it("keeps Search (palette action), Knowledge graph and Talk secondary", () => {
+    expect(SECONDARY_NAV_ITEMS.map((item) => item.label)).toEqual([
+      "Search",
+      "Knowledge graph",
+      "Talk",
+    ]);
+    const search = SECONDARY_NAV_ITEMS[0]!;
+    expect(search.kind).toBe("action");
+    expect(search.kind === "action" && search.action).toBe("open-palette");
   });
-});
 
-describe("navItemsForRole", () => {
-  it("adds Responsible AI for owners only, before Settings", () => {
-    const owner = navItemsForRole("owner").map((item) => item.href);
-    expect(owner).toContain("/responsible-ai");
-    expect(owner.at(-1)).toBe("/settings");
-    expect(owner.indexOf("/responsible-ai")).toBe(owner.length - 2);
-    for (const role of ["editor", "viewer", null] as const) {
-      expect(navItemsForRole(role).map((item) => item.href)).not.toContain("/responsible-ai");
+  it("pins Settings last and drops unbuilt and admin-only entries", () => {
+    expect(NAV_ITEMS.at(-1)).toBe(SETTINGS_NAV_ITEM);
+    const labels = NAV_ITEMS.map((item) => item.label);
+    for (const hidden of ["Databases", "Daily Brief", "Responsible AI", "Inbox", "Delegate"]) {
+      expect(labels).not.toContain(hidden);
+    }
+  });
+
+  it("has unique ids and no internal milestone language", () => {
+    expect(new Set(NAV_ITEMS.map((item) => item.id)).size).toBe(NAV_ITEMS.length);
+    for (const item of NAV_ITEMS) {
+      expect(item.label).not.toBe("");
+      expect(`${item.label} ${item.description}`).not.toMatch(/\bM[1-9]\b|Coming in|Planned for/);
     }
   });
 });
 
 describe("isNavItemActive", () => {
-  const pages = NAV_ITEMS.find((item) => item.id === "pages")!;
+  const pages = PRIMARY_NAV_ITEMS.find((item) => item.id === "pages")!;
 
   it("matches the route and its children only", () => {
     expect(isNavItemActive(pages, "/pages")).toBe(true);
     expect(isNavItemActive(pages, "/pages/abc")).toBe(true);
     expect(isNavItemActive(pages, "/pages-other")).toBe(false);
     expect(isNavItemActive(pages, "/inbox")).toBe(false);
+  });
+
+  it("is never active for actions", () => {
+    expect(isNavItemActive(SECONDARY_NAV_ITEMS[0]!, "/search")).toBe(false);
+  });
+});
+
+describe("countLabel", () => {
+  it("hides zero and caps at 9+", () => {
+    expect(countLabel(0)).toBeNull();
+    expect(countLabel(3)).toBe("3");
+    expect(countLabel(12)).toBe("9+");
+    expect(countLabel(2, true)).toBe("9+");
   });
 });

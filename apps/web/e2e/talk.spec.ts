@@ -210,7 +210,7 @@ test.describe("Talk: voice Ask (Scenario D) and cleanup", () => {
     await expect(mic(page)).toHaveAttribute("data-state", "listening", { timeout: 60_000 });
     await page
       .getByRole("navigation", { name: "Primary" })
-      .getByRole("link", { name: "Inbox" })
+      .getByRole("link", { name: "Capture", exact: true })
       .click();
     await expect(page).toHaveURL(/\/inbox$/);
     await expectVoiceReleased(page);

@@ -66,10 +66,19 @@ class AgentCitation(BaseModel):
     available: bool = True
 
 
+class RunSteps(BaseModel):
+    done: int = 0
+    failed: int = 0
+    not_run: int = 0
+
+
 class RunResult(BaseModel):
     citations: list[AgentCitation] = Field(default_factory=list)
     changeset_ids: list[UUID] = Field(default_factory=list)
     answer: str | None = None
+    # M9: truthful outcome of a finished graph (None for runs finished before M9).
+    outcome: Literal["succeeded", "partial", "failed"] | None = None
+    steps: RunSteps | None = None
 
 
 class RunUsage(BaseModel):

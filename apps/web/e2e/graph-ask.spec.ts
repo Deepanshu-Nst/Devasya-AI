@@ -23,6 +23,7 @@ test("graph-aware Ask: the toggle sends use_graph and the answer shows labelled 
 
   await page.goto("/ask");
   await expect(page.getByRole("heading", { name: "Ask your workspace" })).toBeVisible();
+  await page.getByText("Options", { exact: true }).click();
   const toggle = page.getByTestId("ask-use-graph");
   await expect(toggle).not.toBeChecked();
   await toggle.check();

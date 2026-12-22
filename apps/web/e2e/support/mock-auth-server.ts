@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from "jose";
 
 export interface MockUser {
-  key: "a" | "b" | "c" | "d";
+  key: "a" | "b" | "c" | "d" | "e" | "f";
   id: string;
   email: string;
   fullName: string;
@@ -109,6 +109,21 @@ export async function startMockAuthServer(
       id: randomUUID(),
       email: `dave.${suffix}@example.test`,
       fullName: "Dave Tester",
+      emailVerified: true,
+    },
+    // M9 journeys: first-time users whose workspaces no other spec touches.
+    {
+      key: "e",
+      id: randomUUID(),
+      email: `erin.${suffix}@example.test`,
+      fullName: "Erin Newcomer",
+      emailVerified: true,
+    },
+    {
+      key: "f",
+      id: randomUUID(),
+      email: `frank.${suffix}@example.test`,
+      fullName: "Frank Explorer",
       emailVerified: true,
     },
   ];

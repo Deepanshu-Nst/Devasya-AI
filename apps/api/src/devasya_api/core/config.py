@@ -128,6 +128,12 @@ class Settings(BaseSettings):
     reranker_provider: Literal["local", "disabled"] = "disabled"
     # Load local models in a background task at API startup (first request stays fast).
     model_warmup: bool = True
+    # Hugging Face Hub access when loading pinned local models (M9):
+    # "auto": use the local cache when the pinned revision is already there (no network
+    #   request at startup), otherwise download it once.
+    # "offline": never contact the Hub (fails if the model is not cached).
+    # "online": always let the Hub client check for the pinned revision (pre-M9 behaviour).
+    model_hub_access: Literal["auto", "offline", "online"] = "auto"
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     reranker_model_revision: str = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
     reranker_device: Literal["auto", "cpu", "mps", "cuda"] = "auto"
@@ -187,6 +193,14 @@ class Settings(BaseSettings):
     agent_queue_name: str = "devasya:agents"
     # Changesets waiting longer than this are not resumed automatically.
     agent_approval_ttl_hours: int = Field(default=168, ge=1, le=24 * 30)
+    # M9 recovery policy. The sweeper re-enqueues interrupted runs of THIS worker's queue only
+    # (``agent_runs.queue_name``); runs from other queues/environments are never touched.
+    agent_sweeper_enabled: bool = True
+    # Queued runs that no worker started within this many hours are failed as ``expired``
+    # instead of being started long after the user asked.
+    agent_queued_max_age_hours: int = Field(default=24, ge=1, le=24 * 30)
+    # A run resumed after an approval always has at least this long to finish.
+    agent_resume_min_seconds: float = Field(default=60.0, ge=5, le=3600)
 
     # --- M4 document mutation service (collab internal API) ------------------------------
     # Base URL of apps/collab's internal HTTP API and the HS256 secret both sides share.

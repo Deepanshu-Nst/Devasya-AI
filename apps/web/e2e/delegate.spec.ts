@@ -22,7 +22,7 @@ async function shot(page: Page, name: string): Promise<void> {
 
 async function delegate(page: Page, task: string): Promise<string> {
   await page.goto("/delegate");
-  await expect(page.getByRole("heading", { level: 1, name: "Delegate" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Agents" })).toBeVisible();
   await page.getByRole("textbox", { name: /What should the agent do/ }).fill(task);
   await page.getByTestId("delegate-submit").click();
   await expect(page).toHaveURL(/\/delegate\/runs\/[0-9a-f-]{36}$/, { timeout: 30_000 });
@@ -33,19 +33,19 @@ const runStatus = (page: Page) => page.getByTestId("run-detail").getByTestId("ru
 const panel = (page: Page, summary: RegExp | string) =>
   page.getByRole("article", { name: summary });
 
-test("entry points: sidebar nav and command palette open Delegate", async ({ browser }) => {
+test("entry points: sidebar nav and command palette open Agents", async ({ browser }) => {
   const { context, page } = await newSignedInSession(browser, "a");
   await page.goto("/inbox");
   await page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Delegate" })
+    .getByRole("link", { name: "Agents", exact: true })
     .click();
   await expect(page).toHaveURL(/\/delegate$/);
   await expect(page.getByTestId("delegate-workspace")).not.toBeEmpty();
 
   await page.goto("/inbox");
   await page.keyboard.press("Control+K");
-  await page.getByRole("dialog").getByRole("option", { name: "Go to Delegate" }).click();
+  await page.getByRole("dialog").getByRole("option", { name: "Go to Agents" }).click();
   await expect(page).toHaveURL(/\/delegate$/);
   await context.close();
 });
@@ -82,8 +82,9 @@ test("A: delegate → plan → changeset → review diff → approve → page sh
   );
   await expect(page.getByTestId("run-activity")).toContainText("Proposed a change");
   const tools = page.getByTestId("tool-activity");
-  await expect(tools).toContainText("search_workspace");
-  await expect(tools).toContainText("append_to_page");
+  // M9: readable step names (the raw tool name stays in a tooltip).
+  await expect(tools).toContainText("Searched the workspace");
+  await expect(tools).toContainText("Proposed an addition");
   expect(await getBlocks(source.id).then((b) => b.some((x) => x.text.includes(addition)))).toBe(
     false,
   );

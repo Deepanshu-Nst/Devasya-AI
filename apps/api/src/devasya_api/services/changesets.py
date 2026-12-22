@@ -823,7 +823,12 @@ class ChangesetService:
         await session.execute(
             update(AgentRun)
             .where(AgentRun.id == run_id, AgentRun.workspace_id == cs.workspace_id)
-            .values(resume_requested_at=func.now())
+            .values(
+                resume_requested_at=func.now(),
+                # M9: a decision made here adopts a pre-M9 run (no queue) into this API's
+                # queue so it can resume; a run owned by another queue keeps its owner.
+                queue_name=func.coalesce(AgentRun.queue_name, self.settings.agent_queue_name),
+            )
         )
         return run_id
 

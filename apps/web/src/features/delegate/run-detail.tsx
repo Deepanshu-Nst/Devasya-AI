@@ -22,10 +22,14 @@ import { delegateErrorMessage } from "./messages";
 import {
   canCancel,
   canRetry,
+  failedStepsText,
   formatDuration,
   reduceProgress,
   runErrorMessage,
+  runOutcome,
   STATUS_LABELS,
+  stepFailureReason,
+  toolLabel,
   type ActivityLine,
   type RunProgress,
 } from "./run-state";
@@ -80,7 +84,12 @@ function PlanList({ plan }: { plan: PlanStep[] }) {
               <span>{step.title}</span>
               <span className="text-muted-foreground text-xs">
                 {STEP_LABEL[step.status]}
-                {step.tool ? ` · ${step.tool}` : ""}
+                {step.tool ? (
+                  <>
+                    {" · "}
+                    <span title={step.tool}>{toolLabel(step.tool)}</span>
+                  </>
+                ) : null}
               </span>
             </span>
           </li>
@@ -101,7 +110,7 @@ function ToolActivity({ calls }: { calls: ToolCall[] }) {
         <thead className="text-muted-foreground text-xs">
           <tr>
             <th scope="col" className="py-1 pr-3 font-medium">
-              Tool
+              Action
             </th>
             <th scope="col" className="py-1 pr-3 font-medium">
               Permission
@@ -117,11 +126,15 @@ function ToolActivity({ calls }: { calls: ToolCall[] }) {
         <tbody>
           {calls.map((call) => (
             <tr key={call.id} className="border-t" data-testid="tool-call">
-              <td className="py-1.5 pr-3 font-mono text-xs">{call.tool_name}</td>
+              <td className="py-1.5 pr-3" title={call.tool_name}>
+                {toolLabel(call.tool_name)}
+              </td>
               <td className="py-1.5 pr-3">{call.permission}</td>
-              <td className="py-1.5 pr-3">
-                {call.status}
-                {call.error_code ? ` (${call.error_code})` : ""}
+              <td
+                className="py-1.5 pr-3"
+                title={call.error_code ? `${call.status} (${call.error_code})` : call.status}
+              >
+                {call.error_code ? stepFailureReason(call.error_code) : call.status}
               </td>
               <td className="py-1.5">{formatDuration(call.duration_ms)}</td>
             </tr>
@@ -174,13 +187,58 @@ function Activity({
           className="flex max-h-72 flex-col gap-1 overflow-y-auto text-sm"
         >
           {lines.map((line) => (
-            <li key={line.seq} className={TONE_CLASS[line.tone]}>
+            <li key={line.seq} className={TONE_CLASS[line.tone]} title={line.detail}>
               {line.text}
             </li>
           ))}
         </ol>
       )}
     </div>
+  );
+}
+
+interface StepFailure {
+  key: string;
+  title: string;
+  reason: string;
+  code: string | null;
+}
+
+/** Failed plan steps and subtasks with a readable reason each. */
+function stepFailures(progress: RunProgress, detail: AgentRunDetail): StepFailure[] {
+  const failures: StepFailure[] = progress.plan
+    .filter((step) => step.status === "failed")
+    .map((step) => {
+      const code = progress.stepErrors[step.index] ?? step.error_code ?? null;
+      return {
+        key: `step-${step.index}`,
+        title: step.title || `Step ${step.index + 1}`,
+        reason: stepFailureReason(code),
+        code,
+      };
+    });
+  for (const subtask of detail.subtasks) {
+    if (subtask.status !== "failed") continue;
+    failures.push({
+      key: `subtask-${subtask.key}`,
+      title: subtask.title || subtask.key,
+      reason: stepFailureReason(subtask.error_code),
+      code: subtask.error_code,
+    });
+  }
+  return failures;
+}
+
+function FailureList({ failures }: { failures: StepFailure[] }) {
+  if (failures.length === 0) return null;
+  return (
+    <ul className="flex list-disc flex-col gap-1 pl-5" data-testid="run-step-failures">
+      {failures.map((failure) => (
+        <li key={failure.key} title={failure.code ?? undefined}>
+          <span className="font-medium">{failure.title}:</span> {failure.reason}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -223,6 +281,8 @@ export function RunDetail({ runId }: { runId: string }) {
   const multiAgent = isMultiAgent(run.workflow);
   const trace = multiAgent ? buildTrace(detail.subtasks, events) : null;
   const resultText = run.summary ?? run.result.answer;
+  const outcome = runOutcome(run, status);
+  const failures = outcome.kind === "none" ? [] : stepFailures(progress, detail);
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="run-detail">
@@ -238,7 +298,7 @@ export function RunDetail({ runId }: { runId: string }) {
           {run.request}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <RunStatusBadge status={status} />
+          <RunStatusBadge status={status} outcome={outcome.kind} />
           <Badge variant="outline" data-testid="run-workflow" data-workflow={run.workflow}>
             {WORKFLOW_LABELS[run.workflow]}
           </Badge>
@@ -302,7 +362,23 @@ export function RunDetail({ runId }: { runId: string }) {
         </div>
       ) : null}
 
-      {status === "failed" ? (
+      {outcome.kind === "all_failed" ? (
+        <div
+          role="alert"
+          data-testid="run-error"
+          data-outcome="all_failed"
+          className="border-destructive/50 bg-destructive/10 flex flex-col gap-2 rounded-lg border p-4 text-sm"
+        >
+          <p className="font-medium">None of the steps succeeded</p>
+          <p>{failedStepsText(outcome.failed, outcome.total)}. Nothing was changed.</p>
+          <FailureList failures={failures} />
+          {canRetry(status) ? (
+            <p className="text-muted-foreground">
+              Retrying continues from the last saved step once the cause is fixed.
+            </p>
+          ) : null}
+        </div>
+      ) : status === "failed" ? (
         <div
           role="alert"
           data-testid="run-error"
@@ -314,6 +390,18 @@ export function RunDetail({ runId }: { runId: string }) {
           <p className="text-muted-foreground">
             Retrying continues from the last saved step. Changes already proposed stay for review.
           </p>
+        </div>
+      ) : null}
+
+      {outcome.kind === "partial" ? (
+        <div
+          role="status"
+          data-testid="run-partial"
+          className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-sm"
+        >
+          <p className="font-medium">Completed with issues</p>
+          <p>{failedStepsText(outcome.failed, outcome.total)}. The rest finished normally.</p>
+          <FailureList failures={failures} />
         </div>
       ) : null}
 

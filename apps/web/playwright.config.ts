@@ -25,6 +25,33 @@ const llmUrl = `http://127.0.0.1:${LLM_PORT}`;
 const EVAL_USER_A_ID = "0a0a0a0a-1111-4222-8333-a0a0a0a0a0a0";
 const reuse = process.env.E2E_REUSE_SERVERS === "1";
 
+// ISOLATION (M9). The suite never touches the shared development database or Redis DB 0:
+// it runs on the dedicated database `devasya_e2e` (created/migrated by scripts/e2e-db.sh,
+// `make e2e` does this) and Redis database 1, with its own agent queue. Refuse to start if
+// anything points at the development database.
+const E2E_DB = process.env.E2E_DATABASE_NAME ?? "devasya_e2e";
+if (E2E_DB === "devasya" || !/^devasya_(e2e|tmp_[a-z0-9_]+)$/.test(E2E_DB)) {
+  throw new Error(`E2E_DATABASE_NAME must be devasya_e2e or devasya_tmp_*, got "${E2E_DB}"`);
+}
+const pgUrl = (role: string, driver = "postgresql+asyncpg") =>
+  `${driver}://devasya_${role}:devasya_${role}_dev_password@localhost:5433/${E2E_DB}`;
+const E2E_REDIS_URL = "redis://localhost:6379/1";
+const dbEnv = {
+  DATABASE_URL: pgUrl("app"),
+  WORKER_DATABASE_URL: pgUrl("worker"),
+  // Migrations are applied by scripts/e2e-db.sh; the servers never migrate.
+  MIGRATION_DATABASE_URL: pgUrl("migrator"),
+  REDIS_URL: E2E_REDIS_URL,
+};
+const collabDatabaseUrl = pgUrl("collab", "postgres");
+for (const [name, value] of Object.entries(dbEnv)) {
+  if (!value.endsWith(`/${E2E_DB}`) && name !== "REDIS_URL")
+    throw new Error(`${name} not isolated`);
+}
+// Test helpers (e2e/support/db.ts, graph.ts) read these.
+process.env.COLLAB_DATABASE_URL = collabDatabaseUrl;
+process.env.E2E_WORKER_PG_URL = pgUrl("worker", "postgres");
+
 // Embeddings: the real cached bge-small model by default; E2E_EMBEDDING_PROVIDER=hash uses the
 // deterministic test double (CI without a model cache). Reports must say which one ran.
 const embeddingProvider = process.env.E2E_EMBEDDING_PROVIDER === "hash" ? "hash" : "local";
@@ -34,6 +61,8 @@ const retrievalEnv = {
   // The API and worker also read apps/api/.env. Environment variables win, so blank out
   // anything a developer may have configured there for live use: no real LLM key is sent to
   // the mock server and no E2E errors or traces reach a real Sentry/OTLP project.
+  // Provider isolation: whatever apps/api/.env says, the LLM is the local mock server below
+  // and the key is a dummy, so no test can reach Groq/OpenAI or spend quota.
   LLM_API_KEY: "e2e-dummy-not-a-real-key",
   SENTRY_DSN: "",
   OTEL_EXPORTER_OTLP_ENDPOINT: "",
@@ -69,11 +98,6 @@ const agentEnv = {
   COLLAB_INTERNAL_SECRET: E2E_COLLAB_INTERNAL_SECRET,
   MCP_ENCRYPTION_KEYS: E2E_MCP_ENCRYPTION_KEYS,
 };
-
-// Local development placeholders only (see the repository .env.example).
-const collabDatabaseUrl =
-  process.env.COLLAB_DATABASE_URL ??
-  "postgres://devasya_collab:devasya_collab_dev_password@localhost:5433/devasya";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -114,6 +138,7 @@ export default defineConfig({
         CORS_ALLOWED_ORIGINS: webUrl,
         APP_ENV: "development",
         LOG_LEVEL: "WARNING",
+        ...dbEnv,
         ...retrievalEnv,
         // SIMULATED LLM (e2e/support/mock-llm-server.ts): no model runs.
         LLM_PROVIDER: "openai_compatible",
@@ -147,12 +172,14 @@ export default defineConfig({
       reuseExistingServer: reuse,
       timeout: 120_000,
       env: {
-        WORKER_DATABASE_URL:
-          process.env.WORKER_DATABASE_URL ??
-          "postgresql+asyncpg://devasya_worker:devasya_worker_dev_password@localhost:5433/devasya",
+        ...dbEnv,
         APP_ENV: "development",
         LOG_LEVEL: "WARNING",
         ...retrievalEnv,
+        // The outbox worker never calls an LLM (heuristic graph), but pin it anyway.
+        LLM_PROVIDER: "openai_compatible",
+        LLM_MODEL: "mock-grounded-1",
+        LLM_BASE_URL: `${llmUrl}/v1`,
       },
     },
     {
@@ -164,9 +191,7 @@ export default defineConfig({
       reuseExistingServer: reuse,
       timeout: 120_000,
       env: {
-        WORKER_DATABASE_URL:
-          process.env.WORKER_DATABASE_URL ??
-          "postgresql+asyncpg://devasya_worker:devasya_worker_dev_password@localhost:5433/devasya",
+        ...dbEnv,
         APP_ENV: "development",
         LOG_LEVEL: "WARNING",
         ...retrievalEnv,

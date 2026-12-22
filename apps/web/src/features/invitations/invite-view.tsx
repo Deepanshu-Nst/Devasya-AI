@@ -146,7 +146,7 @@ export function InviteView() {
             </Button>
           ) : null}
           <Button asChild variant="ghost">
-            <Link href="/inbox">Go to Devasya</Link>
+            <Link href="/home">Go to Devasya</Link>
           </Button>
           {problem.keepToken ? (
             <form action="/auth/sign-out" method="post">

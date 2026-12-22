@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isPublicPath, signInUrlPath } from "@/lib/auth/route-access";
+import { DEFAULT_NEXT_PATH } from "@/lib/auth/safe-redirect";
 import { buildCsp, generateNonce } from "@/lib/csp";
 import { env } from "@/lib/env";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -64,7 +65,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     );
   }
   if (pathname === "/sign-in" && session.userId !== null) {
-    return redirectKeepingCookies(request, "/inbox", session.response, csp);
+    return redirectKeepingCookies(request, DEFAULT_NEXT_PATH, session.response, csp);
   }
   return withCsp(session.response, csp);
 }

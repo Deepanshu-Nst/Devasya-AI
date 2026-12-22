@@ -324,6 +324,24 @@ const EVENT_COLUMNS: Column<SecurityEvent>[] = [
   },
 ];
 
+/**
+ * Keyboard-reachable horizontal scroll area for a wide table (axe
+ * `scrollable-region-focusable`). The wrapper scrolls instead of DataTable's own inner div.
+ */
+function ScrollRegion({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      role="region"
+      aria-label={`${label} table`}
+      tabIndex={0}
+      data-testid="rai-scroll-region"
+      className="focus-visible:ring-ring overflow-x-auto rounded-lg outline-none focus-visible:ring-2 [&>div]:w-max [&>div]:min-w-full [&>div]:overflow-visible"
+    >
+      {children}
+    </div>
+  );
+}
+
 export function SecurityEventsTable({ events }: { events: SecurityEvent[] }) {
   if (events.length === 0) {
     return (
@@ -334,12 +352,14 @@ export function SecurityEventsTable({ events }: { events: SecurityEvent[] }) {
   }
   return (
     <div data-testid="rai-events">
-      <DataTable
-        caption="Security events"
-        columns={EVENT_COLUMNS}
-        rows={events}
-        rowKey={(e) => String(e.id)}
-      />
+      <ScrollRegion label="Security events">
+        <DataTable
+          caption="Security events"
+          columns={EVENT_COLUMNS}
+          rows={events}
+          rowKey={(e) => String(e.id)}
+        />
+      </ScrollRegion>
     </div>
   );
 }
@@ -427,12 +447,14 @@ export function ModelsTable({ models }: { models: ModelArtifact[] }) {
   }
   return (
     <div data-testid="rai-models">
-      <DataTable
-        caption="Model registry"
-        columns={MODEL_COLUMNS}
-        rows={models}
-        rowKey={(m) => `${m.task}:${m.name}:${m.version}`}
-      />
+      <ScrollRegion label="Model registry">
+        <DataTable
+          caption="Model registry"
+          columns={MODEL_COLUMNS}
+          rows={models}
+          rowKey={(m) => `${m.task}:${m.name}:${m.version}`}
+        />
+      </ScrollRegion>
     </div>
   );
 }
@@ -480,12 +502,14 @@ export function EvaluationsTable({ reports }: { reports: EvaluationSummary[] }) 
   }
   return (
     <div className="flex flex-col gap-1" data-testid="rai-evaluations">
-      <DataTable
-        caption="Latest evaluation report per kind"
-        columns={EVAL_COLUMNS}
-        rows={reports}
-        rowKey={(r) => `${r.kind}:${r.run_id}`}
-      />
+      <ScrollRegion label="Latest evaluation report per kind">
+        <DataTable
+          caption="Latest evaluation report per kind"
+          columns={EVAL_COLUMNS}
+          rows={reports}
+          rowKey={(r) => `${r.kind}:${r.run_id}`}
+        />
+      </ScrollRegion>
       <p className="text-muted-foreground text-xs">
         Reports use synthetic datasets only. The run link opens the evaluation dashboard where it is
         enabled for your account.

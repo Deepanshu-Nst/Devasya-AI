@@ -12,6 +12,10 @@ import {
   reduceProgress,
   runErrorMessage,
   type LiveEvent,
+  failedStepsText,
+  runOutcome,
+  stepFailureReason,
+  toolLabel,
 } from "./run-state";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -29,7 +33,7 @@ function run(overrides: Partial<AgentRun> = {}): AgentRun {
     current_step: null,
     plan: [],
     summary: null,
-    result: { citations: [], changeset_ids: [], answer: null },
+    result: { citations: [], changeset_ids: [], answer: null, outcome: null, steps: null },
     usage: {
       steps: 0,
       tool_calls: 0,
@@ -68,8 +72,8 @@ describe("mergeEvents", () => {
 
 describe("reduceProgress", () => {
   const plan = [
-    { index: 0, title: "Search", tool: "search_workspace", status: "pending" },
-    { index: 1, title: "Append", tool: "append_to_page", status: "pending" },
+    { index: 0, title: "Search", tool: "search_workspace", status: "pending", error_code: null },
+    { index: 1, title: "Append", tool: "append_to_page", status: "pending", error_code: null },
   ];
 
   it("derives plan statuses and status only from events", () => {
@@ -151,8 +155,19 @@ describe("reduceProgress", () => {
 
 describe("describeEvent", () => {
   it("describes tools and proposals in plain words", () => {
-    expect(describeEvent(ev(1, "tool.started", { tool: "get_page" }))?.text).toBe(
-      "Calling get_page",
+    const started = describeEvent(ev(1, "tool.started", { tool: "get_page" }));
+    expect(started?.text).toBe("Opening a page…");
+    expect(started?.detail).toBe("get_page");
+    expect(
+      describeEvent(
+        ev(5, "tool.completed", {
+          tool: "append_to_page",
+          ok: false,
+          error_code: "document_service_unavailable",
+        }),
+      )?.text,
+    ).toBe(
+      "Proposing an addition failed. Devasya couldn't open your pages. An administrator needs to configure the document service (COLLAB_INTERNAL_SECRET).",
     );
     expect(
       describeEvent(
@@ -181,5 +196,79 @@ describe("helpers", () => {
     expect(formatDuration(null)).toBe("–");
     expect(runErrorMessage("llm_invalid_output")).toMatch(/usable plan/);
     expect(runErrorMessage("weird")).toContain("weird");
+  });
+});
+
+describe("toolLabel", () => {
+  it("maps known tools and tidies unknown ones", () => {
+    expect(toolLabel("search_workspace")).toBe("Searched the workspace");
+    expect(toolLabel("get_page_blocks")).toBe("Read a page");
+    expect(toolLabel("append_to_page")).toBe("Proposed an addition");
+    expect(toolLabel("prepare_page_changes")).toBe("Prepared edits");
+    expect(toolLabel("create_page")).toBe("Proposed a new page");
+    expect(toolLabel("archive_page")).toBe("Proposed archiving a page");
+    expect(toolLabel("fancy_new_tool")).toBe("Fancy new tool");
+  });
+});
+
+describe("runOutcome", () => {
+  it("reports a failed run where every step failed", () => {
+    const outcome = runOutcome(
+      run({
+        status: "failed",
+        error_code: "all_steps_failed",
+        result: {
+          citations: [],
+          changeset_ids: [],
+          answer: null,
+          outcome: "failed",
+          steps: { done: 0, failed: 1, not_run: 0 },
+        },
+      }),
+    );
+    expect(outcome).toEqual({ kind: "all_failed", failed: 1, total: 1 });
+  });
+
+  it("reports partial completion with step counts", () => {
+    const outcome = runOutcome(
+      run({
+        status: "completed",
+        result: {
+          citations: [],
+          changeset_ids: [],
+          answer: null,
+          outcome: "partial",
+          steps: { done: 2, failed: 1, not_run: 0 },
+        },
+      }),
+    );
+    expect(outcome).toEqual({ kind: "partial", failed: 1, total: 3 });
+    expect(failedStepsText(outcome.kind === "partial" ? outcome.failed : 0, 3)).toBe(
+      "1 of 3 steps failed",
+    );
+  });
+
+  it("is neutral for older payloads without an outcome", () => {
+    expect(runOutcome(run({ status: "completed" }))).toEqual({ kind: "none" });
+  });
+
+  it("collects step failure codes from events and the plan", () => {
+    const progress = reduceProgress(
+      run({
+        status: "running",
+        plan: [
+          {
+            index: 0,
+            title: "Append",
+            tool: "append_to_page",
+            status: "pending",
+            error_code: null,
+          },
+        ],
+      }),
+      [ev(1, "step.completed", { index: 0, outcome: "document_service_unavailable" })],
+    );
+    expect(progress.stepErrors).toEqual({ 0: "document_service_unavailable" });
+    expect(stepFailureReason("document_service_unavailable")).toContain("COLLAB_INTERNAL_SECRET");
   });
 });

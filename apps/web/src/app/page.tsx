@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function HomePage(): never {
-  redirect("/inbox");
+export default function RootPage(): never {
+  redirect("/home");
 }

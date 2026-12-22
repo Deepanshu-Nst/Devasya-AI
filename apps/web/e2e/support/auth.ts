@@ -2,9 +2,10 @@ import { expect, type Browser, type BrowserContext, type Page } from "@playwrigh
 
 /**
  * The simulated accounts offered by the mock auth chooser page (NOT Google).
- * "c" has an unverified e-mail address; "d" is an unrelated verified user.
+ * "c" has an unverified e-mail address; "d" is an unrelated verified user; "e" and "f" are
+ * first-time users reserved for the M9 journeys.
  */
-export type TestUser = "a" | "b" | "c" | "d";
+export type TestUser = "a" | "b" | "c" | "d" | "e" | "f";
 
 /** Mock-auth account details (e-mails are random per server start). */
 export interface TestUserInfo {

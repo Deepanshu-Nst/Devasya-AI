@@ -187,5 +187,11 @@ describe("ResponsibleAiView", () => {
     const link = within(screen.getByTestId("rai-evaluations")).getByRole("link");
     expect(link).toHaveAttribute("href", "/evaluation?run=security-20260101T000000Z-abc1234");
     expect(screen.getByTestId("rai-evaluations")).toHaveTextContent("abc1234");
+    // Wide tables scroll inside keyboard-focusable, named regions (axe scrollable-region-focusable).
+    for (const name of ["Security events", "Model registry", "Latest evaluation report per kind"]) {
+      const region = screen.getByRole("region", { name: `${name} table` });
+      expect(region).toHaveAttribute("tabindex", "0");
+      expect(within(region).getByRole("table")).toBeInTheDocument();
+    }
   });
 });

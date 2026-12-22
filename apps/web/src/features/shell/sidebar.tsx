@@ -8,9 +8,9 @@ import { Separator } from "@devasya/ui/components/separator";
 
 import { useUiStore } from "@/stores/ui-store";
 
-import { ApiStatus } from "./api-status";
+import { ApiUnreachableAlert } from "./api-status";
 import { Brand } from "./brand";
-import { NavList } from "./nav-list";
+import { NavList, SettingsNavLink } from "./nav-list";
 import { PageTreeSection } from "./page-tree-section";
 
 const EXPANDED_WIDTH = 232;
@@ -35,10 +35,9 @@ export function Sidebar() {
       <NavList collapsed={collapsed} />
       {collapsed ? <div className="flex-1" /> : <PageTreeSection />}
       <div className="flex flex-col gap-2">
+        <ApiUnreachableAlert collapsed={collapsed} />
         <Separator />
-        <div className="px-1.5 py-1">
-          <ApiStatus variant={collapsed ? "dot" : "compact"} />
-        </div>
+        <SettingsNavLink collapsed={collapsed} />
         <Button
           variant="ghost"
           size={collapsed ? "icon" : "sm"}

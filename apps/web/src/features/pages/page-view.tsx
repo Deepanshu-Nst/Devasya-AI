@@ -21,15 +21,20 @@ import { useWorkspaceState } from "../workspace/workspace-provider";
 import { PageTitleHeader } from "./page-header";
 import { usePage } from "./use-pages";
 
-// The editor is client-only (IndexedDB, WebSocket) and heavy: load it on demand.
-const PageEditor = dynamic(() => import("@/features/editor").then((mod) => mod.PageEditor), {
-  ssr: false,
-  loading: () => (
-    <p className="text-muted-foreground flex items-center gap-2 text-sm">
-      <Spinner label="Loading editor" /> Loading editor…
-    </p>
-  ),
-});
+// The editor is client-only (IndexedDB, WebSocket) and heavy: load it on demand, in one
+// step. Importing the editor root directly (not the `@/features/editor` wrapper, which has
+// its own lazy load) avoids two chained chunk requests before the editor can render.
+const PageEditor = dynamic(
+  () => import("@/features/editor/editor-root").then((mod) => mod.PageEditorImpl),
+  {
+    ssr: false,
+    loading: () => (
+      <p className="text-muted-foreground flex items-center gap-2 text-sm">
+        <Spinner label="Loading editor" /> Loading editor…
+      </p>
+    ),
+  },
+);
 
 function Centered({ children }: { children: React.ReactNode }) {
   return <div className="mx-auto w-full max-w-3xl">{children}</div>;

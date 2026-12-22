@@ -22,7 +22,7 @@ const collabRequire = createRequire(
 // Local development placeholder only (see the repository .env.example).
 const workerUrl =
   process.env.E2E_WORKER_PG_URL ??
-  "postgres://devasya_worker:devasya_worker_dev_password@localhost:5433/devasya";
+  "postgres://devasya_worker:devasya_worker_dev_password@localhost:5433/devasya_e2e";
 
 export interface GraphPageState {
   status: string;

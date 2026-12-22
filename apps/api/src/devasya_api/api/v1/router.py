@@ -21,6 +21,7 @@ from devasya_api.api.v1 import (
     responsible_ai,
     search,
     voice,
+    workspace_home,
     workspaces,
 )
 
@@ -28,6 +29,7 @@ router = APIRouter(prefix="/api/v1")
 router.include_router(health.router)
 router.include_router(me.router)
 router.include_router(workspaces.router)
+router.include_router(workspace_home.router)
 router.include_router(pages.router)
 router.include_router(members.router)
 router.include_router(invitations.router)

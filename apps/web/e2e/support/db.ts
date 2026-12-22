@@ -24,10 +24,10 @@ const collabRequire = createRequire(
 // Local development placeholders only (see the repository .env.example).
 const collabUrl =
   process.env.COLLAB_DATABASE_URL ??
-  "postgres://devasya_collab:devasya_collab_dev_password@localhost:5433/devasya";
+  "postgres://devasya_collab:devasya_collab_dev_password@localhost:5433/devasya_e2e";
 const workerUrl =
   process.env.E2E_WORKER_PG_URL ??
-  "postgres://devasya_worker:devasya_worker_dev_password@localhost:5433/devasya";
+  "postgres://devasya_worker:devasya_worker_dev_password@localhost:5433/devasya_e2e";
 
 export interface BlockRow {
   id: string;

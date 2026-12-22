@@ -13,6 +13,7 @@ const ws = (id: string): WorkspaceSummary => ({
   name: id,
   slug: id,
   is_personal: false,
+  is_sample: false,
   role: "owner",
   created_at: "",
   updated_at: "",

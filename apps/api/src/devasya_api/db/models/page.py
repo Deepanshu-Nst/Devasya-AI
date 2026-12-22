@@ -25,6 +25,8 @@ class Page(Base):
     position: Mapped[int] = mapped_column(BigInteger, server_default=text("0"))
     created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # M9 (migration 0008): "capture", "import" or "sample"; NULL for editor/agent pages.
+    origin: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )

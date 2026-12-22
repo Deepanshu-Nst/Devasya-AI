@@ -1,32 +1,30 @@
 import {
   Bot,
-  CalendarDays,
-  MessageSquareText,
-  Database,
+  CheckCheck,
   FileText,
+  Home,
   Inbox,
+  MessageSquareText,
   Mic,
   Network,
   Search,
   Settings,
-  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavHref =
+  | "/home"
   | "/inbox"
   | "/pages"
-  | "/databases"
   | "/ask"
   | "/delegate"
-  | "/talk"
-  | "/search"
+  | "/review"
   | "/graph"
-  | "/brief"
-  | "/settings"
-  | "/responsible-ai";
+  | "/talk"
+  | "/settings";
 
-export interface NavItem {
+export interface NavLinkItem {
+  kind: "link";
   id: string;
   label: string;
   href: NavHref;
@@ -34,15 +32,38 @@ export interface NavItem {
   description: string;
 }
 
-export const NAV_ITEMS: readonly NavItem[] = [
+/** A nav entry that runs an action instead of navigating (Search opens the ⌘K palette). */
+export interface NavActionItem {
+  kind: "action";
+  id: string;
+  label: string;
+  action: "open-palette";
+  icon: LucideIcon;
+  description: string;
+}
+
+export type NavItem = NavLinkItem | NavActionItem;
+
+/** The core loop, in the order people use it. */
+export const PRIMARY_NAV_ITEMS: readonly NavLinkItem[] = [
   {
-    id: "inbox",
-    label: "Inbox",
-    href: "/inbox",
-    icon: Inbox,
-    description: "Captured items awaiting filing",
+    kind: "link",
+    id: "home",
+    label: "Home",
+    href: "/home",
+    icon: Home,
+    description: "Start here: ask, capture or delegate",
   },
   {
+    kind: "link",
+    id: "capture",
+    label: "Capture",
+    href: "/inbox",
+    icon: Inbox,
+    description: "Quick notes and imported files",
+  },
+  {
+    kind: "link",
     id: "pages",
     label: "Pages",
     href: "/pages",
@@ -50,13 +71,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     description: "Documents and notes",
   },
   {
-    id: "databases",
-    label: "Databases",
-    href: "/databases",
-    icon: Database,
-    description: "Structured collections",
-  },
-  {
+    kind: "link",
     id: "ask",
     label: "Ask",
     href: "/ask",
@@ -64,68 +79,76 @@ export const NAV_ITEMS: readonly NavItem[] = [
     description: "Ask questions and get cited answers",
   },
   {
-    id: "delegate",
-    label: "Delegate",
+    kind: "link",
+    id: "agents",
+    label: "Agents",
     href: "/delegate",
     icon: Bot,
-    description: "Hand a task to the agent and review its proposed changes",
+    description: "Hand a task to an agent and review its proposed changes",
   },
   {
+    kind: "link",
+    id: "review",
+    label: "Review",
+    href: "/review",
+    icon: CheckCheck,
+    description: "Changes waiting for your approval",
+  },
+] as const;
+
+/** Quieter entry points. */
+export const SECONDARY_NAV_ITEMS: readonly NavItem[] = [
+  {
+    kind: "action",
+    id: "search",
+    label: "Search",
+    action: "open-palette",
+    icon: Search,
+    description: "Search pages and jump anywhere",
+  },
+  {
+    kind: "link",
+    id: "graph",
+    label: "Knowledge graph",
+    href: "/graph",
+    icon: Network,
+    description: "Connections between your notes",
+  },
+  {
+    kind: "link",
     id: "talk",
     label: "Talk",
     href: "/talk",
     icon: Mic,
     description: "Speak to your workspace and hear cited answers",
   },
-  {
-    id: "search",
-    label: "Search",
-    href: "/search",
-    icon: Search,
-    description: "Find passages in your workspace",
-  },
-  {
-    id: "graph",
-    label: "Knowledge Graph",
-    href: "/graph",
-    icon: Network,
-    description: "Connections between your notes",
-  },
-  {
-    id: "brief",
-    label: "Daily Brief",
-    href: "/brief",
-    icon: CalendarDays,
-    description: "What changed and what matters today",
-  },
-  {
-    id: "settings",
-    label: "Settings",
-    href: "/settings",
-    icon: Settings,
-    description: "Appearance and preferences",
-  },
 ] as const;
 
-/** Entries shown to workspace owners only (the API hides these routes from everyone else). */
-export const OWNER_NAV_ITEMS: readonly NavItem[] = [
-  {
-    id: "responsible-ai",
-    label: "Responsible AI",
-    href: "/responsible-ai",
-    icon: ShieldCheck,
-    description: "Safety signals, model versions and evaluations",
-  },
-] as const;
+/** Pinned to the bottom of the sidebar. */
+export const SETTINGS_NAV_ITEM: NavLinkItem = {
+  kind: "link",
+  id: "settings",
+  label: "Settings",
+  href: "/settings",
+  icon: Settings,
+  description: "Appearance, members, integrations and capabilities",
+};
 
-export function navItemsForRole(role: "owner" | "editor" | "viewer" | null): readonly NavItem[] {
-  if (role !== "owner") return NAV_ITEMS;
-  // Owner entries go before Settings, which stays last.
-  const settings = NAV_ITEMS.filter((item) => item.id === "settings");
-  const rest = NAV_ITEMS.filter((item) => item.id !== "settings");
-  return [...rest, ...OWNER_NAV_ITEMS, ...settings];
-}
+/** Every entry, top to bottom. */
+export const NAV_ITEMS: readonly NavItem[] = [
+  ...PRIMARY_NAV_ITEMS,
+  ...SECONDARY_NAV_ITEMS,
+  SETTINGS_NAV_ITEM,
+];
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
+  if (item.kind !== "link") return false;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+/** "9+" style label for a count badge; null when there is nothing to show. */
+export function countLabel(count: number, hasMore = false): string | null {
+  if (count <= 0) return null;
+  if (hasMore || count > 9) return "9+";
+  return String(count);
 }

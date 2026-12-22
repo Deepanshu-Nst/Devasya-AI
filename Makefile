@@ -54,6 +54,12 @@ db-audit: ## Automated role and privilege audit against the local database
 	$(API) uv run pytest -q -m integration tests/integration/test_role_audit.py
 
 # ----------------------------------------------------------------- run
+.PHONY: dev-secrets doctor
+dev-secrets: ## Generate local dev secrets (COLLAB_INTERNAL_SECRET, MCP_ENCRYPTION_KEYS) into the git-ignored .env files; never overwrites
+	./scripts/dev-secrets.sh
+doctor: ## Check which product capabilities the current configuration enables (prints names, never values)
+	$(API) uv run python -m devasya_api.cli.doctor
+
 .PHONY: dev-web dev-api dev-collab dev-worker dev-agent dev-mcp
 dev-web: ## Run Next.js dev server on :3000
 	pnpm --filter @devasya/web dev
@@ -147,8 +153,11 @@ test-integration: ## API integration tests (requires make infra-up)
 	$(API) uv run pytest -m integration
 test-mcp: ## MCP unit + interop tests (real SDK servers/clients; needs make infra-up and pnpm install)
 	$(API) uv run pytest -m "integration or not integration" tests/unit/test_mcp_units.py tests/unit/test_mcp_ssrf.py tests/unit/test_mcp_client_interop.py tests/integration/test_mcp_server.py tests/integration/test_mcp_connections.py tests/integration/test_mcp_typescript_interop.py
-e2e: ## Playwright end-to-end tests for the web app
+e2e: ## Playwright end-to-end tests on the ISOLATED database devasya_e2e (mock auth + mock LLM)
+	./scripts/e2e-db.sh ensure
 	pnpm --filter @devasya/web test:e2e
+e2e-db-reset: ## Drop and recreate only the e2e database devasya_e2e (never touches devasya)
+	./scripts/e2e-db.sh reset
 build: ## Production builds of web and collab
 	pnpm build
 format: ## Auto-format JS/TS and Python

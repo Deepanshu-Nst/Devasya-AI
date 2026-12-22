@@ -50,6 +50,8 @@ class AgentRun(Base):
     started_at: Mapped[datetime | None] = mapped_column(_TS)
     waiting_since: Mapped[datetime | None] = mapped_column(_TS)
     completed_at: Mapped[datetime | None] = mapped_column(_TS)
+    # M9 (migration 0008): ARQ queue that owns the run; NULL for runs created before M9.
+    queue_name: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(_TS, server_default=text("now()"))
     updated_at: Mapped[datetime] = mapped_column(_TS, server_default=text("now()"))
 

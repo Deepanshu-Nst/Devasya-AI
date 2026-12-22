@@ -20,6 +20,8 @@ from devasya_api.domain.schemas import (
     PageNode,
     PageUpdate,
     Paginated,
+    RecentPage,
+    RecentPages,
 )
 from devasya_api.services import events, page_tree
 from devasya_api.services.access import require_permission
@@ -81,6 +83,7 @@ async def _detail(session: AsyncSession, page: Page, role: Role) -> PageDetail:
         has_children=await _has_children(session, page.id),
         created_at=page.created_at,
         updated_at=page.updated_at,
+        origin=page.origin,
         created_by=page.created_by,
         archived_at=page.archived_at,
         ancestors=await page_tree.ancestors_of(session, page.workspace_id, page.parent_page_id),
@@ -128,8 +131,11 @@ async def create_page(
     body: PageCreate,
     *,
     page_id: UUID | None = None,
+    origin: str | None = None,
 ) -> PageDetail:
-    """Create a page. ``page_id`` lets a changeset pre-allocate the id (default: new uuid4)."""
+    """Create a page. ``page_id`` lets a changeset pre-allocate the id (default: new uuid4).
+
+    ``origin`` records provenance for captured, imported and sample pages (M9)."""
     user_id = principal.user_id
     role = await require_permission(session, user_id, workspace_id, Permission.EDIT_PAGES)
     await page_tree.lock_tree(session, workspace_id)
@@ -153,6 +159,7 @@ async def create_page(
                 icon=body.icon,
                 position=position,
                 created_by=user_id,
+                **({"origin": origin} if origin is not None else {}),
             )
         )
         await session.execute(
@@ -219,6 +226,7 @@ async def list_children(
             has_children=has_children,
             created_at=p.created_at,
             updated_at=p.updated_at,
+            origin=p.origin,
         )
         for p, has_children in window
     ]
@@ -397,3 +405,46 @@ async def restore_subtree(
             event_type=events.PAGE_UPDATED,
             payload={"page_id": root_id, "fields": ["title"]},
         )
+
+
+async def recent_pages(
+    session: AsyncSession,
+    user_id: UUID,
+    workspace_id: UUID,
+    limit: int,
+    origin: str | None = None,
+) -> RecentPages:
+    """Non-archived pages by latest change: title/move (``pages.updated_at``) or content
+    (``page_documents.updated_at``, bumped by every collab store)."""
+    await require_permission(session, user_id, workspace_id, Permission.READ_WORKSPACE)
+    activity = func.greatest(
+        Page.updated_at, func.coalesce(PageDocument.updated_at, Page.updated_at)
+    )
+    stmt = (
+        select(Page, activity.label("activity"))
+        .outerjoin(
+            PageDocument,
+            (PageDocument.page_id == Page.id) & (PageDocument.workspace_id == Page.workspace_id),
+        )
+        .where(Page.workspace_id == workspace_id, Page.archived_at.is_(None))
+        .order_by(activity.desc(), Page.id)
+        .limit(limit)
+    )
+    if origin is not None:
+        stmt = stmt.where(Page.origin == origin)
+    rows = (await session.execute(stmt)).all()
+    return RecentPages(
+        items=[
+            RecentPage(
+                id=p.id,
+                workspace_id=p.workspace_id,
+                parent_page_id=p.parent_page_id,
+                title=p.title,
+                icon=p.icon,
+                origin=p.origin,
+                created_at=p.created_at,
+                updated_at=at,
+            )
+            for p, at in rows
+        ]
+    )

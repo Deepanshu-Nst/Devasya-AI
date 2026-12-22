@@ -46,4 +46,9 @@ export const queryKeys = {
     ["user", userId, "workspace", workspaceId, "graph"] as const,
   responsibleAi: (userId: string, workspaceId: string) =>
     ["user", userId, "workspace", workspaceId, "responsible-ai"] as const,
+  // M9
+  capabilities: (userId: string, workspaceId: string) =>
+    ["user", userId, "workspace", workspaceId, "capabilities"] as const,
+  recentPages: (userId: string, workspaceId: string, origin: string) =>
+    ["user", userId, "workspace", workspaceId, "pages", "recent", origin] as const,
 };

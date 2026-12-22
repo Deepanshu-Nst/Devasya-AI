@@ -235,7 +235,10 @@ def build_embedder(settings: Settings) -> AsyncEmbedder | None:
         info = EmbedderInfo(key, str(record.name), str(record.version), spec.dimensions)
     else:
         encoder = BiEncoder(
-            spec, device=settings.embedding_device, batch_size=settings.embedding_batch_size
+            spec,
+            device=settings.embedding_device,
+            batch_size=settings.embedding_batch_size,
+            local_files_only=hub_local_files_only(settings, spec.name, spec.revision),
         )
         info = EmbedderInfo(spec.model_key, spec.name, spec.revision, spec.dimensions)
     if info.dimensions != EMBEDDING_DIMENSIONS:  # pragma: no cover - defensive
@@ -246,6 +249,32 @@ def build_embedder(settings: Settings) -> AsyncEmbedder | None:
         max_concurrency=settings.embedding_max_concurrency,
         loader=encoder.load,
     )
+
+
+def hub_local_files_only(settings: Settings, name: str, revision: str | None) -> bool:
+    """Whether to load ``name@revision`` from the local Hugging Face cache only (M9).
+
+    ``auto`` avoids the Hub's per-file HEAD requests at every start once the pinned revision
+    is cached, and still downloads it the first time. Never raises.
+    """
+    if settings.model_hub_access == "offline":
+        return True
+    if settings.model_hub_access == "online":
+        return False
+    try:
+        from huggingface_hub import try_to_load_from_cache
+
+        def cached(filename: str) -> bool:
+            path = try_to_load_from_cache(repo_id=name, filename=filename, revision=revision)
+            return isinstance(path, str)
+
+        # sentence-transformers needs the config and one weights file; a partial snapshot
+        # (only the files it downloaded) is enough, a full repo snapshot is not required.
+        return cached("config.json") and (
+            cached("model.safetensors") or cached("pytorch_model.bin")
+        )
+    except Exception:  # noqa: BLE001 - hub client unavailable: let it go online
+        return False
 
 
 def build_reranker(settings: Settings) -> AsyncReranker | None:
@@ -268,7 +297,10 @@ def build_reranker(settings: Settings) -> AsyncReranker | None:
         )
     else:
         reranker = CrossEncoderReranker(
-            spec, device=settings.reranker_device, batch_size=settings.reranker_batch_size
+            spec,
+            device=settings.reranker_device,
+            batch_size=settings.reranker_batch_size,
+            local_files_only=hub_local_files_only(settings, spec.name, spec.revision),
         )
     return AsyncReranker(
         reranker, max_concurrency=settings.embedding_max_concurrency, loader=reranker.load

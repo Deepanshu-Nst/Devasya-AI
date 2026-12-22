@@ -13,11 +13,11 @@ import {
 
 import { Badge } from "@devasya/ui/components/badge";
 
-import { runErrorMessage } from "../delegate/run-state";
+import { runErrorMessage, stepFailureReason } from "../delegate/run-state";
+import { describeOutput, type OutputSection } from "./subtask-output";
 import {
   agentLabel,
   formatConfidence,
-  outputHighlights,
   SUBTASK_STATUS_LABELS,
   VERDICT_LABELS,
   type ExecutionTrace,
@@ -44,9 +44,60 @@ const STATUS_TONE: Record<SubtaskStatus, string> = {
   cancelled: "text-muted-foreground",
 };
 
+/** Tool failures get the step reason; run-level codes (llm_timeout, …) the run message. */
+function subtaskErrorMessage(code: string): string {
+  const step = stepFailureReason(code);
+  return step === stepFailureReason(null) ? runErrorMessage(code) : step;
+}
+
+function Refs({ refs }: { refs?: string[] }) {
+  if (!refs || refs.length === 0) return null;
+  return (
+    <span
+      className="text-muted-foreground ml-1 inline-flex gap-1"
+      aria-label={`Sources ${refs.join(", ")}`}
+    >
+      {refs.map((ref) => (
+        <span key={ref} className="bg-surface rounded border px-1 text-[10px]" aria-hidden="true">
+          {ref}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Summary text, facts, lists and sources of a subtask, in plain language. */
+export function SubtaskOutputView({ sections }: { sections: OutputSection[] }) {
+  return (
+    <div className="flex flex-col gap-1.5 text-xs" data-testid="subtask-output">
+      {sections.map((section) =>
+        section.kind === "text" ? (
+          <div key={section.label}>
+            <span className="text-muted-foreground">{section.label}: </span>
+            <span className="break-words whitespace-pre-wrap">{section.text}</span>
+          </div>
+        ) : (
+          <div key={section.label}>
+            <p className="text-muted-foreground">{section.label}</p>
+            <ul className="list-disc pl-5">
+              {section.items.map((item, index) => (
+                <li key={`${index}:${item.text}`} className="break-words">
+                  {item.text}
+                  {item.note ? <span className="text-muted-foreground"> ({item.note})</span> : null}
+                  <Refs refs={item.refs} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ),
+      )}
+    </div>
+  );
+}
+
 function SubtaskItem({ subtask }: { subtask: TraceSubtask }) {
   const Icon = STATUS_ICON[subtask.status];
-  const highlights = outputHighlights(subtask.output);
+  const sections = describeOutput(subtask.output);
   const hasOutput = Object.keys(subtask.output).length > 0;
   return (
     <li
@@ -90,25 +141,19 @@ function SubtaskItem({ subtask }: { subtask: TraceSubtask }) {
         </p>
       ) : null}
       {subtask.errorCode ? (
-        <p className="text-destructive text-xs" data-testid="subtask-error">
-          {runErrorMessage(subtask.errorCode)}{" "}
-          <span className="font-mono">({subtask.errorCode})</span>
+        <p
+          className="text-destructive text-xs"
+          data-testid="subtask-error"
+          title={subtask.errorCode}
+        >
+          {subtaskErrorMessage(subtask.errorCode)}
         </p>
       ) : null}
-      {highlights.length > 0 ? (
-        <dl className="flex flex-col gap-0.5 text-xs">
-          {highlights.map((line) => (
-            <div key={line.label} className="flex gap-1">
-              <dt className="text-muted-foreground shrink-0 capitalize">{line.label}:</dt>
-              <dd className="break-words whitespace-pre-wrap">{line.text}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
+      {sections.length > 0 ? <SubtaskOutputView sections={sections} /> : null}
       {hasOutput ? (
-        <details className="text-xs">
+        <details className="text-xs" data-testid="subtask-technical">
           <summary className="text-muted-foreground hover:text-foreground w-fit cursor-pointer">
-            Output (as stored)
+            Technical details
           </summary>
           <pre className="bg-surface mt-1 max-h-60 overflow-auto rounded border p-2 font-mono text-[11px] break-words whitespace-pre-wrap">
             {JSON.stringify(subtask.output, null, 2)}

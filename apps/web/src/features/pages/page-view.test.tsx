@@ -20,8 +20,8 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/pages/p1",
 }));
 vi.mock("@/lib/supabase/access-token", () => ({ getAccessToken: async () => "t" }));
-vi.mock("@/features/editor", () => ({
-  PageEditor: (props: { canEdit: boolean; documentName: string; user: { name: string } }) => (
+vi.mock("@/features/editor/editor-root", () => ({
+  PageEditorImpl: (props: { canEdit: boolean; documentName: string; user: { name: string } }) => (
     <div data-testid="editor" data-can-edit={String(props.canEdit)}>
       {props.documentName} as {props.user.name}
     </div>

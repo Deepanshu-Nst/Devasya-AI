@@ -399,6 +399,7 @@ class AgentGraph:
         else:
             step["status"] = "failed"
             outcome = str(last.get("error_code") or "failed")
+            step["error_code"] = outcome[:64]  # M9: lets the run report why it failed
         await self._emit("step.completed", {"index": step["index"], "outcome": outcome})
         return {"plan": plan, "cursor": cursor + 1, "reselects": 0, "pending": None}
 

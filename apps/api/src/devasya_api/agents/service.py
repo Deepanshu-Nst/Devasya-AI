@@ -245,6 +245,7 @@ async def create_run(
                     limits=limits.model_dump(),
                     thread_id=str(run_id),
                     deadline_at=datetime.now(UTC) + timedelta(seconds=limits.timeout_seconds),
+                    queue_name=api.settings.agent_queue_name,
                 )
             )
             row = await _owned_row(session, workspace_id, run_id)
@@ -462,7 +463,8 @@ async def retry_run(api: AgentApi, user_id: UUID, workspace_id: UUID, run_id: UU
         await session.execute(
             update(AgentRunRow)
             .where(AgentRunRow.id == run_id, AgentRunRow.status == "failed")
-            .values(resume_requested_at=func.now())
+            # A retry adopts the run into this API's queue (also legacy runs without one).
+            .values(resume_requested_at=func.now(), queue_name=api.settings.agent_queue_name)
         )
         run = run_from_row(await _owned_row(session, workspace_id, run_id))
     if api.queue is not None:

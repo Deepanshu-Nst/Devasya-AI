@@ -4,6 +4,7 @@ import { Check, LogOut } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@devasya/ui/components/avatar";
+import { Badge } from "@devasya/ui/components/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,6 +73,7 @@ export function AccountMenu() {
                 aria-current={item.id === ready.workspace.id ? "true" : undefined}
               >
                 <span className="flex-1 truncate">{item.name}</span>
+                {item.is_sample ? <Badge variant="accent">Sample</Badge> : null}
                 {item.id === ready.workspace.id ? <Check aria-hidden="true" /> : null}
               </DropdownMenuItem>
             ))

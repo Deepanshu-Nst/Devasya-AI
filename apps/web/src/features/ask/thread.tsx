@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquareText, RotateCcw } from "lucide-react";
+import { AlertTriangle, MessageSquareText, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -12,12 +12,43 @@ import type { Message } from "@/lib/api/ask-schemas";
 import type { AskGraph } from "@/lib/api/graph-schemas";
 import { isApiError } from "@/lib/api/errors";
 
-import { askErrorMessage } from "./messages";
+import { askFailure } from "./messages";
 import { AssistantMessage, StreamingAnswer, UserBubble } from "./message-view";
 import type { StreamState } from "./stream-state";
 import { useConversation } from "./use-conversations";
 
 const STICK_THRESHOLD_PX = 64;
+
+/** A failed request (service problem), styled and worded unlike an abstention. */
+export function AskFailureNotice({
+  code,
+  onRetry,
+}: {
+  code: string | undefined;
+  onRetry: () => void;
+}) {
+  const failure = askFailure(code);
+  return (
+    <div
+      role="alert"
+      data-testid="ask-error"
+      data-error-kind={failure.kind}
+      data-error-code={code ?? ""}
+      className="border-destructive/40 bg-destructive/5 flex flex-col items-start gap-2 rounded-md border p-3 text-sm"
+    >
+      <p className="text-destructive flex items-center gap-2 font-medium">
+        <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+        {failure.title}
+      </p>
+      <p className="text-muted-foreground">{failure.detail}</p>
+      {failure.retryable ? (
+        <Button size="sm" variant="outline" onClick={onRetry}>
+          <RotateCcw aria-hidden="true" /> Try again
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
 export function Thread({
   conversationId,
@@ -132,18 +163,7 @@ export function Thread({
         />
       ) : null}
       {streamHere && stream.phase === "failed" && !stream.stopped ? (
-        <div
-          role="alert"
-          data-testid="ask-error"
-          className="border-destructive/40 bg-destructive/5 flex flex-col items-start gap-2 rounded-md border p-3 text-sm"
-        >
-          <p className="text-destructive">
-            {stream.error?.message || askErrorMessage(null, stream.error?.code)}
-          </p>
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            <RotateCcw aria-hidden="true" /> Try again
-          </Button>
-        </div>
+        <AskFailureNotice code={stream.error?.code} onRetry={onRetry} />
       ) : null}
     </div>
   );

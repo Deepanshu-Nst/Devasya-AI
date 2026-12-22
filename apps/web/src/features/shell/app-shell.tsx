@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { CommandPalette } from "@/features/command-palette/command-palette";
+import { SampleWorkspaceBanner } from "@/features/workspace/sample-workspace";
 
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -17,6 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
+        <SampleWorkspaceBanner />
         <main
           id="main-content"
           tabIndex={-1}

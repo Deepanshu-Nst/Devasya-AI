@@ -1,5 +1,5 @@
 /** Where signed-in users land when no (valid) `next` path was supplied. */
-export const DEFAULT_NEXT_PATH = "/inbox";
+export const DEFAULT_NEXT_PATH = "/home";
 
 const MAX_LENGTH = 2048;
 const MAX_DECODE_ROUNDS = 4;

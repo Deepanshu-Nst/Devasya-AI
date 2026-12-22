@@ -1,19 +1,87 @@
 "use client";
 
-import { PanelLeft } from "lucide-react";
-import { useRouter, useSelectedLayoutSegment } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Info, PanelLeft } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
+import { usePageChildren } from "../pages/use-pages";
+import { useCapabilities } from "../workspace/use-capabilities";
 import { useWorkspaceState } from "../workspace/workspace-provider";
 import { Composer } from "./composer";
 import { ConversationList } from "./conversation-list";
 import { Thread } from "./thread";
-import { useAskController } from "./use-ask-controller";
+import { ASK_MAX_QUESTION_CHARS, useAskController } from "./use-ask-controller";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Starts a new conversation with `?q=` once (from the command palette or a link), then
+ * strips the parameter so a reload or back navigation does not ask again.
+ */
+function QuestionFromUrl({
+  ready,
+  onQuestion,
+}: {
+  ready: boolean;
+  onQuestion: (question: string) => void;
+}) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const handled = useRef<string | null>(null);
+  const question = (params.get("q") ?? "").trim().slice(0, ASK_MAX_QUESTION_CHARS);
+  useEffect(() => {
+    if (!question) {
+      // The parameter was stripped: the same question may be asked again from the palette.
+      handled.current = null;
+      return;
+    }
+    if (!ready || handled.current === question) return;
+    handled.current = question;
+    onQuestion(question);
+    router.replace("/ask", { scroll: false });
+  }, [ready, question, onQuestion, router]);
+  return null;
+}
+
+function EmptyWorkspaceHint() {
+  return (
+    <div
+      data-testid="ask-empty-workspace"
+      className="bg-surface-muted flex items-start gap-2 rounded-md border p-3 text-sm"
+    >
+      <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <p>
+        Ask answers from your pages. Add a page or capture a note first.{" "}
+        <Link href="/pages" className="text-accent underline-offset-2 hover:underline">
+          Go to Pages
+        </Link>{" "}
+        ·{" "}
+        <Link href="/inbox" className="text-accent underline-offset-2 hover:underline">
+          Capture a note
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+function AskUnavailable({ reason }: { reason: string | null }) {
+  return (
+    <div
+      role="status"
+      data-testid="ask-unavailable"
+      className="bg-surface-muted flex flex-col gap-1 rounded-xl border p-4 text-sm"
+    >
+      <p className="font-medium">{"Ask isn't available right now"}</p>
+      <p className="text-muted-foreground">
+        {reason ?? "This server can't answer questions at the moment."}
+      </p>
+    </div>
+  );
+}
 
 /**
  * Lives in the /ask layout so the stream survives the URL change from /ask to
@@ -28,6 +96,22 @@ export function AskWorkspace({ children }: { children: ReactNode }) {
   const [useGraph, setUseGraph] = useState<boolean | null>(null);
   const { state, graphs, send, stop, reset } = useAskController((id) =>
     router.replace(`/ask/${id}`, { scroll: false }),
+  );
+  const capabilities = useCapabilities();
+  const ready = workspace.status === "ready";
+  const rootPages = usePageChildren(null, ready);
+  // Unknown (loading or failed capabilities) never blocks asking; only an explicit "no".
+  const askCapability = capabilities.data?.ask ?? null;
+  const askBlocked = askCapability !== null && !askCapability.available;
+  const noPages = rootPages.data !== undefined && rootPages.data.length === 0;
+
+  const phase = state.phase;
+  const onUrlQuestion = useCallback(
+    (question: string) => {
+      if (phase !== "idle") reset();
+      void send(question, null, useGraph);
+    },
+    [phase, reset, send, useGraph],
   );
 
   if (workspace.status === "loading") {
@@ -74,7 +158,16 @@ export function AskWorkspace({ children }: { children: ReactNode }) {
             <PanelLeft aria-hidden="true" /> Conversations
           </Button>
         </div>
+        <Suspense fallback={null}>
+          <QuestionFromUrl
+            ready={ready && capabilities.isFetched && !askBlocked}
+            onQuestion={onUrlQuestion}
+          />
+        </Suspense>
         <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3">
+          {noPages && conversationId === null && state.phase === "idle" ? (
+            <EmptyWorkspaceHint />
+          ) : null}
           <Thread
             conversationId={conversationId}
             stream={state}
@@ -84,17 +177,21 @@ export function AskWorkspace({ children }: { children: ReactNode }) {
                 void send(retryQuestion, state.conversationId ?? conversationId, useGraph);
             }}
           />
-          <Composer
-            streaming={streaming}
-            disabled={false}
-            onStop={stop}
-            useGraph={useGraph}
-            onUseGraphChange={setUseGraph}
-            onSend={(question) => {
-              if (state.phase !== "idle") reset();
-              void send(question, conversationId, useGraph);
-            }}
-          />
+          {askBlocked ? (
+            <AskUnavailable reason={askCapability?.reason ?? null} />
+          ) : (
+            <Composer
+              streaming={streaming}
+              disabled={false}
+              onStop={stop}
+              useGraph={useGraph}
+              onUseGraphChange={setUseGraph}
+              onSend={(question) => {
+                if (state.phase !== "idle") reset();
+                void send(question, conversationId, useGraph);
+              }}
+            />
+          )}
         </div>
       </section>
       {children}

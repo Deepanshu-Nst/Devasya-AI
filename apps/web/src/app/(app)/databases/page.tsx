@@ -11,14 +11,7 @@ export default function DatabasesPage() {
       title="Databases"
       summary="Structured collections of items with properties."
       icon={Database}
-      milestone="M2"
-      emptyTitle="No databases yet"
-      emptyDescription="Databases are not built yet. They will hold typed properties and offer several views over the same items."
-      planned={[
-        "Table, board and calendar views over one collection",
-        "Typed properties with validation",
-        "Items that can also be opened as pages",
-      ]}
+      message="Databases aren't available yet."
     />
   );
 }

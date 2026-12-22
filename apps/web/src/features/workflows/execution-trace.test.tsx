@@ -53,8 +53,57 @@ describe("ExecutionTraceView", () => {
     expect(check).toHaveAttribute("data-subtask-status", "failed");
     expect(check).toHaveTextContent("2 attempts");
     expect(within(check).getByTestId("subtask-depends")).toHaveTextContent("gather(Done)");
-    expect(within(check).getByTestId("subtask-error")).toHaveTextContent("llm_timeout");
+    const error = within(check).getByTestId("subtask-error");
+    expect(error).toHaveTextContent("The language model took too long to answer.");
+    expect(error).toHaveAttribute("title", "llm_timeout");
     expect(screen.getByText("2 of 2 subtasks finished.")).toBeVisible();
+  });
+});
+
+describe("subtask output", () => {
+  it("renders summary, facts and sources readably and hides raw JSON under Technical details", () => {
+    const trace = buildTrace(
+      [
+        sub("gather", "research", {
+          status: "done",
+          output: {
+            summary: "Atlas launches in March.",
+            facts: [
+              { statement: "Launch is March 14", evidence_refs: ["S1"], status: "supported" },
+              { statement: "Priya leads Atlas", evidence_refs: [], status: "inferred" },
+            ],
+            open_questions: ["Who owns QA?"],
+            citations: [{ ref: "S1", page_title: "Project Atlas" }],
+          },
+        }),
+        sub("do", "execution", {
+          status: "done",
+          output: {
+            summary: "Added the list.",
+            steps: [{ tool: "append_to_page", ok: false, error_code: "forbidden" }],
+            changeset_ids: [ID],
+          },
+        }),
+      ],
+      [],
+    );
+    render(<ExecutionTraceView trace={trace} finished />);
+    const [research, execution] = screen.getAllByTestId("subtask-output");
+    expect(research).toHaveTextContent("Summary: Atlas launches in March.");
+    expect(research).toHaveTextContent("Launch is March 14");
+    expect(research).toHaveTextContent("Priya leads Atlas (inferred from connections)");
+    expect(research).toHaveTextContent("Who owns QA?");
+    expect(research).toHaveTextContent("Project Atlas");
+    expect(research).not.toHaveTextContent("{");
+    expect(execution).toHaveTextContent(
+      "Proposed an addition (You do not have permission to change that page.)",
+    );
+    expect(execution).toHaveTextContent("1 change was sent to Review.");
+
+    const technical = screen.getAllByTestId("subtask-technical")[0]!;
+    expect(technical).not.toHaveAttribute("open");
+    expect(within(technical).getByText("Technical details").tagName).toBe("SUMMARY");
+    expect(technical).toHaveTextContent('"evidence_refs"');
   });
 });
 

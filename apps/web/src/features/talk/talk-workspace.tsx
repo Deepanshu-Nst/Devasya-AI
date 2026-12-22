@@ -32,6 +32,7 @@ import { describeMissing, endReasonText, PROBLEM_TEXT } from "./messages";
 import { isSessionOpen } from "./state";
 import { TurnItem } from "./turn-view";
 import { useTalkSession } from "./use-talk-session";
+import { groupVoices } from "./voice-names";
 
 const SENSITIVITY_KEY = "devasya.talk.sensitivity";
 
@@ -62,15 +63,22 @@ function ProviderStatus({ config }: { config: VoiceConfig }) {
           Voice sessions cannot start until an administrator configures speech recognition and
           speech synthesis.
         </p>
+        <p className="text-muted-foreground text-xs" data-testid="voice-admin-hint">
+          Administrators: set <code>VOICE_ASR_PROVIDER</code> and <code>VOICE_TTS_PROVIDER</code> in
+          the API configuration, then restart the API.
+        </p>
       </div>
     );
   }
   return (
-    <p data-testid="voice-providers" className="text-muted-foreground text-xs">
-      Speech recognition: {config.asr?.provider}
-      {config.asr?.fake ? " (test double)" : ""}. Speech synthesis: {config.tts?.provider}
-      {config.tts?.fake ? " (test double)" : ""}.
-    </p>
+    <details className="text-muted-foreground text-xs" data-testid="voice-details">
+      <summary className="w-fit cursor-pointer select-none">Details</summary>
+      <p data-testid="voice-providers" className="mt-1">
+        Speech recognition: {config.asr?.provider}
+        {config.asr?.fake ? " (test double)" : ""}. Speech synthesis: {config.tts?.provider}
+        {config.tts?.fake ? " (test double)" : ""}.
+      </p>
+    </details>
   );
 }
 
@@ -329,10 +337,14 @@ function TalkSession({
               }}
             >
               <option value="">Default</option>
-              {voices.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
+              {groupVoices(voices).map((group) => (
+                <optgroup key={group.language} label={group.language}>
+                  {group.voices.map((info) => (
+                    <option key={info.id} value={info.id}>
+                      {info.label}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>

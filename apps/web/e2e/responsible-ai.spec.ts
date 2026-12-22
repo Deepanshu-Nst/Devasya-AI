@@ -14,14 +14,16 @@ const raiResponse = (page: Page, path: string) =>
 test("an owner sees the dashboard sections with real or empty data", async ({ browser }) => {
   const { context, page } = await newSignedInSession(browser, "a");
 
-  // Owners get the nav entry.
-  await page.goto("/inbox");
-  const nav = page.getByRole("navigation", { name: "Primary" });
+  // M9: owners reach it from Settings (it is no longer a primary nav item).
+  await page.goto("/settings");
   const overview = raiResponse(page, "/overview");
   const events = raiResponse(page, "/security-events");
   const models = raiResponse(page, "/models");
   const evaluations = raiResponse(page, "/evaluations");
-  await nav.getByRole("link", { name: "Responsible AI" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: /Responsible AI/ })
+    .click();
   await expect(page).toHaveURL(/\/responsible-ai$/);
   for (const response of [overview, events, models, evaluations]) {
     expect((await response).status()).toBe(200);
@@ -80,7 +82,7 @@ test("a non-owner gets no access", async ({ browser }) => {
 
   // No nav entry, and the page says it is not available without calling the owner routes.
   const nav = guest.getByRole("navigation", { name: "Primary" });
-  await expect(nav.getByRole("link", { name: "Knowledge Graph" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Knowledge graph" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Responsible AI" })).toHaveCount(0);
   const calls: string[] = [];
   guest.on("request", (r) => {

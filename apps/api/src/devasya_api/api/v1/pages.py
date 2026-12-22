@@ -9,7 +9,15 @@ from fastapi import APIRouter, Query, Response
 
 from devasya_api.auth.dependencies import PrincipalDep
 from devasya_api.db.tenant import TenantSession
-from devasya_api.domain.schemas import PageCreate, PageDetail, PageNode, PageUpdate, Paginated
+from devasya_api.domain.schemas import (
+    PageCreate,
+    PageDetail,
+    PageNode,
+    PageOrigin,
+    PageUpdate,
+    Paginated,
+    RecentPages,
+)
 from devasya_api.services import pages
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/pages", tags=["pages"])
@@ -34,6 +42,18 @@ async def create_page(
     workspace_id: UUID, body: PageCreate, principal: PrincipalDep, session: TenantSession
 ) -> PageDetail:
     return await pages.create_page(session, principal, workspace_id, body)
+
+
+@router.get("/recent", response_model=RecentPages)
+async def recent_pages(
+    workspace_id: UUID,
+    principal: PrincipalDep,
+    session: TenantSession,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    origin: PageOrigin | None = None,
+) -> RecentPages:
+    """Pages ordered by their latest title or content change (M9 Home and Capture)."""
+    return await pages.recent_pages(session, principal.user_id, workspace_id, limit, origin)
 
 
 @router.get("/{page_id}", response_model=PageDetail)
