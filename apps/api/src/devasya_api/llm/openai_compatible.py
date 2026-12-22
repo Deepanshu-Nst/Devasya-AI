@@ -115,11 +115,15 @@ class OpenAICompatibleProvider:
 
     @staticmethod
     def _status_error(status: int) -> LLMError:
+        error: LLMError
         if status == 429:
-            return LLMRateLimitedError()
-        if status == 408 or status == 504:
-            return LLMTimeoutError()
-        return LLMUnavailableError()
+            error = LLMRateLimitedError()
+        elif status == 408 or status == 504:
+            error = LLMTimeoutError()
+        else:
+            error = LLMUnavailableError()
+        error.provider_status = status
+        return error
 
     # ------------------------------------------------------------------ non-streaming
     async def complete(self, messages: Sequence[ChatMessage], *, model: str) -> str:

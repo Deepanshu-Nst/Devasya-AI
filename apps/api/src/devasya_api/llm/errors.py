@@ -10,6 +10,9 @@ class LLMError(AppError):
 
     code = "llm_unavailable"
     status_code = 503
+    # HTTP status the provider answered with, when there was a response (never sent to
+    # clients; used by evaluations to tell rate limits, auth and billing failures apart).
+    provider_status: int | None = None
 
 
 class LLMNotConfiguredError(LLMError):

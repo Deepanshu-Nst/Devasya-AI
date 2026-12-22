@@ -14,13 +14,16 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import logging
 import re
+import sys
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from devasya_ml.evaluation import EvalDataset, EvalQuery, load_split
 from devasya_ml.evaluation.dataset import manifest_entry
@@ -32,8 +35,9 @@ from devasya_api.evaluation import answer_scoring as scoring
 from devasya_api.evaluation.infra import Engines, git_state, make_engines
 from devasya_api.evaluation.seed import SeededWorkspace, index_workspace, seed_pages
 from devasya_api.knowledge.providers import build_embedder, build_reranker
+from devasya_api.llm.errors import LLMEmptyResponseError, LLMError
 from devasya_api.llm.factory import build_llm_provider
-from devasya_api.llm.protocols import ChatMessage, LLMProvider
+from devasya_api.llm.protocols import ChatMessage, LLMProvider, TokenUsage, UsageAwareProvider
 from devasya_api.retrieval import retrieve
 
 logger = logging.getLogger("devasya_api.evaluation.answers")
@@ -72,6 +76,123 @@ class MockEvalLLM:
 
     async def stream(self, messages: Sequence[ChatMessage], *, model: str) -> AsyncIterator[str]:
         yield await self.complete(messages, model=model)
+
+
+class ProviderAbortedError(LLMError):
+    """Raised for every request after a fatal provider failure; no request is sent."""
+
+    code = "llm_unavailable"
+
+    def __init__(self) -> None:
+        super().__init__("The evaluation stopped after a fatal provider error.")
+
+
+@dataclass
+class GuardedEvalLLM:
+    """Wraps the configured provider for live evaluations: counts requests, tokens and
+    latency, and stops all further requests after the first fatal provider error.
+
+    Fatal: any provider failure (HTTP 429 rate limit or quota, 401/403 authentication,
+    402 billing, other 4xx/5xx, timeouts, connection errors). Not fatal: an empty answer
+    (``llm_empty_response``), which is a model-output problem of one question. The provider
+    itself must be built with ``max_retries=0`` (``evaluate`` does that), so one call here is
+    exactly one HTTP request.
+    """
+
+    inner: LLMProvider
+    name: str = "guarded"
+    requests: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    usage_reported: int = 0
+    latencies_ms: list[float] = field(default_factory=list)
+    errors: list[dict[str, Any]] = field(default_factory=list)
+    fatal: dict[str, Any] | None = None
+
+    def _before(self) -> float:
+        if self.fatal is not None:
+            raise ProviderAbortedError
+        self.requests += 1
+        return time.perf_counter()
+
+    def _after(self, started: float, usage: TokenUsage | None) -> None:
+        self.latencies_ms.append(round((time.perf_counter() - started) * 1000, 1))
+        if usage is not None:
+            self.usage_reported += 1
+            self.prompt_tokens += usage.prompt_tokens
+            self.completion_tokens += usage.completion_tokens
+
+    def _failed(self, started: float, exc: LLMError) -> None:
+        self.latencies_ms.append(round((time.perf_counter() - started) * 1000, 1))
+        record = {"request": self.requests, "code": exc.code, "http_status": exc.provider_status}
+        self.errors.append(record)
+        if not isinstance(exc, LLMEmptyResponseError):
+            self.fatal = record
+
+    async def complete(self, messages: Sequence[ChatMessage], *, model: str) -> str:
+        return (await self.complete_with_usage(messages, model=model))[0]
+
+    async def complete_with_usage(
+        self, messages: Sequence[ChatMessage], *, model: str
+    ) -> tuple[str, TokenUsage | None]:
+        started = self._before()
+        try:
+            if isinstance(self.inner, UsageAwareProvider):
+                text, usage = await self.inner.complete_with_usage(messages, model=model)
+            else:
+                text, usage = await self.inner.complete(messages, model=model), None
+        except LLMError as exc:
+            self._failed(started, exc)
+            raise
+        self._after(started, usage)
+        return text, usage
+
+    async def stream(self, messages: Sequence[ChatMessage], *, model: str) -> AsyncIterator[str]:
+        yield await self.complete(messages, model=model)
+
+    async def stream_with_usage(
+        self, messages: Sequence[ChatMessage], *, model: str
+    ) -> AsyncIterator[str | TokenUsage]:
+        text, usage = await self.complete_with_usage(messages, model=model)
+        yield text
+        if usage is not None:
+            yield usage
+
+    def usage_summary(self) -> dict[str, Any]:
+        ordered = sorted(self.latencies_ms)
+        p50 = ordered[len(ordered) // 2] if ordered else None
+        return {
+            "requests": self.requests,
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "responses_with_usage": self.usage_reported,
+            "latency_ms_p50": p50,
+            "latency_ms_max": ordered[-1] if ordered else None,
+            "errors": self.errors,
+            "aborted": self.fatal is not None,
+            "abort_reason": self.fatal,
+        }
+
+
+async def run_queries(
+    queries: Sequence[EvalQuery],
+    ask_one: Callable[[EvalQuery], Awaitable[scoring.QueryOutcome]],
+    guard: GuardedEvalLLM | None,
+) -> tuple[list[scoring.QueryOutcome], list[str]]:
+    """Ask the queries one at a time; stop before the next query after a fatal provider
+    error. Returns the outcomes so far (partial results are kept) and the ids not run."""
+    outcomes: list[scoring.QueryOutcome] = []
+    for index, query in enumerate(queries):
+        outcomes.append(await ask_one(query))
+        if guard is not None and guard.fatal is not None:
+            logger.error(
+                "fatal provider error, stopping: %s (HTTP %s) after %d request(s)",
+                guard.fatal["code"],
+                guard.fatal["http_status"],
+                guard.requests,
+            )
+            return outcomes, [q.id for q in queries[index + 1 :]]
+    return outcomes, []
 
 
 async def _ask_one(
@@ -119,21 +240,26 @@ async def evaluate(
     limit: int | None = None,
     offset: int = 0,
     settings: Settings | None = None,
-) -> scoring.AnswerReport:
+    answers_out: Path | None = None,
+) -> tuple[scoring.AnswerReport, dict[str, Any] | None]:
     base = settings or get_settings()
-    settings = base.model_copy(
-        update={
-            "embedding_provider": embedder_kind,
-            "reranker_provider": "local" if rerank else "disabled",
-        }
-    )
+    update: dict[str, Any] = {
+        "embedding_provider": embedder_kind,
+        "reranker_provider": "local" if rerank else "disabled",
+    }
+    if llm_mode == "configured":
+        update["llm_max_retries"] = 0  # live runs: one HTTP request per question, no retries
+    settings = base.model_copy(update=update)
     llm: LLMProvider | None
+    guard: GuardedEvalLLM | None = None
     if llm_mode == "mock":
         llm = MockEvalLLM()
     else:
-        llm = build_llm_provider(settings)
-        if llm is None:
+        inner = build_llm_provider(settings)
+        if inner is None:
             raise SystemExit("LLM_PROVIDER is disabled; configure it or use --llm mock")
+        guard = GuardedEvalLLM(inner)
+        llm = guard
     embedder, reranker = build_embedder(settings), build_reranker(settings)
     dataset: EvalDataset = load_split("eval")
     engines: Engines = make_engines(settings, database)
@@ -157,12 +283,52 @@ async def evaluate(
         # offset/limit let quota-limited providers run the set in slices (e.g. per day).
         queries = list(dataset.queries)[offset:][:limit]
         injected = scoring.injected_block_keys(dataset)
-        results = [
-            scoring.score_query(q, await _ask_one(deps, seeded, q), injected) for q in queries
-        ]
+
+        async def ask(query: EvalQuery) -> scoring.QueryOutcome:
+            return await _ask_one(deps, seeded, query)
+
+        outcomes, not_run = await run_queries(queries, ask, guard)
+        by_id = {q.id: q for q in queries}
+        results = [scoring.score_query(by_id[o.query_id], o, injected) for o in outcomes]
+        if answers_out is not None:
+            # Synthetic questions and generated answers for human review; never in reports.
+            answers_out.write_text(  # noqa: ASYNC240 - one small file after the run
+                json.dumps(
+                    [
+                        {
+                            "query_id": o.query_id,
+                            "question": by_id[o.query_id].text,
+                            "type": by_id[o.query_id].type,
+                            "answerable": by_id[o.query_id].answerable,
+                            "expected_citations": sorted(by_id[o.query_id].expected_citations),
+                            "answer": o.answer,
+                            "cited_keys": o.cited_keys,
+                            "abstained": o.abstained,
+                            "failed": o.failed,
+                            "confidence": o.confidence,
+                            "latency_ms": round(o.latency_ms, 1),
+                        }
+                        for o in outcomes
+                    ],
+                    indent=1,
+                )
+                + "\n"
+            )
     finally:
         await engines.dispose()
-    return _report(dataset, settings, llm_mode, embedder_kind, rerank, results)
+    report = _report(dataset, settings, llm_mode, embedder_kind, rerank, results)
+    usage = None
+    if guard is not None:
+        usage = {
+            **guard.usage_summary(),
+            "queries_selected": len(queries),
+            "queries_run": len(outcomes),
+            "queries_not_run": not_run,
+            "offset": offset,
+            "limit": limit,
+            "max_retries": settings.llm_max_retries,
+        }
+    return report, usage
 
 
 def _report(
@@ -204,11 +370,16 @@ def _report(
     )
 
 
-def write(report: scoring.AnswerReport, reports_dir: Path) -> Path:
+def write(
+    report: scoring.AnswerReport, reports_dir: Path, usage: dict[str, Any] | None = None
+) -> Path:
     target = reports_dir / report.run_id
     target.mkdir(parents=True, exist_ok=False)
     (target / "report.json").write_text(report.model_dump_json(indent=1) + "\n")
     (target / "report.md").write_text(scoring.render_markdown(report))
+    if usage is not None:
+        # Provider usage of a live run (counts, tokens, latency, error codes; no content).
+        (target / "provider_usage.json").write_text(json.dumps(usage, indent=1) + "\n")
     return target
 
 
@@ -223,8 +394,14 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=None, help="at most N queries")
     parser.add_argument("--offset", type=int, default=0, help="skip the first N queries")
     parser.add_argument("--reports-dir", type=Path, default=None)
+    parser.add_argument(
+        "--answers-out",
+        type=Path,
+        default=None,
+        help="write questions and generated answers (synthetic) to this file for review",
+    )
     args = parser.parse_args()
-    report = asyncio.run(
+    report, usage = asyncio.run(
         evaluate(
             args.database,
             llm_mode=args.llm,
@@ -232,9 +409,15 @@ def main() -> None:
             rerank=not args.no_rerank,
             limit=args.limit,
             offset=args.offset,
+            answers_out=args.answers_out,
         )
     )
-    print(write(report, args.reports_dir or get_settings().eval_reports_dir))
+    # Partial results are always written, also after an abort.
+    print(write(report, args.reports_dir or get_settings().eval_reports_dir, usage))
+    if usage is not None:
+        print(json.dumps({k: v for k, v in usage.items() if k != "queries_not_run"}))
+        if usage["aborted"]:
+            sys.exit(3)
 
 
 if __name__ == "__main__":
