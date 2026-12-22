@@ -41,5 +41,7 @@ fly deploy -c infra/deployment/fly.api.toml
 fly deploy -c infra/deployment/fly.collab.toml
 ```
 
-Build context is the repository root for collab (`apps/collab/Dockerfile` expects it); pass
+Build context is the repository root for collab and, since M3, for the API/worker image
+(`apps/api/Dockerfile` copies `ml/` because the API depends on the local `devasya-ml` package; the
+worker image adds `--build-arg UV_EXTRAS="--extra inference"`). Pass
 `--dockerfile`/context flags as needed. The API Dockerfile path is owned by `apps/api`.

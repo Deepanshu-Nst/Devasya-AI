@@ -1,0 +1,123 @@
+[
+  {
+    "id": "bl1",
+    "type": "bulletListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Bullet one",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "bl2",
+    "type": "bulletListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Bullet two",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "nl1",
+    "type": "numberedListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Step one",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "nl2",
+    "type": "numberedListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Step two",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "cl1",
+    "type": "checkListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "checked": true
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Done task",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "cl2",
+    "type": "checkListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "checked": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Open task",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "tg1",
+    "type": "toggleListItem",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Toggle item",
+        "styles": {}
+      }
+    ],
+    "children": []
+  }
+]

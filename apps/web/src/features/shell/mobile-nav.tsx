@@ -15,6 +15,7 @@ import {
 
 import { Brand } from "./brand";
 import { NavList } from "./nav-list";
+import { PageTreeSection } from "./page-tree-section";
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -26,7 +27,7 @@ export function MobileNav() {
           <Menu aria-hidden="true" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="p-2">
+      <SheetContent side="left" className="flex flex-col gap-3 p-2">
         <SheetHeader className="p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SheetDescription className="sr-only">Move between Devasya sections.</SheetDescription>
@@ -35,6 +36,7 @@ export function MobileNav() {
           </div>
         </SheetHeader>
         <NavList onNavigate={() => setOpen(false)} />
+        <PageTreeSection onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   );

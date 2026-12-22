@@ -1,19 +1,20 @@
 import { loadConfig } from "./config.js";
 import { createLogger } from "./logger.js";
-import { createCollabServer } from "./server.js";
+import { createRuntime } from "./runtime.js";
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const logger = createLogger(config.logLevel);
-  const server = createCollabServer(config, { logger });
+  const runtime = createRuntime(config, logger);
+  const { server } = runtime;
 
   let shuttingDown = false;
   const shutdown = (signal: string): void => {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info("shutting down", { signal });
-    server
-      .destroy()
+    runtime
+      .shutdown()
       .then(() => {
         process.exit(0);
       })

@@ -16,6 +16,8 @@ def _prod(**overrides: object) -> Settings:
         "database_url": DB,
         "migration_database_url": MIG,
         "redis_url": "redis://redis:6379/0",
+        "supabase_url": "https://project-ref.supabase.co",
+        "worker_database_url": "postgresql+asyncpg://worker:pw-w@db:5432/devasya",
     }
     values.update(overrides)
     return Settings(_env_file=None, **values)  # type: ignore[arg-type]

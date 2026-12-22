@@ -15,7 +15,16 @@ train = [
   "lightgbm>=4.5",
   "scikit-learn>=1.6",
 ]
-speech = ["faster-whisper>=1.1"]
+# Local streaming ASR (faster-whisper + bundled Silero VAD) and local TTS (Kokoro ONNX).
+# kokoro-onnx loads espeak-ng (GPL-3.0) for phonemes: development/self-hosted use only.
+speech = ["faster-whisper>=1.2.1", "kokoro-onnx>=0.6.1", "numpy>=2.0"]
+# Local Bi-Encoder / Cross-Encoder inference (used by apps/api worker and search).
+inference = [
+  "torch>=2.5",
+  "sentence-transformers>=5.0",
+  "transformers>=4.47",
+  "numpy>=2.0",
+]
 
 [dependency-groups]
 dev = ["ruff>=0.8", "pytest>=8.3", "mypy>=1.13"]
@@ -41,3 +50,7 @@ plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]
+ignore_missing_imports = true

@@ -1,5 +1,11 @@
 # Security model
 
+> **M2 update (2026-12-18):** JWT verification (API and collab), forced RLS with the
+> isolation suite, the strict nonce-based CSP and the least-privilege worker/collab roles are
+> implemented; see `authentication.md` and `rls-and-tenant-isolation.md`. The two legacy
+> credentials were rotated by the operator and removed from local Git history (the GitHub
+> remote still needs the force-push runbook; see the M1 security remediation notes).
+
 Items marked **(M1)** are implemented and tested; the rest are the design that later
 milestones implement.
 
@@ -83,3 +89,17 @@ and is the repository owner's decision.
 - Collaboration: unauthenticated and wrong-workspace connections are refused before
   `onLoadDocument`.
 - Changeset tests: agents cannot apply changes without an approval record.
+
+## M2.1 and M3 additions
+
+- Live revocation: membership/page changes notify collab through transactional
+  `pg_notify('devasya_access')`; sockets are closed and re-authenticated; token expiry is
+  enforced server-side ([collaboration.md](collaboration.md)).
+- Invitations: 256-bit one-time tokens, only SHA-256 hashes stored, token in the URL fragment,
+  verified e-mail from Supabase Auth (`/auth/v1/user`), SECURITY DEFINER acceptance owned by
+  the NOLOGIN role `devasya_invites`.
+- Role audit (`make db-audit`) asserts the full grant matrix; migration 0005 removed PUBLIC
+  EXECUTE from SECURITY DEFINER helpers and runtime DML on `alembic_version`.
+- Knowledge: retrieval runs as `devasya_app` under RLS with explicit workspace filters;
+  conversations are private to their creator; retrieved text is untrusted evidence; citations
+  are validated against supplied evidence; no document, prompt or answer text in logs/traces.

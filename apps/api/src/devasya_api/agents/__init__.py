@@ -1,7 +1,5 @@
-"""Agent runtime boundary.
+"""Agent runtime (M4): one LangGraph orchestration graph, durable runs, approval gate.
 
-M1 boundary, implementation in M4.
-
-Invariant: the AI never writes workspace data directly. Agents emit a ``Changeset`` of
-``ProposedChange`` items that a human approves; applied changesets are undoable.
+Invariant: the agent never writes workspace data. Write tools only return pending
+changesets; a human approves them (see ``docs/architecture/agent-runtime.md``).
 """

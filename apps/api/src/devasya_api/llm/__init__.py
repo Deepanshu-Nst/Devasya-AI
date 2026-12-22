@@ -1,6 +1,1 @@
-"""LLM provider boundary.
-
-M1 boundary, implementation in M3.
-
-Provider abstraction: Groq first, OpenAI and others later. No provider SDKs are installed in M1.
-"""
+"""LLM provider boundary: a provider-neutral interface and an OpenAI-compatible client."""

@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { env } from "@/lib/env";
 
+import { ApiError } from "./errors";
+
+export { ApiError };
+
 export const healthResponseSchema = z.object({
   status: z.string(),
   service: z.string(),
@@ -10,17 +14,6 @@ export const healthResponseSchema = z.object({
 });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
-
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly kind: "network" | "http" | "invalid-response",
-    options?: ErrorOptions,
-  ) {
-    super(message, options);
-    this.name = "ApiError";
-  }
-}
 
 export function healthUrl(baseUrl: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/api/v1/health`;

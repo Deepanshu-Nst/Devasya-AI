@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@devasya/ui/components/tooltip";
 import { cn } from "@devasya/ui/lib/utils";
 
-import { isNavItemActive, NAV_ITEMS } from "./nav-config";
+import { useOptionalWorkspaceState } from "../workspace/workspace-provider";
+import { isNavItemActive, navItemsForRole } from "./nav-config";
 
 export interface NavListProps {
   collapsed?: boolean;
@@ -15,11 +16,13 @@ export interface NavListProps {
 
 export function NavList({ collapsed = false, onNavigate }: NavListProps) {
   const pathname = usePathname();
+  const workspace = useOptionalWorkspaceState();
+  const items = navItemsForRole(workspace?.status === "ready" ? workspace.workspace.role : null);
 
   return (
     <nav aria-label="Primary">
       <ul className="flex flex-col gap-0.5">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const active = isNavItemActive(item, pathname);
           const Icon = item.icon;
           const link = (

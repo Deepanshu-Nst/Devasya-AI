@@ -1,5 +1,11 @@
 # System overview
 
+> **M2 update (2026-12-18):** authentication, the workspace/page API, BlockNote + Yjs
+> collaboration, the outbox worker and observability now exist. The collab document name is
+> `workspace/{uuid}/page/{uuid}` (not the M1 `workspace:<id>:page:<id>`). Current details:
+> `authentication.md`, `workspace-data-model.md`, `rls-and-tenant-isolation.md`,
+> `collaboration.md`, `event-processing.md`, `observability.md` and `docs/milestones/M2.md`.
+
 Status: M1. Sections marked **(M1)** describe code that exists in the repository;
 everything else is the agreed design for later milestones.
 
@@ -109,3 +115,12 @@ Templates are in `infra/deployment/`. Local development uses
 Structured JSON logs with request IDs exist in the API and collab service in M1.
 Sentry (errors), OpenTelemetry (traces across web → API → workers) and Langfuse
 (LLM calls, token usage, cost) are added when the first production path ships.
+
+## Status after M2.1 and M3
+
+Implemented locally: workspace sharing with live revocation (M2.1, [ADR 0004](../decisions/0004-workspace-sharing-and-revocation.md))
+and the knowledge engine and Ask ([knowledge-engine.md](knowledge-engine.md), ADRs
+[0005](../decisions/0005-knowledge-projection-and-indexing.md) and
+[0006](../decisions/0006-hybrid-retrieval-and-reranking.md)). No new service was added: the
+collab service projects blocks, the existing ARQ worker embeds them, and the API serves search,
+conversations and Ask. Contract: [m3-integration-contract.md](m3-integration-contract.md).

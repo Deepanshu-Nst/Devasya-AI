@@ -21,7 +21,7 @@ pytestmark = pytest.mark.integration
 
 @pytest.fixture
 def settings() -> Settings:
-    return Settings()
+    return Settings(_env_file=None)  # never read a developer's apps/api/.env
 
 
 async def test_postgres_and_extensions(settings: Settings) -> None:

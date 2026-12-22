@@ -1,8 +1,8 @@
 # Devasya API
 
-FastAPI service (Python 3.12, uv). Milestone 1 contains the foundation only: configuration,
-logging, request ids, error envelope, health endpoints, database plumbing, Alembic, and typed
-boundaries for later milestones. No product features yet.
+FastAPI service (Python 3.12, uv). M1 laid the foundation (configuration, logging, request ids,
+error envelope, health, Alembic). M2 adds Supabase JWT verification, the workspace/page schema
+with forced row level security, and the `/api/v1` workspace and page API.
 
 ## Layout
 
@@ -27,6 +27,12 @@ tests/integration    real PostgreSQL + Redis (marker `integration`)
 | GET    | /health/live    | Liveness, no dependency checks                              |
 | GET    | /health/ready   | Postgres, pgvector extension, Redis; 503 if any fails       |
 | GET    | /api/v1/health  | `{status, service, version, environment}` consumed by web   |
+| POST   | /api/v1/me/bootstrap, GET /api/v1/me | user upsert + personal workspace, profile |
+| *      | /api/v1/workspaces[/{id}] | list (paginated), create, get                     |
+| *      | /api/v1/workspaces/{id}/pages[/tree, /{page_id}] | tree, create, get, patch (rename/icon/move), archive |
+
+All `/api/v1` routes except `health` require `Authorization: Bearer <Supabase access token>`.
+The exact request and response shapes are in `docs/architecture/m2-integration-contract.md`.
 
 Errors use `{"error": {"code", "message", "request_id", "details"}}`. Every response carries
 `X-Request-ID`.
@@ -53,3 +59,20 @@ the restricted `devasya_app` role; only Alembic uses `devasya_migrator`.
 See `.env.example`. In staging/production, wildcard or non-https CORS origins are rejected,
 `DATABASE_URL` and `REDIS_URL` must be set explicitly, and in production `DATABASE_URL` must
 differ from `MIGRATION_DATABASE_URL`.
+
+## Auth, tenancy and data model (M2)
+
+* `auth/`: `SupabaseJwtVerifier` checks signature (ES256/RS256 from the project JWKS, cached with a
+  TTL and one rate-limited refresh per 30 s on unknown `kid`), `iss`, `aud`, `exp`, `nbf`, `iat`,
+  `sub` (canonical UUID), `role == authenticated`, and rejects `is_anonymous`, `anon`,
+  `service_role`, `none` and HS* (HS256 only with `SUPABASE_JWT_LEGACY_SECRET`). When the JWKS
+  cannot be fetched the request fails closed with 503 `auth_unavailable`. Tokens are never logged.
+* `db/tenant.py`: every route gets one transaction with `app.user_id` set from the verified
+  principal (`set_config(..., true)`), committed before the response is sent, rolled back on error.
+* `services/`: role checks (matrix in the contract), page tree/positions, outbox writer
+  `services.events.record_event(session, ...)`.
+* Tests: `uv run pytest` (unit, includes runtime-generated ES256 keys, no network) and
+  `uv run pytest -m integration` (real Postgres as `devasya_app`; tenant isolation suite in
+  `tests/integration/test_tenant_isolation.py`).
+
+See `docs/architecture/rls-and-tenant-isolation.md` and `docs/architecture/workspace-data-model.md`.

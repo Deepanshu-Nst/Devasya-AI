@@ -1,0 +1,17 @@
+# Root build context (apps/api/Dockerfile). Keep it small and free of local secrets.
+**/node_modules
+**/.venv
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+!**/.env.example
+.git
+legacy
+ml/artifacts
+ml/evaluation/reports
+apps/web/test-results
+apps/web/playwright-report

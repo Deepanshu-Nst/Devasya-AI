@@ -1,8 +1,9 @@
 # Event pipeline and background processing
 
-Status: planned for M2 (first producer: page and block changes). M1 provides the
-`TaskQueue` protocol in `apps/api/src/devasya_api/workers/` and Redis in local
-infrastructure. There is no in-memory queue, now or as a fallback.
+Status: the M2 implementation is described in `event-processing.md` (outbox relay, ARQ
+worker, idempotency receipts, retries and dead letters). This file keeps the longer-term
+design (embedding, organising and extraction jobs are M3+). There is no in-memory queue,
+now or as a fallback.
 
 ## Flow
 
@@ -50,3 +51,10 @@ if and only if the change committed. Enqueuing straight from a handler can lose 
 Workers run the API image with the ARQ entrypoint as a separate Fly.io process group,
 so they scale independently of HTTP traffic. They import the same domain services as
 the API.
+
+## M3 events
+
+`page.projection.updated` (written by collab in the store transaction) and
+`page.index.requested` (reindex command, worker role) drive the indexing handler, which also
+re-indexes on `page.updated` title changes. Status lives in `page_index_status`; see
+[embedding-and-indexing.md](embedding-and-indexing.md).

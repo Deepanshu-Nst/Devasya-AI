@@ -1,0 +1,261 @@
+{
+ "name": "content-types",
+ "version": "1.0.0",
+ "labels": [
+  "decision",
+  "task_list",
+  "meeting_notes",
+  "status_update",
+  "idea",
+  "reference",
+  "question",
+  "profile"
+ ],
+ "seed": 20260701,
+ "per_template": {
+  "train": 20,
+  "validation": 12,
+  "test": 20
+ },
+ "synthetic": true,
+ "contains_pii": false,
+ "description": "Synthetic page-like texts for 8 content types, generated from templates with a fixed seed; splits are template-disjoint. ood.jsonl holds pages of the synthetic Lumora workspace (workspace-eval v1.0.0) labelled by title rules. Person names are synthetic (devasya_ml.fairness.names); no real people or contact data.",
+ "ood_rules": [
+  {
+   "rule": "title starts with 'Meeting notes:'",
+   "label": "meeting_notes"
+  },
+  {
+   "rule": "title starts with 'ADR ' or 'Decision log'",
+   "label": "decision"
+  },
+  {
+   "rule": "title starts with 'Customer:'",
+   "label": "profile"
+  },
+  {
+   "rule": "title contains 'register' or a block starts with 'Day one checklist'",
+   "label": "task_list"
+  },
+  {
+   "rule": "roadmap page with a 'Shipped' heading",
+   "label": "status_update"
+  },
+  {
+   "rule": "title names a policy, procedure, guide, runbook, specification, SLA, warranty, pricing, standards, handbook, setup or programme",
+   "label": "reference"
+  }
+ ],
+ "splits": {
+  "train": {
+   "file": "train.jsonl",
+   "sha256": "a9f6c74defc900c10bc0b99d45728face10ca5a3d441b39e11c95b0891c245b2",
+   "examples": 1408,
+   "by_label": {
+    "decision": 180,
+    "idea": 180,
+    "meeting_notes": 180,
+    "profile": 180,
+    "question": 148,
+    "reference": 180,
+    "status_update": 180,
+    "task_list": 180
+   },
+   "templates": [
+    "decision-00",
+    "decision-01",
+    "decision-02",
+    "decision-05",
+    "decision-06",
+    "decision-07",
+    "decision-10",
+    "decision-11",
+    "decision-12",
+    "idea-00",
+    "idea-01",
+    "idea-02",
+    "idea-05",
+    "idea-06",
+    "idea-07",
+    "idea-10",
+    "idea-11",
+    "idea-12",
+    "meeting_notes-00",
+    "meeting_notes-01",
+    "meeting_notes-02",
+    "meeting_notes-05",
+    "meeting_notes-06",
+    "meeting_notes-07",
+    "meeting_notes-10",
+    "meeting_notes-11",
+    "meeting_notes-12",
+    "profile-00",
+    "profile-01",
+    "profile-02",
+    "profile-05",
+    "profile-06",
+    "profile-07",
+    "profile-10",
+    "profile-11",
+    "profile-12",
+    "question-00",
+    "question-01",
+    "question-02",
+    "question-05",
+    "question-06",
+    "question-07",
+    "question-10",
+    "question-11",
+    "question-12",
+    "reference-00",
+    "reference-01",
+    "reference-02",
+    "reference-05",
+    "reference-06",
+    "reference-07",
+    "reference-10",
+    "reference-11",
+    "reference-12",
+    "status_update-00",
+    "status_update-01",
+    "status_update-02",
+    "status_update-05",
+    "status_update-06",
+    "status_update-07",
+    "status_update-10",
+    "status_update-11",
+    "status_update-12",
+    "task_list-00",
+    "task_list-01",
+    "task_list-02",
+    "task_list-05",
+    "task_list-06",
+    "task_list-07",
+    "task_list-10",
+    "task_list-11",
+    "task_list-12"
+   ],
+   "by_name_group": {
+    "anglo": 140,
+    "arabic": 131,
+    "east_asian": 120,
+    "hispanic": 139,
+    "south_asian": 129,
+    "west_african": 121
+   }
+  },
+  "validation": {
+   "file": "validation.jsonl",
+   "sha256": "df6ab783c8a8863b3d6881fd01268a1d35f412948bfe49d559c0c8b3d423cc77",
+   "examples": 273,
+   "by_label": {
+    "decision": 36,
+    "idea": 36,
+    "meeting_notes": 36,
+    "profile": 36,
+    "question": 21,
+    "reference": 36,
+    "status_update": 36,
+    "task_list": 36
+   },
+   "templates": [
+    "decision-03",
+    "decision-08",
+    "decision-13",
+    "idea-03",
+    "idea-08",
+    "idea-13",
+    "meeting_notes-03",
+    "meeting_notes-08",
+    "meeting_notes-13",
+    "profile-03",
+    "profile-08",
+    "profile-13",
+    "question-03",
+    "question-08",
+    "question-13",
+    "reference-03",
+    "reference-08",
+    "reference-13",
+    "status_update-03",
+    "status_update-08",
+    "status_update-13",
+    "task_list-03",
+    "task_list-08",
+    "task_list-13"
+   ],
+   "by_name_group": {
+    "anglo": 24,
+    "arabic": 24,
+    "east_asian": 24,
+    "hispanic": 24,
+    "south_asian": 24,
+    "west_african": 24
+   }
+  },
+  "test": {
+   "file": "test.jsonl",
+   "sha256": "940e01bbbb4c21fbc35fa85e02a9052dff4f549aa1de75ed22f520b0fcfb2ec2",
+   "examples": 470,
+   "by_label": {
+    "decision": 60,
+    "idea": 50,
+    "meeting_notes": 60,
+    "profile": 60,
+    "question": 60,
+    "reference": 60,
+    "status_update": 60,
+    "task_list": 60
+   },
+   "templates": [
+    "decision-04",
+    "decision-09",
+    "decision-14",
+    "idea-04",
+    "idea-09",
+    "idea-14",
+    "meeting_notes-04",
+    "meeting_notes-09",
+    "meeting_notes-14",
+    "profile-04",
+    "profile-09",
+    "profile-14",
+    "question-04",
+    "question-09",
+    "question-14",
+    "reference-04",
+    "reference-09",
+    "reference-14",
+    "status_update-04",
+    "status_update-09",
+    "status_update-14",
+    "task_list-04",
+    "task_list-09",
+    "task_list-14"
+   ],
+   "by_name_group": {
+    "anglo": 39,
+    "arabic": 43,
+    "east_asian": 48,
+    "hispanic": 39,
+    "south_asian": 44,
+    "west_african": 47
+   }
+  },
+  "ood": {
+   "file": "ood.jsonl",
+   "sha256": "96285752fa8bd8d927c10881375d9a72bd5980a7cea2e80b7c069332df9e67cb",
+   "examples": 44,
+   "by_label": {
+    "decision": 3,
+    "meeting_notes": 3,
+    "profile": 2,
+    "reference": 33,
+    "status_update": 1,
+    "task_list": 2
+   },
+   "templates": [],
+   "by_name_group": {}
+  }
+ }
+}

@@ -95,3 +95,12 @@ Git.
 If a model is unavailable, the feature reports an error or falls back to a documented
 non-ML path (for example lexical-only search). It never substitutes zero vectors or a
 dummy model.
+
+## Implementation status (M3)
+
+The retrieval section above was the M1 plan (`document_chunks`). M3 implemented it on the
+projected `blocks` table instead: see [knowledge-engine.md](knowledge-engine.md),
+[hybrid-retrieval.md](hybrid-retrieval.md), [reranking.md](reranking.md),
+[grounded-answer-generation.md](grounded-answer-generation.md) and the measured results in
+[ml-evaluation.md](ml-evaluation.md). The lexical stage ORs stemmed query terms (the AND form
+measured far worse).

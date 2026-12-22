@@ -1,5 +1,11 @@
 # Database strategy
 
+> **M2 update (2026-12-18):** revision `0002_workspace_core` implements the first seven
+> tables plus `outbox_event_receipts`. Policies use only `app.user_id` through
+> `app_security.member_role()` rather than the `app.workspace_id` shape sketched below, and
+> M2 adds the `devasya_authz`, `devasya_worker` and `devasya_collab` roles. Current details:
+> `rls-and-tenant-isolation.md` and `workspace-data-model.md`.
+
 ## Principles
 
 1. **Alembic is the single source of truth for the schema.** Application code never
@@ -124,3 +130,10 @@ Postgres stores only metadata and the storage path.
   `MIGRATION_DATABASE_URL` (DDL and advisory locks need a direct session).
 - Session-level `SET` is avoided because of transaction pooling; only transaction-scoped
   `set_config(..., true)` is used.
+
+## M2.1 and M3 schema
+
+Migrations 0003 (invitations, owner guards, access notifications), 0004 (block projection
+columns, `pages.title_search`, `page_index_status`, `block_embeddings` with HNSW, conversations,
+messages, citations) and 0005 (privilege hardening). Round-trip on a scratch database:
+`make migrate-roundtrip`; fresh install: `make db-fresh-check`; grants: `make db-audit`.

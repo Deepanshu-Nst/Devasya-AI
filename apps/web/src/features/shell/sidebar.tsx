@@ -11,6 +11,7 @@ import { useUiStore } from "@/stores/ui-store";
 import { ApiStatus } from "./api-status";
 import { Brand } from "./brand";
 import { NavList } from "./nav-list";
+import { PageTreeSection } from "./page-tree-section";
 
 const EXPANDED_WIDTH = 232;
 const COLLAPSED_WIDTH = 56;
@@ -32,7 +33,8 @@ export function Sidebar() {
         <Brand collapsed={collapsed} />
       </div>
       <NavList collapsed={collapsed} />
-      <div className="mt-auto flex flex-col gap-2">
+      {collapsed ? <div className="flex-1" /> : <PageTreeSection />}
+      <div className="flex flex-col gap-2">
         <Separator />
         <div className="px-1.5 py-1">
           <ApiStatus variant={collapsed ? "dot" : "compact"} />

@@ -9,15 +9,18 @@ from datetime import UTC, datetime
 from typing import Any, Literal
 
 from devasya_api.core.request_context import get_request_id
+from devasya_api.core.telemetry import current_span_id, current_trace_id
 
 _RESERVED = frozenset(logging.makeLogRecord({}).__dict__) | {"message", "asctime", "taskName"}
 
 
 class RequestIdFilter(logging.Filter):
-    """Attach the contextvar request id to every record."""
+    """Attach the contextvar request id and the active trace and span ids to every record."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         record.request_id = get_request_id()
+        record.trace_id = current_trace_id()
+        record.span_id = current_span_id()
         return True
 
 
@@ -32,8 +35,12 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
             "request_id": getattr(record, "request_id", None),
         }
+        for key in ("trace_id", "span_id"):
+            value = getattr(record, key, None)
+            if value:
+                payload[key] = value
         for key, value in record.__dict__.items():
-            if key not in _RESERVED and key not in payload:
+            if key not in _RESERVED and key not in payload and key not in ("trace_id", "span_id"):
                 payload[key] = value
         if record.exc_info:
             payload["exception"] = self.formatException(record.exc_info)

@@ -1,8 +1,16 @@
-"""Retrieval boundary.
+"""Hybrid retrieval: PostgreSQL full-text + pgvector, fused with RRF, reranked (M3).
 
-M1 boundary, implementation in M3.
-
-Plan: hybrid retrieval combining PostgreSQL full-text search and pgvector similarity, fused
-with Reciprocal Rank Fusion (RRF), then re-ranked by a cross-encoder. Every result carries
-citation fields so answers can link back to the source.
+Entry point: :func:`devasya_api.retrieval.service.retrieve`.
 """
+
+from devasya_api.retrieval.rrf import FusedItem, reciprocal_rank_fusion
+from devasya_api.retrieval.service import retrieve
+from devasya_api.retrieval.types import RetrievalResult, RetrievedBlock
+
+__all__ = [
+    "FusedItem",
+    "RetrievalResult",
+    "RetrievedBlock",
+    "reciprocal_rank_fusion",
+    "retrieve",
+]

@@ -1,0 +1,64 @@
+[
+  {
+    "id": "p1",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "First paragraph.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "p2",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Second   paragraph with   extra spaces.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "p3",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [],
+    "children": []
+  },
+  {
+    "id": "p4",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Last one.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  }
+]

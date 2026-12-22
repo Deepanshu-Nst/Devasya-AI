@@ -1,17 +1,19 @@
-# PLANNED, NOT DEPLOYABLE YET. The ARQ worker entrypoint arrives in M2.
-# This template only fixes the intended shape: a process with no public HTTP service.
+# ARQ outbox relay and worker: a process with no public HTTP service.
+# Not deployed yet; secrets (DATABASE urls, REDIS_URL, SENTRY_DSN) are set with `fly secrets`.
 app = "devasya-worker"
 primary_region = "iad"
 
 [build]
   dockerfile = "../../apps/api/Dockerfile"
+  # The worker runs local embedding inference (torch, sentence-transformers).
+  [build.args]
+    UV_EXTRAS = "--extra inference"
 
 [env]
   APP_ENV = "production"
 
 [processes]
-  # Placeholder command; the real entrypoint (e.g. `arq <module>.WorkerSettings`) is defined in M2.
-  worker = "echo 'ARQ worker entrypoint not implemented until M2' && exit 1"
+  worker = "arq devasya_api.workers.settings.WorkerSettings"
 
 [[vm]]
   size = "shared-cpu-1x"

@@ -7,6 +7,8 @@ import re
 import time
 import uuid
 
+import sentry_sdk
+from opentelemetry import trace
 from starlette.datastructures import MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -44,6 +46,11 @@ class RequestIdMiddleware:
                 break
         request_id = resolve_request_id(raw)
         token = set_request_id(request_id)
+        # Correlation: tag the active trace span and the Sentry scope (both no-ops when off).
+        span = trace.get_current_span()
+        if span.is_recording():
+            span.set_attribute("devasya.request_id", request_id)
+        sentry_sdk.get_isolation_scope().set_tag("request_id", request_id)
         started = time.perf_counter()
         status_code = 500
 

@@ -1,0 +1,115 @@
+import { z } from "zod";
+
+import { askGraphSchema } from "./graph-schemas";
+import { paginatedSchema } from "./schemas";
+
+// Response shapes from docs/architecture/m3-integration-contract.md section 7.
+const id = z.guid();
+
+export const conversationSummarySchema = z.object({
+  id,
+  title: z.string(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type ConversationSummary = z.infer<typeof conversationSummarySchema>;
+export const conversationPageSchema = paginatedSchema(conversationSummarySchema);
+
+/**
+ * Optional per-source retrieval explanation ("why this source"). Not part of the M3
+ * citation; shown only when the server sends it.
+ */
+export const retrievalExplanationSchema = z
+  .object({
+    channel: z.string().optional(),
+    channels: z.array(z.string()).optional(),
+    rank: z.number().optional(),
+    score: z.number().optional(),
+    reason: z.string().optional(),
+  })
+  .loose();
+export type RetrievalExplanation = z.infer<typeof retrievalExplanationSchema>;
+
+export const citationSchema = z.object({
+  ref: z.string(),
+  ordinal: z.number(),
+  page_id: id,
+  block_id: id.nullable(),
+  source_block_id: z.string().nullable(),
+  source_revision: z.number(),
+  page_title: z.string(),
+  heading_path: z.array(z.string()),
+  excerpt: z.string(),
+  route: z.string(),
+  available: z.boolean(),
+  explanation: retrievalExplanationSchema.nullish(),
+});
+export type Citation = z.infer<typeof citationSchema>;
+
+export const confidenceSchema = z.enum(["high", "medium", "low", "none"]);
+export type Confidence = z.infer<typeof confidenceSchema>;
+
+export const messageStatusSchema = z.enum([
+  "pending",
+  "streaming",
+  "completed",
+  "failed",
+  "cancelled",
+]);
+export type MessageStatus = z.infer<typeof messageStatusSchema>;
+
+export const messageSchema = z.object({
+  id,
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+  status: messageStatusSchema,
+  error_code: z.string().nullable(),
+  created_at: z.string(),
+  completed_at: z.string().nullable(),
+  citations: z.array(citationSchema),
+  metadata: z
+    .object({
+      confidence: confidenceSchema.optional(),
+      insufficient_evidence: z.boolean().optional(),
+      rejected_citations: z.number().optional(),
+      retrieval: z.object({ candidates: z.number(), evidence: z.number() }).partial().optional(),
+      // M7: stored graph context of a graph-aware answer, when the server keeps it.
+      graph: askGraphSchema.nullish().catch(null),
+    })
+    .nullish()
+    .transform((value) => value ?? {}),
+});
+export type Message = z.infer<typeof messageSchema>;
+
+export const conversationDetailSchema = z.object({
+  conversation: conversationSummarySchema,
+  messages: z.array(messageSchema),
+});
+export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
+
+export const askStageSchema = z.enum(["retrieving", "reranking", "generating"]);
+export type AskStage = z.infer<typeof askStageSchema>;
+
+/** Parsed `data` payloads of the SSE events. */
+export const askEventSchemas = {
+  conversation: z.object({
+    conversation_id: id,
+    user_message_id: id,
+    assistant_message_id: id,
+  }),
+  status: z.object({ stage: askStageSchema }),
+  retrieval: z.object({ candidates: z.number(), evidence: z.number() }),
+  delta: z.object({ text: z.string() }),
+  graph: askGraphSchema,
+  done: z.object({ message: messageSchema }),
+  error: z.object({ code: z.string(), message: z.string().optional() }),
+} as const;
+
+export type AskEvent =
+  | { type: "conversation"; data: z.infer<typeof askEventSchemas.conversation> }
+  | { type: "status"; data: z.infer<typeof askEventSchemas.status> }
+  | { type: "retrieval"; data: z.infer<typeof askEventSchemas.retrieval> }
+  | { type: "delta"; data: z.infer<typeof askEventSchemas.delta> }
+  | { type: "graph"; data: z.infer<typeof askEventSchemas.graph> }
+  | { type: "done"; data: z.infer<typeof askEventSchemas.done> }
+  | { type: "error"; data: z.infer<typeof askEventSchemas.error> };

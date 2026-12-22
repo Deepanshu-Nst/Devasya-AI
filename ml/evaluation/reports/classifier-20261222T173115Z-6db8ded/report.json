@@ -1,0 +1,507 @@
+{
+ "schema_version": 1,
+ "run_id": "classifier-20261222T173115Z-6db8ded",
+ "kind": "classifier",
+ "created_at": "2026-12-22T17:31:15.155794Z",
+ "title": "Content-type classifier content-type-minilm@0.1.0: test and OOD evaluation",
+ "dataset": null,
+ "config": {
+  "seed": 1234,
+  "top_k": 0,
+  "k_values": [],
+  "lexical_candidates": 0,
+  "semantic_candidates": 0,
+  "rrf_k": 0,
+  "rerank_candidates": 0,
+  "models": [
+   {
+    "role": "classifier",
+    "name": "content-type-minilm@0.1.0",
+    "revision": "bdaa846220e1e79c34b7c720137fb9fe9584c588",
+    "dimensions": null,
+    "device": "cpu"
+   }
+  ],
+  "notes": {
+   "dataset": "content-types v1.0.0 (synthetic)",
+   "dataset_manifest_sha256": "6bc37f1bbc0b2089133e0cefb65c2e38ac590b63092deac06a16f57918e0340d",
+   "base_model": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+   "test": "470 synthetic examples from templates unseen in training",
+   "ood": "44 Lumora workspace pages labelled by title rules",
+   "tfidf_logreg": "word 1-2 grams, min_df 2, C=1.0 (picked on validation)",
+   "macro_f1": "mean F1 over the labels present in the set"
+  }
+ },
+ "environment": {
+  "hardware": "Apple M3, 8 GB unified memory",
+  "os": "Darwin 27.2.0 arm64",
+  "python": "3.12.13",
+  "torch": "2.16.0",
+  "git_sha": "6db8ded68683d671c8d5b790786c5d056839cdd2",
+  "git_dirty": true
+ },
+ "modes": [],
+ "comparisons": [],
+ "rerank_effects": [],
+ "benchmarks": [],
+ "training": null,
+ "summary": {
+  "test_majority_macro_f1": 0.0283,
+  "test_majority_accuracy": 0.1277,
+  "test_tfidf_logreg_macro_f1": 0.583,
+  "test_tfidf_logreg_accuracy": 0.5872,
+  "test_transformer_macro_f1": 0.9682,
+  "test_transformer_accuracy": 0.9702,
+  "ood_majority_macro_f1": 0.0213,
+  "ood_majority_accuracy": 0.0682,
+  "ood_tfidf_logreg_macro_f1": 0.5375,
+  "ood_tfidf_logreg_accuracy": 0.6591,
+  "ood_transformer_macro_f1": 0.383,
+  "ood_transformer_accuracy": 0.7955,
+  "test_transformer_ece": 0.0179,
+  "latency_single_p50_ms": 3.324,
+  "latency_single_p95_ms": 3.608
+ },
+ "conclusions": [
+  "Test (unseen templates): transformer macro-F1 0.968 vs TF-IDF+LR 0.583 vs majority 0.028.",
+  "OOD (workspace pages): transformer macro-F1 0.383, accuracy 0.795 vs TF-IDF+LR 0.537 / 0.659.",
+  "Calibration: transformer ECE 0.018 on test, 0.181 on OOD."
+ ],
+ "limitations": [
+  "Training, validation and test data are synthetic templates written for this repository; real workspace pages are more varied.",
+  "The OOD set is small (44 pages) and imbalanced (33 reference pages), labelled by title rules rather than by people; no question or idea pages exist in it.",
+  "Labels are not mutually exclusive in reality (meeting notes contain decisions); the classifier predicts one dominant type per text."
+ ],
+ "details": {
+  "overall": {
+   "test/majority": {
+    "examples": 470,
+    "accuracy": 0.1277,
+    "macro_f1": 0.0283,
+    "ece": 0.0002,
+    "mean_confidence": 0.1278
+   },
+   "test/tfidf_logreg": {
+    "examples": 470,
+    "accuracy": 0.5872,
+    "macro_f1": 0.583,
+    "ece": 0.3466,
+    "mean_confidence": 0.2406
+   },
+   "test/transformer": {
+    "examples": 470,
+    "accuracy": 0.9702,
+    "macro_f1": 0.9682,
+    "ece": 0.0179,
+    "mean_confidence": 0.9635
+   },
+   "ood/majority": {
+    "examples": 44,
+    "accuracy": 0.0682,
+    "macro_f1": 0.0213,
+    "ece": 0.0597,
+    "mean_confidence": 0.1278
+   },
+   "ood/tfidf_logreg": {
+    "examples": 44,
+    "accuracy": 0.6591,
+    "macro_f1": 0.5375,
+    "ece": 0.3781,
+    "mean_confidence": 0.2827
+   },
+   "ood/transformer": {
+    "examples": 44,
+    "accuracy": 0.7955,
+    "macro_f1": 0.383,
+    "ece": 0.1812,
+    "mean_confidence": 0.9675
+   }
+  },
+  "per_class_transformer_test": {
+   "decision": {
+    "precision": 1.0,
+    "recall": 0.9333,
+    "f1": 0.9655,
+    "support": 60.0
+   },
+   "task_list": {
+    "precision": 0.8571,
+    "recall": 1.0,
+    "f1": 0.9231,
+    "support": 60.0
+   },
+   "meeting_notes": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 60.0
+   },
+   "status_update": {
+    "precision": 0.9375,
+    "recall": 1.0,
+    "f1": 0.9677,
+    "support": 60.0
+   },
+   "idea": {
+    "precision": 1.0,
+    "recall": 0.8,
+    "f1": 0.8889,
+    "support": 50.0
+   },
+   "reference": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 60.0
+   },
+   "question": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 60.0
+   },
+   "profile": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "support": 60.0
+   }
+  },
+  "per_class_tfidf_logreg_test": {
+   "decision": {
+    "precision": 0.6404,
+    "recall": 0.95,
+    "f1": 0.7651,
+    "support": 60.0
+   },
+   "task_list": {
+    "precision": 0.8611,
+    "recall": 0.5167,
+    "f1": 0.6458,
+    "support": 60.0
+   },
+   "meeting_notes": {
+    "precision": 0.3483,
+    "recall": 0.5167,
+    "f1": 0.4161,
+    "support": 60.0
+   },
+   "status_update": {
+    "precision": 0.6579,
+    "recall": 0.4167,
+    "f1": 0.5102,
+    "support": 60.0
+   },
+   "idea": {
+    "precision": 0.625,
+    "recall": 0.4,
+    "f1": 0.4878,
+    "support": 50.0
+   },
+   "reference": {
+    "precision": 0.86,
+    "recall": 0.7167,
+    "f1": 0.7818,
+    "support": 60.0
+   },
+   "question": {
+    "precision": 1.0,
+    "recall": 0.3333,
+    "f1": 0.5,
+    "support": 60.0
+   },
+   "profile": {
+    "precision": 0.4224,
+    "recall": 0.8167,
+    "f1": 0.5568,
+    "support": 60.0
+   }
+  },
+  "per_class_transformer_ood": {
+   "decision": {
+    "precision": 0.3333,
+    "recall": 0.6667,
+    "f1": 0.4444,
+    "support": 3.0
+   },
+   "task_list": {
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5,
+    "support": 2.0
+   },
+   "meeting_notes": {
+    "precision": 0.5,
+    "recall": 0.3333,
+    "f1": 0.4,
+    "support": 3.0
+   },
+   "status_update": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "support": 1.0
+   },
+   "reference": {
+    "precision": 0.9688,
+    "recall": 0.9394,
+    "f1": 0.9538,
+    "support": 33.0
+   },
+   "profile": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "support": 2.0
+   }
+  },
+  "confusion_transformer_test": {
+   "decision": {
+    "decision": 56,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 4,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "task_list": {
+    "decision": 0,
+    "task_list": 60,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "meeting_notes": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 60,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "status_update": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 60,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "idea": {
+    "decision": 0,
+    "task_list": 10,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 40,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "reference": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 60,
+    "question": 0,
+    "profile": 0
+   },
+   "question": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 60,
+    "profile": 0
+   },
+   "profile": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 60
+   }
+  },
+  "confusion_tfidf_logreg_test": {
+   "decision": {
+    "decision": 57,
+    "task_list": 2,
+    "meeting_notes": 0,
+    "status_update": 1,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "task_list": {
+    "decision": 2,
+    "task_list": 31,
+    "meeting_notes": 15,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 12
+   },
+   "meeting_notes": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 31,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 29
+   },
+   "status_update": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 32,
+    "status_update": 25,
+    "idea": 0,
+    "reference": 2,
+    "question": 0,
+    "profile": 1
+   },
+   "idea": {
+    "decision": 10,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 20,
+    "reference": 0,
+    "question": 0,
+    "profile": 20
+   },
+   "reference": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 12,
+    "idea": 0,
+    "reference": 43,
+    "question": 0,
+    "profile": 5
+   },
+   "question": {
+    "decision": 20,
+    "task_list": 3,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 12,
+    "reference": 5,
+    "question": 20,
+    "profile": 0
+   },
+   "profile": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 11,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 49
+   }
+  },
+  "confusion_transformer_ood": {
+   "decision": {
+    "decision": 2,
+    "task_list": 1,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "task_list": {
+    "decision": 0,
+    "task_list": 1,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 1,
+    "question": 0,
+    "profile": 0
+   },
+   "meeting_notes": {
+    "decision": 2,
+    "task_list": 0,
+    "meeting_notes": 1,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "status_update": {
+    "decision": 1,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   },
+   "reference": {
+    "decision": 0,
+    "task_list": 0,
+    "meeting_notes": 0,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 31,
+    "question": 0,
+    "profile": 2
+   },
+   "profile": {
+    "decision": 1,
+    "task_list": 0,
+    "meeting_notes": 1,
+    "status_update": 0,
+    "idea": 0,
+    "reference": 0,
+    "question": 0,
+    "profile": 0
+   }
+  },
+  "latency": {
+   "single_text_ms": {
+    "count": 100,
+    "mean_ms": 3.291,
+    "p50_ms": 3.324,
+    "p95_ms": 3.608,
+    "max_ms": 4.082
+   },
+   "batched_texts_per_second": 810.3,
+   "batched_texts": 470,
+   "device": "cpu"
+  },
+  "tfidf_logreg_c_by_val_macro_f1": {
+   "0.1": 0.5403,
+   "1.0": 0.5739,
+   "10.0": 0.5714,
+   "100.0": 0.5735
+  },
+  "set_sizes": {
+   "test": 470,
+   "ood": 44
+  }
+ }
+}

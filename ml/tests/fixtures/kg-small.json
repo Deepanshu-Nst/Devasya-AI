@@ -1,0 +1,1104 @@
+{
+"nodes": [
+{
+"id": "n0-0",
+"type": "person",
+"name": "Entity 0.0"
+},
+{
+"id": "n0-1",
+"type": "project",
+"name": "Entity 0.1"
+},
+{
+"id": "n0-2",
+"type": "page",
+"name": "Entity 0.2"
+},
+{
+"id": "n0-3",
+"type": "concept",
+"name": "Entity 0.3"
+},
+{
+"id": "n0-4",
+"type": "decision",
+"name": "Entity 0.4"
+},
+{
+"id": "n0-5",
+"type": "person",
+"name": "Entity 0.5"
+},
+{
+"id": "n0-6",
+"type": "project",
+"name": "Entity 0.6"
+},
+{
+"id": "n0-7",
+"type": "page",
+"name": "Entity 0.7"
+},
+{
+"id": "n0-8",
+"type": "concept",
+"name": "Entity 0.8"
+},
+{
+"id": "n0-9",
+"type": "decision",
+"name": "Entity 0.9"
+},
+{
+"id": "n0-10",
+"type": "person",
+"name": "Entity 0.10"
+},
+{
+"id": "n0-11",
+"type": "project",
+"name": "Entity 0.11"
+},
+{
+"id": "n1-0",
+"type": "project",
+"name": "Entity 1.0"
+},
+{
+"id": "n1-1",
+"type": "page",
+"name": "Entity 1.1"
+},
+{
+"id": "n1-2",
+"type": "concept",
+"name": "Entity 1.2"
+},
+{
+"id": "n1-3",
+"type": "decision",
+"name": "Entity 1.3"
+},
+{
+"id": "n1-4",
+"type": "person",
+"name": "Entity 1.4"
+},
+{
+"id": "n1-5",
+"type": "project",
+"name": "Entity 1.5"
+},
+{
+"id": "n1-6",
+"type": "page",
+"name": "Entity 1.6"
+},
+{
+"id": "n1-7",
+"type": "concept",
+"name": "Entity 1.7"
+},
+{
+"id": "n1-8",
+"type": "decision",
+"name": "Entity 1.8"
+},
+{
+"id": "n1-9",
+"type": "person",
+"name": "Entity 1.9"
+},
+{
+"id": "n1-10",
+"type": "project",
+"name": "Entity 1.10"
+},
+{
+"id": "n1-11",
+"type": "page",
+"name": "Entity 1.11"
+},
+{
+"id": "n2-0",
+"type": "page",
+"name": "Entity 2.0"
+},
+{
+"id": "n2-1",
+"type": "concept",
+"name": "Entity 2.1"
+},
+{
+"id": "n2-2",
+"type": "decision",
+"name": "Entity 2.2"
+},
+{
+"id": "n2-3",
+"type": "person",
+"name": "Entity 2.3"
+},
+{
+"id": "n2-4",
+"type": "project",
+"name": "Entity 2.4"
+},
+{
+"id": "n2-5",
+"type": "page",
+"name": "Entity 2.5"
+},
+{
+"id": "n2-6",
+"type": "concept",
+"name": "Entity 2.6"
+},
+{
+"id": "n2-7",
+"type": "decision",
+"name": "Entity 2.7"
+},
+{
+"id": "n2-8",
+"type": "person",
+"name": "Entity 2.8"
+},
+{
+"id": "n2-9",
+"type": "project",
+"name": "Entity 2.9"
+},
+{
+"id": "n2-10",
+"type": "page",
+"name": "Entity 2.10"
+},
+{
+"id": "n2-11",
+"type": "concept",
+"name": "Entity 2.11"
+},
+{
+"id": "n3-0",
+"type": "concept",
+"name": "Entity 3.0"
+},
+{
+"id": "n3-1",
+"type": "decision",
+"name": "Entity 3.1"
+},
+{
+"id": "n3-2",
+"type": "person",
+"name": "Entity 3.2"
+},
+{
+"id": "n3-3",
+"type": "project",
+"name": "Entity 3.3"
+},
+{
+"id": "n3-4",
+"type": "page",
+"name": "Entity 3.4"
+},
+{
+"id": "n3-5",
+"type": "concept",
+"name": "Entity 3.5"
+},
+{
+"id": "n3-6",
+"type": "decision",
+"name": "Entity 3.6"
+},
+{
+"id": "n3-7",
+"type": "person",
+"name": "Entity 3.7"
+},
+{
+"id": "n3-8",
+"type": "project",
+"name": "Entity 3.8"
+},
+{
+"id": "n3-9",
+"type": "page",
+"name": "Entity 3.9"
+},
+{
+"id": "n3-10",
+"type": "concept",
+"name": "Entity 3.10"
+},
+{
+"id": "n3-11",
+"type": "decision",
+"name": "Entity 3.11"
+}
+],
+"edges": [
+{
+"source": "n0-0",
+"target": "n0-1",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-0",
+"target": "n0-3",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-0",
+"target": "n0-5",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-0",
+"target": "n0-6",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-0",
+"target": "n0-7",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-0",
+"target": "n0-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-1",
+"target": "n0-3",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-1",
+"target": "n0-4",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-1",
+"target": "n0-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-2",
+"target": "n0-3",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-2",
+"target": "n0-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-2",
+"target": "n2-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-3",
+"target": "n0-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-3",
+"target": "n0-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-3",
+"target": "n0-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-4",
+"target": "n0-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-4",
+"target": "n2-10",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-5",
+"target": "n0-6",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-5",
+"target": "n1-4",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-5",
+"target": "n1-6",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-6",
+"target": "n0-7",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-6",
+"target": "n0-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-6",
+"target": "n3-1",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-6",
+"target": "n3-3",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-7",
+"target": "n0-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-7",
+"target": "n0-9",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-8",
+"target": "n0-9",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-8",
+"target": "n0-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-9",
+"target": "n1-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-9",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-10",
+"target": "n2-7",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n0-11",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-11",
+"target": "n3-0",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-0",
+"target": "n1-1",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-0",
+"target": "n1-5",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-0",
+"target": "n1-7",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-0",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-0",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-0",
+"target": "n2-1",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-1",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-2",
+"target": "n1-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-2",
+"target": "n1-6",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-2",
+"target": "n1-7",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-2",
+"target": "n1-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-3",
+"target": "n1-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-3",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-3",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-4",
+"target": "n1-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-4",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-5",
+"target": "n1-6",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-5",
+"target": "n1-7",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-5",
+"target": "n1-9",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-6",
+"target": "n1-7",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-6",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-6",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-7",
+"target": "n1-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-7",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-7",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-8",
+"target": "n1-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-8",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-8",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-9",
+"target": "n1-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-9",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-10",
+"target": "n1-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n1-10",
+"target": "n3-0",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n1-11",
+"target": "n3-5",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-0",
+"target": "n2-1",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-0",
+"target": "n2-4",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-0",
+"target": "n2-7",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-0",
+"target": "n2-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-1",
+"target": "n2-2",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-1",
+"target": "n2-3",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-1",
+"target": "n2-6",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-1",
+"target": "n2-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-2",
+"target": "n2-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-2",
+"target": "n2-10",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-3",
+"target": "n2-7",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-3",
+"target": "n2-10",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-4",
+"target": "n2-6",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-4",
+"target": "n2-7",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-4",
+"target": "n2-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-4",
+"target": "n2-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-5",
+"target": "n2-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-6",
+"target": "n2-8",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-6",
+"target": "n3-1",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-6",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-7",
+"target": "n2-8",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-7",
+"target": "n2-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-7",
+"target": "n2-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-7",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-8",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-9",
+"target": "n2-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n2-9",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n2-11",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-0",
+"target": "n3-4",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-0",
+"target": "n3-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-1",
+"target": "n3-8",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-1",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-1",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-2",
+"target": "n3-3",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-2",
+"target": "n3-4",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-2",
+"target": "n3-5",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-2",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-3",
+"target": "n3-7",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-3",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-3",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-4",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-4",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-5",
+"target": "n3-6",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-5",
+"target": "n3-8",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-5",
+"target": "n3-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-5",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-6",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-7",
+"target": "n3-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-7",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-8",
+"target": "n3-9",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-8",
+"target": "n3-10",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n3-8",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "inferred",
+"confidence": 0.8
+},
+{
+"source": "n3-9",
+"target": "n3-11",
+"type": "RELATED_TO",
+"status": "confirmed",
+"confidence": 0.8
+},
+{
+"source": "n0-0",
+"target": "n1-0",
+"type": "MENTIONS",
+"status": "rejected",
+"confidence": 0.1
+},
+{
+"source": "n0-1",
+"target": "n2-1",
+"type": "MENTIONS",
+"status": "deleted",
+"confidence": 0.1
+},
+{
+"source": "n0-2",
+"target": "n0-2",
+"type": "MENTIONS",
+"status": "inferred",
+"confidence": 0.5
+}
+],
+"meta": {
+"synthetic": true,
+"generator": "tests/graph_fixture.py"
+}
+}

@@ -1,0 +1,134 @@
+{
+ "schema_version": 1,
+ "run_id": "embedding-training-20261222T170652Z-6db8ded",
+ "kind": "embedding_training",
+ "created_at": "2026-12-22T17:06:52.236977Z",
+ "title": "Embedding fine-tuning bge-small-lumora 0.1.0",
+ "dataset": {
+  "name": "workspace-eval",
+  "version": "1.0.0",
+  "split": "train",
+  "content_sha256": "75235334f283e0bbecddd0e50f92f88a25f259e6e90427283ac78fd63887d6d1",
+  "num_queries": 59,
+  "num_pages": 13,
+  "num_blocks": 82,
+  "synthetic": true
+ },
+ "config": {
+  "seed": 1234,
+  "top_k": 10,
+  "k_values": [
+   5,
+   10
+  ],
+  "lexical_candidates": 0,
+  "semantic_candidates": 0,
+  "rrf_k": 0,
+  "rerank_candidates": 0,
+  "models": [
+   {
+    "role": "base",
+    "name": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "dimensions": 384,
+    "device": "cpu"
+   }
+  ],
+  "notes": {
+   "objective": "MultipleNegativesRankingLoss (in-batch + mined hard negatives)",
+   "pairs": "153 (query 51, heading 51, keywords 51)",
+   "fit_queries": "43",
+   "held_out_queries": "10",
+   "best_epoch": "3"
+  }
+ },
+ "environment": {
+  "hardware": "Apple M3, 8 GB unified memory",
+  "os": "Darwin 27.2.0 arm64",
+  "python": "3.12.13",
+  "torch": "2.16.0",
+  "git_sha": "6db8ded68683d671c8d5b790786c5d056839cdd2",
+  "git_dirty": true
+ },
+ "modes": [],
+ "comparisons": [],
+ "rerank_effects": [],
+ "benchmarks": [],
+ "training": {
+  "ran": true,
+  "status": "completed",
+  "base_model": "BAAI/bge-small-en-v1.5",
+  "base_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "artifact_version": "0.1.0",
+  "train_examples": 153,
+  "epochs": 3,
+  "seconds": 19.0,
+  "final_loss": 0.5336,
+  "config": {
+   "version": "0.1.0",
+   "name": "bge-small-lumora",
+   "base_model": "BAAI/bge-small-en-v1.5",
+   "base_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+   "dimensions": "384",
+   "query_instruction": "Represent this sentence for searching relevant passages: ",
+   "seed": "1234",
+   "epochs": "3",
+   "batch_size": "8",
+   "learning_rate": "1e-05",
+   "warmup_ratio": "0.1",
+   "weight_decay": "0.01",
+   "max_seq_length": "256",
+   "scale": "20.0",
+   "hard_negatives_per_pair": "1",
+   "synthetic_heading_queries": "True",
+   "synthetic_keyword_queries": "True",
+   "keyword_query_terms": "4",
+   "validation_every_nth_query": "5",
+   "device": "cpu"
+  }
+ },
+ "summary": {
+  "artifact": "artifacts/embeddings/0.1.0",
+  "val_ndcg@10_before": 0.8987,
+  "val_mrr@10_before": 0.8667,
+  "val_recall@10_before": 1.0,
+  "val_ndcg@10_after": 0.9131,
+  "val_mrr@10_after": 0.8833,
+  "val_recall@10_after": 1.0
+ },
+ "conclusions": [],
+ "limitations": [
+  "Validation uses held-out TRAIN-split queries over the TRAIN corpus (13 pages); the eval split is evaluated separately (embeddings_eval).",
+  "Synthetic heading/keyword queries are generated from TRAIN pages by rule, not written by people."
+ ],
+ "details": {
+  "per_epoch": {
+   "epoch 1": {
+    "loss": 0.945,
+    "val_ndcg@10": 0.8987,
+    "val_mrr@10": 0.8667,
+    "val_recall@10": 1.0,
+    "seconds": 6.2681
+   },
+   "epoch 2": {
+    "loss": 0.6201,
+    "val_ndcg@10": 0.9062,
+    "val_mrr@10": 0.875,
+    "val_recall@10": 1.0,
+    "seconds": 7.2295
+   },
+   "epoch 3": {
+    "loss": 0.5336,
+    "val_ndcg@10": 0.9131,
+    "val_mrr@10": 0.8833,
+    "val_recall@10": 1.0,
+    "seconds": 5.526
+   }
+  },
+  "pairs_by_kind": {
+   "query": 51,
+   "heading": 51,
+   "keywords": 51
+  }
+ }
+}

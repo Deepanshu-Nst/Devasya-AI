@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { signInAs } from "./support/auth";
+
 const ROUTES = [
   { href: "/inbox", label: "Inbox", heading: "Inbox" },
   { href: "/pages", label: "Pages", heading: "Pages" },
@@ -9,6 +11,11 @@ const ROUTES = [
   { href: "/brief", label: "Daily Brief", heading: "Daily Brief" },
   { href: "/settings", label: "Settings", heading: "Settings" },
 ] as const;
+
+test.beforeEach(async ({ page }) => {
+  // Simulated OAuth (mock auth server): the shell is only reachable when signed in.
+  await signInAs(page, "a");
+});
 
 test("/ redirects to the inbox and the shell renders", async ({ page }) => {
   await page.goto("/");

@@ -20,7 +20,8 @@ import {
   DialogTitle,
 } from "@devasya/ui/components/dialog";
 
-import { NAV_ITEMS } from "@/features/shell/nav-config";
+import { navItemsForRole } from "@/features/shell/nav-config";
+import { useOptionalWorkspaceState } from "@/features/workspace/workspace-provider";
 import { useUiStore } from "@/stores/ui-store";
 
 const THEME_COMMANDS = [
@@ -35,6 +36,8 @@ export function CommandPalette() {
   const togglePalette = useUiStore((state) => state.togglePalette);
   const router = useRouter();
   const { setTheme } = useTheme();
+  const workspace = useOptionalWorkspaceState();
+  const navItems = navItemsForRole(workspace?.status === "ready" ? workspace.workspace.role : null);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -67,7 +70,7 @@ export function CommandPalette() {
           <CommandList>
             <CommandEmpty>No matching commands.</CommandEmpty>
             <CommandGroup heading="Navigate">
-              {NAV_ITEMS.map((item) => (
+              {navItems.map((item) => (
                 <CommandItem
                   key={item.id}
                   value={`Go to ${item.label}`}

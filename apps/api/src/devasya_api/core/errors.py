@@ -48,8 +48,10 @@ class AppError(Exception):
         code: str | None = None,
         status_code: int | None = None,
         details: list[Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
+        self.headers = headers
         self.message = message
         if code is not None:
             self.code = code
@@ -100,7 +102,9 @@ _STATUS_CODES = {
 
 async def _app_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 - narrowing for the type checker
-    return error_response(exc.status_code, exc.code, exc.message, details=exc.details)
+    return error_response(
+        exc.status_code, exc.code, exc.message, details=exc.details, headers=exc.headers
+    )
 
 
 async def _http_exception_handler(_: Request, exc: Exception) -> JSONResponse:
@@ -130,3 +134,70 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
+
+
+class UnauthorizedError(AppError):
+    """401. Always advertises the Bearer scheme."""
+
+    code = "unauthorized"
+    status_code = 401
+
+    def __init__(
+        self, message: str = "Authentication required.", *, code: str | None = None
+    ) -> None:
+        super().__init__(message, code=code, headers={"WWW-Authenticate": "Bearer"})
+
+
+class ForbiddenError(AppError):
+    code = "forbidden"
+    status_code = 403
+
+    def __init__(self, message: str = "You do not have permission to do this.") -> None:
+        super().__init__(message)
+
+
+class NotFoundError(AppError):
+    code = "not_found"
+    status_code = 404
+
+    def __init__(self, message: str = "Resource not found.") -> None:
+        super().__init__(message)
+
+
+class ConflictError(AppError):
+    code = "conflict"
+    status_code = 409
+
+    def __init__(
+        self, message: str = "The request conflicts with current state.", *, code: str | None = None
+    ) -> None:
+        super().__init__(message, code=code)
+
+
+class InvalidPageFilterError(AppError):
+    """422. ``page_ids`` contains ids that are not live pages of the workspace.
+
+    Foreign, unknown and archived ids are indistinguishable (no cross-tenant probing).
+    """
+
+    code = "invalid_page_ids"
+    status_code = 422
+
+    def __init__(self) -> None:
+        super().__init__("page_ids must be pages of this workspace.")
+
+
+class RetrievalTimeoutError(AppError):
+    code = "retrieval_timeout"
+    status_code = 504
+
+    def __init__(self) -> None:
+        super().__init__("Search timed out.")
+
+
+class SemanticSearchUnavailableError(AppError):
+    code = "semantic_search_unavailable"
+    status_code = 503
+
+    def __init__(self) -> None:
+        super().__init__("Semantic search is not available.")

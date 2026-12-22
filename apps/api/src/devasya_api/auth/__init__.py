@@ -1,6 +1,1 @@
-"""Authentication boundary.
-
-M1 boundary, implementation in M2.
-
-Supabase JWT verification is planned. Until then ``require_principal`` fails closed.
-"""
+"""Authentication boundary: Supabase JWT verification and the ``require_principal`` dependency."""

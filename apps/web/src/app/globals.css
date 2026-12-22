@@ -1,1 +1,8 @@
 @import "@devasya/ui/styles.css";
+
+/* Keyboard focus ring for the page tree: the <li> is focused, the row inside is drawn. */
+[role="treeitem"]:focus-visible > .tree-row,
+[role="treeitem"]:focus-visible > [data-slot="context-menu-trigger"] > .tree-row {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}

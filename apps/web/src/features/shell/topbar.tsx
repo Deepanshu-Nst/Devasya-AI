@@ -7,8 +7,10 @@ import { Kbd } from "@devasya/ui/components/kbd";
 import { useIsApplePlatform } from "@/hooks/use-client-snapshot";
 import { useUiStore } from "@/stores/ui-store";
 
+import { AccountMenu } from "./account-menu";
 import { MobileNav } from "./mobile-nav";
 import { ThemeToggle } from "./theme-toggle";
+import { WorkspaceName } from "./workspace-name";
 
 export function Topbar() {
   const setPaletteOpen = useUiStore((state) => state.setPaletteOpen);
@@ -28,8 +30,10 @@ export function Topbar() {
         <span className="flex-1 text-left">Search or jump to…</span>
         <Kbd>{isApple ? "⌘K" : "Ctrl K"}</Kbd>
       </button>
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-2">
+        <WorkspaceName />
         <ThemeToggle />
+        <AccountMenu />
       </div>
     </header>
   );

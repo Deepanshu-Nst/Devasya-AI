@@ -45,6 +45,22 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Start infrastructure for collab tests (real Postgres)
+        if: matrix.package == '@devasya/collab'
+        run: docker compose -f infra/docker/compose.yaml --env-file .env.example up -d --wait
+      - uses: astral-sh/setup-uv@v6
+        if: matrix.package == '@devasya/collab'
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Migrate for collab tests
+        if: matrix.package == '@devasya/collab'
+        working-directory: apps/api
+        run: |
+          cp .env.example .env
+          uv sync --locked
+          uv run alembic upgrade head
       - name: Format check
         run: pnpm exec prettier --check apps/web apps/collab packages/ui
       - name: Lint
@@ -71,7 +87,27 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Start local infrastructure (fresh volume runs both init scripts)
+        run: docker compose -f infra/docker/compose.yaml --env-file .env.example up -d --wait
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - name: Migrate (API project, with local inference for the worker and search)
+        working-directory: apps/api
+        run: |
+          cp .env.example .env
+          uv sync --locked --extra inference
+          uv run alembic upgrade head
+      # Pinned bge-small and ms-marco-MiniLM revisions are downloaded once and cached.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-models-bge-small-5c38ec7-minilm-233902d
       - run: pnpm --filter @devasya/web exec playwright install --with-deps chromium
+      # Simulated OAuth: a local mock Supabase Auth server signs ES256 tokens (no Google).
+      # Mock OpenAI-compatible LLM (deterministic); real local embedding and reranker models.
       - run: pnpm --filter @devasya/web test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
@@ -116,13 +152,20 @@ jobs:
         run: cp apps/api/.env.example apps/api/.env
       - working-directory: apps/api
         run: uv sync --locked
-      - name: Alembic upgrade, downgrade, upgrade round-trip
+      - name: Alembic upgrade, downgrade, upgrade round-trip (fresh volume)
         working-directory: apps/api
         run: |
           uv run alembic upgrade head
           uv run alembic downgrade base
           uv run alembic upgrade head
-      - name: Integration tests
+      - name: Migration round-trip on a scratch database
+        run: ./scripts/migrate-roundtrip.sh
+      - name: Database roles are restricted
+        run: |
+          docker compose -f infra/docker/compose.yaml --env-file .env.example exec -T postgres \
+            psql -U postgres -d devasya -tAc "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'devasya_%' AND (rolsuper OR rolbypassrls)" \
+            | grep -qx 0
+      - name: Integration tests (includes the role/privilege audit, test_role_audit.py)
         working-directory: apps/api
         run: uv run pytest -m integration
       - name: Compose logs on failure
@@ -146,3 +189,5 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy src
       - run: uv run pytest
+      - name: Evaluation dataset integrity
+        run: uv run python -m devasya_ml.evaluation.corpus.build --check

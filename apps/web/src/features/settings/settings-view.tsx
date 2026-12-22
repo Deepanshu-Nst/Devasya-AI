@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Badge } from "@devasya/ui/components/badge";
@@ -11,7 +12,6 @@ const PLANNED_SETTINGS = [
   { label: "Account and sign-in", milestone: "M2" },
   { label: "AI model and data controls", milestone: "M4" },
   { label: "Voice and microphone preferences", milestone: "M5" },
-  { label: "Workspace members and sharing", milestone: "M7" },
 ] as const;
 
 function Section({
@@ -43,6 +43,28 @@ export function SettingsView() {
       />
       <Section title="Appearance" description="Choose how Devasya looks. Saved in this browser.">
         <ThemeSetting />
+      </Section>
+      <Section
+        title="Members and sharing"
+        description="See who has access to this workspace, change roles and invite people."
+      >
+        <Link
+          href="/settings/members"
+          className="text-accent w-fit text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Manage members
+        </Link>
+      </Section>
+      <Section
+        title="Integrations"
+        description="MCP access tokens for other tools, and external MCP servers for the agent."
+      >
+        <Link
+          href="/settings/integrations"
+          className="text-accent w-fit text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Manage integrations
+        </Link>
       </Section>
       <Section title="API connection" description="Live check of the Devasya API health endpoint.">
         <ApiStatus variant="detail" />

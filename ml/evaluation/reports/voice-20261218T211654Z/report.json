@@ -1,0 +1,180 @@
+{
+  "kind": "voice-benchmark",
+  "created_at": "2026-12-18T21:15:26.301212+00:00",
+  "fake_providers": false,
+  "audio_source": "macos-say",
+  "repeats": 3,
+  "settings": {
+    "vad": "silero",
+    "endpoint_silence_ms": 700,
+    "min_speech_ms": 250,
+    "partial_interval_ms": 700,
+    "asr_model": "base.en",
+    "asr_compute_type": "int8"
+  },
+  "machine": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.13",
+    "cpu_count": 8
+  },
+  "asr": {
+    "provider": "local",
+    "model": "base.en",
+    "vad": "silero",
+    "is_fake": false,
+    "first_partial_ms": {
+      "count": 15,
+      "p50": 1050.5,
+      "p95": 1589.2,
+      "max": 1637.7,
+      "values": [
+        1034.1,
+        1050.5,
+        1020.6,
+        1061.0,
+        1076.1,
+        1040.8,
+        1017.2,
+        1023.6,
+        1075.6,
+        1637.7,
+        1568.4,
+        1169.7,
+        1124.6,
+        1047.2,
+        1000.0
+      ]
+    },
+    "end_of_utterance_to_final_ms": {
+      "count": 15,
+      "p50": 532.9,
+      "p95": 1332.7,
+      "max": 2871.2,
+      "values": [
+        621.0,
+        306.3,
+        561.7,
+        317.1,
+        463.6,
+        611.8,
+        341.5,
+        310.1,
+        532.9,
+        442.6,
+        2871.2,
+        673.3,
+        585.2,
+        394.6,
+        606.1
+      ]
+    },
+    "wer_mean": 0.0667,
+    "samples": [
+      {
+        "reference_chars": 31,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 40,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 46,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 45,
+        "wer": 0.333
+      },
+      {
+        "reference_chars": 39,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 31,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 40,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 46,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 45,
+        "wer": 0.333
+      },
+      {
+        "reference_chars": 39,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 31,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 40,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 46,
+        "wer": 0.0
+      },
+      {
+        "reference_chars": 45,
+        "wer": 0.333
+      },
+      {
+        "reference_chars": 39,
+        "wer": 0.0
+      }
+    ]
+  },
+  "tts": {
+    "provider": "local",
+    "sample_rate": 24000,
+    "is_fake": false,
+    "first_audio_ms": {
+      "count": 6,
+      "p50": 927.6,
+      "p95": 1499.1,
+      "max": 1528.1,
+      "values": [
+        1528.1,
+        674.9,
+        1128.8,
+        726.3,
+        1412.4,
+        584.3
+      ]
+    }
+  },
+  "barge_in": {
+    "stop_ms_after_detection": {
+      "count": 3,
+      "p50": 0.4,
+      "p95": 0.5,
+      "max": 0.5,
+      "values": [
+        0.4,
+        0.5,
+        0.2
+      ]
+    },
+    "speech_start_to_interrupted_ms": {
+      "count": 3,
+      "p50": 297.6,
+      "p95": 302.5,
+      "max": 303.0,
+      "values": [
+        294.1,
+        303.0,
+        297.6
+      ]
+    },
+    "note": "stop_ms_after_detection: VAD decision -> turn.interrupted sent (server audio stops at that instant). speech_start_to_interrupted_ms includes the 250 ms minimum speech."
+  }
+}
