@@ -1,14 +1,9 @@
 import {
-  Bot,
   CheckSquare,
   FileText,
-  Home,
-  Inbox,
-  MessageSquareText,
-  Mic,
-  Network,
+  MessageSquarePlus,
+  Search,
   Settings,
-  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -20,63 +15,32 @@ export interface PaletteNavCommand {
   keywords: string[];
 }
 
-/** Destinations offered under "Navigate", in sidebar order. */
+/** Starts a fresh chat. Shown under "Actions", next to New page. */
+export const PALETTE_NEW_CONVERSATION: PaletteNavCommand = {
+  id: "new-conversation",
+  label: "New conversation",
+  href: "/ask",
+  icon: MessageSquarePlus,
+  keywords: ["home", "chat", "ask", "start", "question"],
+};
+
+/** Destinations offered under "Go to", in sidebar order. */
 export const PALETTE_NAV: readonly PaletteNavCommand[] = [
-  { id: "home", label: "Home", href: "/home", icon: Home, keywords: ["start", "today"] },
-  {
-    id: "capture",
-    label: "Capture",
-    href: "/inbox",
-    icon: Inbox,
-    keywords: ["inbox", "note", "quick"],
-  },
   { id: "pages", label: "Pages", href: "/pages", icon: FileText, keywords: ["documents", "notes"] },
-  {
-    id: "ask",
-    label: "Ask",
-    href: "/ask",
-    icon: MessageSquareText,
-    keywords: ["question", "answer", "chat"],
-  },
-  {
-    id: "agents",
-    label: "Agents",
-    href: "/delegate",
-    icon: Bot,
-    keywords: ["delegate", "task", "run"],
-  },
+  { id: "search", label: "Search", href: "/search", icon: Search, keywords: ["find", "results"] },
   {
     id: "review",
     label: "Review",
     href: "/review",
     icon: CheckSquare,
-    keywords: ["changes", "approve", "changesets"],
+    keywords: ["changes", "approve", "pending"],
   },
-  {
-    id: "graph",
-    label: "Knowledge graph",
-    href: "/graph",
-    icon: Network,
-    keywords: ["entities", "connections"],
-  },
-  { id: "talk", label: "Talk", href: "/talk", icon: Mic, keywords: ["voice", "speak"] },
   {
     id: "settings",
     label: "Settings",
     href: "/settings",
     icon: Settings,
-    keywords: ["preferences", "members", "integrations"],
-  },
-] as const;
-
-/** Owner-only entries, shown under a "Settings" group. */
-export const PALETTE_OWNER_SETTINGS: readonly PaletteNavCommand[] = [
-  {
-    id: "responsible-ai",
-    label: "Responsible AI",
-    href: "/responsible-ai",
-    icon: ShieldCheck,
-    keywords: ["safety", "models", "evaluations"],
+    keywords: ["preferences", "members", "connected apps", "appearance"],
   },
 ] as const;
 

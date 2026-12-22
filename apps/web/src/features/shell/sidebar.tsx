@@ -11,7 +11,7 @@ import { useUiStore } from "@/stores/ui-store";
 import { ApiUnreachableAlert } from "./api-status";
 import { Brand } from "./brand";
 import { NavList, SettingsNavLink } from "./nav-list";
-import { PageTreeSection } from "./page-tree-section";
+import { NewConversationButton, RecentConversations } from "./recent-conversations";
 
 const EXPANDED_WIDTH = 232;
 const COLLAPSED_WIDTH = 56;
@@ -32,8 +32,11 @@ export function Sidebar() {
       <div className="flex h-10 items-center px-1">
         <Brand collapsed={collapsed} />
       </div>
+      <NewConversationButton collapsed={collapsed} />
       <NavList collapsed={collapsed} />
-      {collapsed ? <div className="flex-1" /> : <PageTreeSection />}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {collapsed ? null : <RecentConversations />}
+      </div>
       <div className="flex flex-col gap-2">
         <ApiUnreachableAlert collapsed={collapsed} />
         <Separator />

@@ -42,6 +42,11 @@ export interface ControllerDeps {
 interface StartOptions {
   mode: VoiceMode;
   voice: string | null;
+  /**
+   * V0/V1: the chat conversation the session continues. `undefined` keeps the conversation
+   * of an earlier session (the standalone behaviour); `null` starts a new one.
+   */
+  conversationId?: string | null;
 }
 
 const READY_TIMEOUT_MS = 8000;
@@ -112,6 +117,9 @@ export class VoiceSessionController {
     this.voice = options.voice;
     this.dispatch({ type: "reset-session" });
     this.dispatch({ type: "mode", mode: options.mode });
+    if (options.conversationId !== undefined) {
+      this.dispatch({ type: "conversation", conversationId: options.conversationId });
+    }
     this.dispatch({ type: "status", status: "requesting-mic" });
     try {
       await this.openMicrophone(generation);

@@ -172,6 +172,8 @@ async def ask_env(kenv: KnowledgeEnv, make_actor: Any, app: FastAPI, api: Api) -
             "ask_min_rerank_score": 0.5,
             "ask_rate_limit_per_minute": 1000,
             "llm_model": "fake-model",
+            # The M3 contract tests below pin the grounded mode; hybrid has its own tests.
+            "ask_answer_mode": "grounded",
         }
     )
     app.state.settings = settings

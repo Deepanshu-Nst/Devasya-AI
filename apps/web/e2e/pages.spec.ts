@@ -14,18 +14,26 @@ async function createRootPage(page: Page, title: string): Promise<string> {
   return pageId;
 }
 
-const tree = (page: Page) => page.getByRole("tree", { name: "Pages" });
+// V0/V1: the page tree lives beside the content on /pages and /pages/<id> (lg+ screens; the
+// Desktop Chrome viewport is 1280 px wide), no longer in the app sidebar.
+const tree = (page: Page) =>
+  page.getByTestId("pages-tree-panel").getByRole("tree", { name: "Pages" });
 
-test("user A creates a page, it appears in the sidebar and can be renamed and archived", async ({
+test("user A creates a page, it appears in the page tree and can be renamed and archived", async ({
   page,
 }) => {
-  await signInAs(page, "a", "/inbox");
+  await signInAs(page, "a", "/pages");
   await expect(page.getByTestId("workspace-name")).toBeVisible();
+  await expect(page.getByTestId("pages-tree-panel")).toBeVisible();
+  // The app sidebar is about conversations: no page tree there.
+  await expect(page.getByRole("complementary", { name: "Sidebar" }).getByRole("tree")).toHaveCount(
+    0,
+  );
 
   const title = uniqueTitle("Alpha");
   const pageId = await createRootPage(page, title);
 
-  // The sidebar tree shows the page, highlighted as the current page.
+  // The page tree shows the page, highlighted as the current page.
   const item = tree(page).getByRole("treeitem", { name: title });
   await expect(item).toBeVisible();
   await expect(item).toHaveAttribute("aria-current", "page");
@@ -62,7 +70,7 @@ test("user A creates a page, it appears in the sidebar and can be renamed and ar
 test("nested pages: create inside a page, expand lazily, move to the top level", async ({
   page,
 }) => {
-  await signInAs(page, "a", "/inbox");
+  await signInAs(page, "a", "/pages");
   const parentTitle = uniqueTitle("Parent");
   await createRootPage(page, parentTitle);
 
@@ -103,11 +111,11 @@ test("nested pages: create inside a page, expand lazily, move to the top level",
 test("user B cannot open user A's page (not found) and never sees A's tree", async ({
   browser,
 }) => {
-  const a = await newSignedInSession(browser, "a", "/inbox");
+  const a = await newSignedInSession(browser, "a", "/pages");
   const title = uniqueTitle("Private");
   const pageId = await createRootPage(a.page, title);
 
-  const b = await newSignedInSession(browser, "b", "/inbox");
+  const b = await newSignedInSession(browser, "b", "/pages");
   await b.page.goto(`/pages/${pageId}`);
   await expect(b.page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
   await expect(b.page.getByText(title)).toHaveCount(0);
@@ -122,7 +130,7 @@ test("user B cannot open user A's page (not found) and never sees A's tree", asy
 });
 
 test("sign-out removes access to a page URL", async ({ page }) => {
-  await signInAs(page, "a", "/inbox");
+  await signInAs(page, "a", "/pages");
   const pageId = await createRootPage(page, uniqueTitle("Gamma"));
   await page.getByRole("button", { name: /Account menu for/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();

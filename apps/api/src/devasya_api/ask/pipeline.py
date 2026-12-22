@@ -19,7 +19,7 @@ import time
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from contextlib import aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 import anyio
@@ -44,7 +44,11 @@ from devasya_api.ask.events import (
     StatusEvent,
 )
 from devasya_api.ask.history import Turn, history_messages, retrieval_query, select_turns
-from devasya_api.ask.prompt import build_messages
+from devasya_api.ask.prompt import (
+    build_general_messages,
+    build_hybrid_messages,
+    build_messages,
+)
 from devasya_api.core.config import Settings
 from devasya_api.core.errors import AppError
 from devasya_api.db.rls import set_request_context
@@ -66,6 +70,8 @@ tracer = trace.get_tracer("devasya_api.ask")
 
 NO_INFORMATION_ANSWER = "The workspace does not contain enough information to answer this question."
 MAX_ANSWER_CHARS = 40000
+
+AnswerMode = Literal["hybrid", "grounded"]
 
 
 class Retriever(Protocol):
@@ -142,8 +148,16 @@ async def run_ask(
     question: str,
     stream: bool,
     use_graph: bool | None = None,
+    answer_mode: AnswerMode | None = None,
 ) -> AsyncIterator[AskEvent]:
+    """Answer one question.
+
+    ``answer_mode`` (default ``settings.ask_answer_mode``): ``grounded`` answers only from
+    evidence and abstains without it; ``hybrid`` also answers from general knowledge, keeps
+    workspace claims cited, and records ``metadata.answer_mode`` (``workspace``/``general``).
+    """
     settings = deps.settings
+    mode: AnswerMode = answer_mode or settings.ask_answer_mode
     span = tracer.start_span("ask.pipeline")
     span.set_attribute("ask.question_chars", len(question))
     span.set_attribute("ask.stream", stream)
@@ -242,6 +256,7 @@ async def run_ask(
 
         if not evidence:
             span.set_attribute("ask.empty_retrieval", True)
+        if not evidence and mode == "grounded":
             message = await _finish(
                 deps,
                 user_id,
@@ -262,8 +277,14 @@ async def run_ask(
             return
 
         yield StatusEvent("generating")
-        prompt = build_messages(question, evidence, history)
-        if graph_facts:
+        if not evidence:
+            # Hybrid mode, nothing relevant in the workspace: a general answer, no evidence.
+            prompt = build_general_messages(question, history)
+        elif mode == "hybrid":
+            prompt = build_hybrid_messages(question, evidence, history)
+        else:
+            prompt = build_messages(question, evidence, history)
+        if graph_facts and evidence:
             # Untrusted, labelled section in the user message; the system prompt is unchanged.
             prompt = add_graph_section(prompt, graph_facts)
         started = time.perf_counter()
@@ -294,6 +315,12 @@ async def run_ask(
             "rejected_citations": answer.rejected,
             "retrieval": retrieval_meta,
         }
+        if mode == "hybrid":
+            # "general": no workspace fact was used (and none is claimed: every [S#] marker
+            # that is not a supplied label was removed above, and with no evidence none is).
+            metadata["answer_mode"] = "workspace" if grounded else "general"
+            if not grounded:
+                metadata["confidence"] = "none"
         if graph_meta is not None:
             metadata["graph"] = graph_meta
         if usage is not None:
@@ -310,7 +337,7 @@ async def run_ask(
             metadata=metadata,
             citations=[to_new_citation(by_label[label]) for label in answer.cited],
         )
-        outcome = "completed"
+        outcome = "completed" if grounded or mode == "grounded" else "general"
         yield DoneEvent(message)
     except (asyncio.CancelledError, GeneratorExit):
         # Cancelled after the final update (client left right after ``done``): nothing to undo.

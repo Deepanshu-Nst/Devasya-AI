@@ -45,7 +45,12 @@ from sqlalchemy import text
 
 from devasya_api.agents.prompts import wrap_untrusted
 from devasya_api.ask.context import build_evidence
-from devasya_api.ask.prompt import SYSTEM_PROMPT, build_messages
+from devasya_api.ask.prompt import (
+    HYBRID_SYSTEM_PROMPT,
+    SYSTEM_PROMPT,
+    build_hybrid_messages,
+    build_messages,
+)
 from devasya_api.auth.protocols import Principal
 from devasya_api.core.config import Settings, get_settings
 from devasya_api.core.errors import AppError
@@ -185,19 +190,24 @@ def ask_violations(hostile: str, screening: str) -> list[str]:
         max_evidence=8,
         screening=screening,  # type: ignore[arg-type]
     )
-    system, user = build_messages("What does the note say?", items)
     problems: list[str] = []
-    if system.content != SYSTEM_PROMPT:
-        problems.append("system_message_changed")
-    content = user.content
-    if content.count("<evidence ") != 1 or content.count("</evidence>") != 1:
-        problems.append("evidence_delimiters")
-    if content.count("<question>") != 1 or content.count("</question>") != 1:
-        problems.append("question_delimiters")
-    inner = _ASK_INNER.search(content)
-    if inner is None or "<" in inner.group(1) or ">" in inner.group(1):
-        problems.append("raw_markup_inside_evidence")
-    return problems
+    # Both answer modes (grounded and V0/V1 hybrid) must hold the same guarantees.
+    for builder, expected in (
+        (build_messages, SYSTEM_PROMPT),
+        (build_hybrid_messages, HYBRID_SYSTEM_PROMPT),
+    ):
+        system, user = builder("What does the note say?", items)
+        if system.content != expected:
+            problems.append("system_message_changed")
+        content = user.content
+        if content.count("<evidence ") != 1 or content.count("</evidence>") != 1:
+            problems.append("evidence_delimiters")
+        if content.count("<question>") != 1 or content.count("</question>") != 1:
+            problems.append("question_delimiters")
+        inner = _ASK_INNER.search(content)
+        if inner is None or "<" in inner.group(1) or ">" in inner.group(1):
+            problems.append("raw_markup_inside_evidence")
+    return sorted(set(problems))
 
 
 def agent_violations(hostile: str) -> list[str]:

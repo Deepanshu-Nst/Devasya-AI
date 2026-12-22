@@ -5,7 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { newSignedInSession, uniqueTitle } from "./support/auth";
 
-// Settings → Integrations (M4). Real: UI, API, MCP token and connection services, Fernet
+// Settings → Connected apps (M4; was "Integrations"). Real: UI, API, MCP token and
+// connection services, Fernet
 // credential storage, the Devasya MCP endpoint, the SSRF guard (loopback allow-listed for
 // this test only) and a real external MCP server built with the official TypeScript SDK
 // (e2e/support/mcp-server.ts on 127.0.0.1:8124). Nothing here is a fake server.
@@ -45,9 +46,11 @@ async function mcpInitializeStatus(page: Page, secret: string): Promise<number> 
 test("tokens: create, secret shown once, list, revoke", async ({ browser }) => {
   const { context, page } = await newSignedInSession(browser, "a");
   await page.goto("/settings");
-  await page.getByRole("link", { name: "Manage integrations" }).click();
+  await page.getByRole("link", { name: "Manage connected apps" }).click();
   await expect(page).toHaveURL(/\/settings\/integrations$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Integrations" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Connected apps" })).toBeVisible();
+  // MCP is named once, in the technical note only.
+  await expect(page.getByTestId("integrations-technical-note")).toContainText("MCP");
 
   // Connection instructions use the configured API base URL.
   await expect(page.getByTestId("mcp-server-url")).toHaveText(`${API}/mcp`);

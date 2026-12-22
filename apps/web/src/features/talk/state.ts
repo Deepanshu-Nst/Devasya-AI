@@ -113,6 +113,7 @@ export type TalkAction =
   | { type: "status"; status: SessionStatus }
   | { type: "problem"; problem: SessionProblem }
   | { type: "mode"; mode: VoiceMode }
+  | { type: "conversation"; conversationId: string | null }
   | { type: "input-mode"; inputMode: InputMode }
   | { type: "muted"; muted: boolean }
   | { type: "ptt"; held: boolean }
@@ -320,6 +321,9 @@ export function talkReducer(state: TalkState, action: TalkAction): TalkState {
       return { ...state, problem: action.problem };
     case "mode":
       return { ...state, mode: action.mode };
+    case "conversation":
+      // A new chat-voice session: earlier turns already live in the stored thread.
+      return { ...state, conversationId: action.conversationId, turns: [] };
     case "input-mode":
       return { ...state, inputMode: action.inputMode, pttHeld: false };
     case "muted":

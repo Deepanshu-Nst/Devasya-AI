@@ -56,14 +56,11 @@ vi.mock("@/features/workspace/workspace-provider", () => ({
   }),
 }));
 
-import { InboxView } from "../inbox/inbox-view";
 import { SettingsView } from "../settings/settings-view";
 import { ApiUnreachableAlert } from "../shell/api-status";
 import { NavList, SettingsNavLink } from "../shell/nav-list";
-import { HomeView } from "./home-view";
 
 const FORBIDDEN = /\bM[1-9]\b|Coming in|Planned for/;
-const WORKFLOW_NAMES = /\b(plan_execute|maintenance|complex|research)\b/i;
 const unavailable = { available: false, reason: "Not configured on this server.", code: "x" };
 
 function renderAll(ui: ReactNode) {
@@ -93,40 +90,14 @@ beforeEach(() => {
 });
 
 describe("user-visible copy", () => {
-  it("Home has no milestone language or internal workflow names, and shows first-run guidance", async () => {
-    renderAll(<HomeView />);
-    expect(await screen.findByRole("heading", { name: "Get started" })).toBeInTheDocument();
-    expect(await screen.findByText("Nothing waiting for review")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Welcome, Ada");
-    expect(screen.getByText(/Ada's workspace/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Explore the sample workspace/ }),
-    ).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(FORBIDDEN);
-    expect(document.body.textContent).not.toMatch(WORKFLOW_NAMES);
-  });
-
-  it("onboarding can be dismissed and stays dismissed for this user", async () => {
-    const { unmount } = renderAll(<HomeView />);
-    (await screen.findByRole("button", { name: "Dismiss getting started" })).click();
-    expect(await screen.findByText("Nothing waiting for review")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Get started" })).not.toBeInTheDocument();
-    unmount();
-    renderAll(<HomeView />);
-    expect(await screen.findByText("Nothing waiting for review")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Get started" })).not.toBeInTheDocument();
-  });
-
-  it("Capture, Settings and navigation have no milestone language", async () => {
+  it("Settings and navigation have no milestone language", async () => {
     renderAll(
       <>
         <NavList />
         <SettingsNavLink />
-        <InboxView />
         <SettingsView />
       </>,
     );
-    expect(await screen.findByText("Nothing captured yet")).toBeInTheDocument();
     expect(await screen.findAllByText("Not configured on this server.")).not.toHaveLength(0);
     expect(screen.getByRole("link", { name: "Open Responsible AI" })).toHaveAttribute(
       "href",

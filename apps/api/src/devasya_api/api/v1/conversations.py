@@ -10,7 +10,13 @@ from fastapi import APIRouter, Query, Request, Response
 from devasya_api.auth.dependencies import PrincipalDep
 from devasya_api.core.config import Settings
 from devasya_api.db.tenant import TenantSession
-from devasya_api.domain.ask import ConversationCreate, ConversationDetail, ConversationSummary
+from devasya_api.domain.ask import (
+    ConversationActionCreate,
+    ConversationActionResult,
+    ConversationCreate,
+    ConversationDetail,
+    ConversationSummary,
+)
 from devasya_api.domain.schemas import Paginated
 from devasya_api.services import conversations
 
@@ -45,6 +51,31 @@ async def create_conversation(
 ) -> ConversationSummary:
     return await conversations.create_conversation(
         session, principal.user_id, workspace_id, body.title
+    )
+
+
+@router.post("/actions", status_code=201, response_model=ConversationActionResult)
+async def record_conversation_action(
+    workspace_id: UUID,
+    body: ConversationActionCreate,
+    principal: PrincipalDep,
+    session: TenantSession,
+) -> ConversationActionResult:
+    """V0/V1: put a capture or a started task into the conversation it came from."""
+    conversation_id, user_message, assistant_message = await conversations.record_action(
+        session,
+        user_id=principal.user_id,
+        workspace_id=workspace_id,
+        conversation_id=body.conversation_id,
+        text=body.text,
+        action=body.action,
+        page_id=body.page_id,
+        run_id=body.run_id,
+    )
+    return ConversationActionResult(
+        conversation_id=conversation_id,
+        user_message=user_message,
+        assistant_message=assistant_message,
     )
 
 

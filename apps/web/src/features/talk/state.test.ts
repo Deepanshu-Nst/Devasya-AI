@@ -190,3 +190,14 @@ describe("talkReducer: session and delegate", () => {
     expect(s.pending?.changesetId).toBe("cs2");
   });
 });
+
+describe("talkReducer: chat conversation", () => {
+  it("sets the conversation of a new chat-voice session and drops earlier turns", () => {
+    const before = run([server(started(1))]);
+    expect(before.turns).toHaveLength(1);
+    const s = run([{ type: "conversation", conversationId: "c1" }], before);
+    expect(s.conversationId).toBe("c1");
+    expect(s.turns).toEqual([]);
+    expect(run([{ type: "conversation", conversationId: null }], s).conversationId).toBeNull();
+  });
+});

@@ -191,7 +191,7 @@ export function ChangesetReview({
             ))}
           </ul>
           <p className="text-muted-foreground text-xs">
-            Nothing on the page was changed. Ask the agent to propose the change again.
+            Nothing on the page was changed. Ask Devasya to propose the change again.
           </p>
         </section>
       ) : null}

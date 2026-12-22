@@ -39,7 +39,9 @@ function Section({
 function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-start gap-2 text-sm">
-      <p className="text-destructive">Could not load changes.</p>
+      <p className="text-destructive">
+        Couldn&apos;t load changes. Check your connection and try again.
+      </p>
       <Button variant="outline" size="sm" onClick={onRetry}>
         Retry
       </Button>
@@ -64,7 +66,7 @@ export function ReviewView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
       <PageHeader
         title="Review"
-        description="Changes proposed by agents and connected tools. Nothing is applied to your pages until you approve it."
+        description="Changes Devasya and connected apps want to make. Nothing changes in your pages until you approve it."
       />
       <Section id="review-pending" title="Waiting for review" count={pending.data?.items.length}>
         {pending.isPending ? (
@@ -76,10 +78,10 @@ export function ReviewView() {
             icon={CheckCircle2}
             headingAs="h3"
             title="Nothing waiting for review"
-            description="When an agent proposes a change, it appears here for you to approve or reject."
+            description="When Devasya proposes a change, it appears here for you to approve or reject."
             actions={
               <Button asChild variant="outline" size="sm">
-                <Link href="/delegate">Give an agent a task</Link>
+                <Link href="/ask">Ask Devasya to do something</Link>
               </Button>
             }
           />

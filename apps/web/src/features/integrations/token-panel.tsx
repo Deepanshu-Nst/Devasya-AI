@@ -72,7 +72,7 @@ function Instructions() {
   const url = mcpServerUrl(env.NEXT_PUBLIC_API_BASE_URL);
   return (
     <div className="bg-surface-muted flex flex-col gap-2 rounded-md border p-3 text-sm">
-      <p className="font-medium">Connect an MCP client</p>
+      <p className="font-medium">Connect an app</p>
       <dl className="grid gap-x-3 gap-y-1 sm:grid-cols-[auto_1fr]">
         <dt className="text-muted-foreground">Server URL</dt>
         <dd className="flex flex-wrap items-center gap-2">
@@ -327,7 +327,7 @@ export function TokenPanel() {
         <EmptyState
           icon={KeyRound}
           title="No access tokens yet"
-          description="Create a token to let an MCP client such as Claude Desktop or Cursor search your workspace."
+          description="Create a token to let an app such as Claude Desktop or Cursor search your workspace."
           className="max-w-none border-0 py-6"
           headingAs="h3"
         />

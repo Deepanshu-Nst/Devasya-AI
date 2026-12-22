@@ -28,6 +28,8 @@ export function usePageChildren(parentId: string | null, enabled = true) {
       : ["user", "pending", "pages", "tree", parentId ?? "root"],
     queryFn: ({ signal }) => listPageChildren(requireScope(scope).workspaceId, parentId, signal),
     enabled: enabled && scope !== null,
+    // Pages are created from the chat and by approved changes, not only here.
+    staleTime: 5_000,
   });
 }
 
@@ -54,6 +56,9 @@ export function useCreatePage() {
       }),
     onSuccess: () => {
       const s = requireScope(scope);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.recentPagesAll(s.userId, s.workspaceId),
+      });
       return queryClient.invalidateQueries({
         queryKey: queryKeys.pageTrees(s.userId, s.workspaceId),
       });
@@ -121,6 +126,13 @@ export function useArchivePage() {
       const s = requireScope(scope);
       queryClient.removeQueries({
         queryKey: queryKeys.pageDetail(s.userId, s.workspaceId, pageId),
+      });
+      // Archived pages leave recent pages and search results too.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.recentPagesAll(s.userId, s.workspaceId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.searchAll(s.userId, s.workspaceId),
       });
       return queryClient.invalidateQueries({
         queryKey: queryKeys.pageTrees(s.userId, s.workspaceId),

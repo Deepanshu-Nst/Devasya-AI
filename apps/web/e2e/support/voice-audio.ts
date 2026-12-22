@@ -166,7 +166,7 @@ export async function expectVoiceReleased(page: Page): Promise<void> {
 }
 
 /** The signed-in user's bearer token, taken from an API request the app itself makes (test-only). */
-export async function accessTokenOf(page: Page, path = "/inbox"): Promise<string> {
+export async function accessTokenOf(page: Page, path = "/ask"): Promise<string> {
   const request = page.waitForRequest(
     (r) => r.url().includes("/api/v1/") && Boolean(r.headers()["authorization"]),
   );

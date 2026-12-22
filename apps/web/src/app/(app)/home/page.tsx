@@ -1,9 +1,7 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { HomeView } from "@/features/home/home-view";
-
-export const metadata: Metadata = { title: "Home" };
-
-export default function HomePage() {
-  return <HomeView />;
+// V0/V1: the chat at /ask is the home screen. Signed-out visitors are sent to sign-in by
+// the proxy before this runs.
+export default function RedirectToChat(): never {
+  redirect("/ask");
 }

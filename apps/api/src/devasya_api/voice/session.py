@@ -68,8 +68,8 @@ WATCHDOG_TICK_S = 0.5
 PACE_LEAD_S = 0.6
 VOICE_NAME = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")
 ASK_SWITCH_HINT = (
-    "That sounds like a request to change something. Switch to Delegate mode and ask again, "
-    "and I will prepare the change for you to approve."
+    "That sounds like a request to change your pages. I can't do that by voice yet. Type it "
+    "in the message box and I will prepare the change for you to review."
 )
 REASK = "Sorry, I did not catch that. Say approve to apply the change, or reject to discard it."
 

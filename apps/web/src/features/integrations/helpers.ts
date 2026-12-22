@@ -165,18 +165,18 @@ export const TOOL_PERMISSION_OPTIONS: readonly {
   {
     value: "disabled",
     label: "Disabled",
-    explanation: "The agent cannot see or call this tool.",
+    explanation: "Devasya cannot see or call this tool.",
   },
   {
     value: "read_only",
     label: "Read-only",
-    explanation: "Only for tools that do not change anything. The agent may call it on its own.",
+    explanation: "Only for tools that do not change anything. Devasya may call it on its own.",
   },
   {
     value: "approval_required",
     label: "Approval required",
     explanation:
-      "The agent proposes the call and it runs once, only after you approve it. Use this for tools that can change things.",
+      "Devasya proposes the call and it runs once, only after you approve it. Use this for tools that can change things.",
   },
 ];
 
@@ -195,7 +195,7 @@ const ERROR_CODE_COPY: Record<string, string> = {
   connection_failed: "Could not connect to the server.",
   timeout: "The server did not answer in time.",
   unauthorized: "The server rejected the credentials.",
-  protocol_error: "The server did not respond like an MCP server.",
+  protocol_error: "The service did not respond the way connected tools should.",
 };
 
 export function connectionErrorCopy(code: string | null): string {

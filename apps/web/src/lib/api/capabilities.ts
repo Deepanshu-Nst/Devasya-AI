@@ -13,6 +13,11 @@ export const capabilitySchema = z.object({
   reason: z.string().nullable(),
   /** Machine-readable cause, e.g. "llm_not_configured". */
   code: z.string().nullable(),
+  /** V0/V1: what an administrator must change (setting names). Settings → Advanced only. */
+  setup: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
 });
 export type Capability = z.infer<typeof capabilitySchema>;
 

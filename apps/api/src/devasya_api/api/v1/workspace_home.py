@@ -41,8 +41,11 @@ _PROBE_TTL_SECONDS = 15.0
 
 class Capability(BaseModel):
     available: bool
+    # Plain words for anyone using the app (V0/V1); no setting names.
     reason: str | None = None
     code: str | None = None
+    # What an administrator must change (setting names, never values).
+    setup: str | None = None
 
 
 class Capabilities(BaseModel):
@@ -58,8 +61,23 @@ def _ok() -> Capability:
     return Capability(available=True)
 
 
-def _off(code: str, reason: str) -> Capability:
-    return Capability(available=False, code=code, reason=reason)
+_PLAIN_REASONS: dict[str, str] = {
+    "llm_not_configured": "Devasya's AI isn't set up on this server yet.",
+    "agent_disabled": "Devasya can't make changes to pages on this server.",
+    "agent_queue_unavailable": "Devasya can't start tasks right now. Try again shortly.",
+    "document_service_not_configured": "Saving and editing through Devasya isn't set up yet.",
+    "document_service_unreachable": "Saving through Devasya is temporarily unavailable.",
+    "forbidden": "You have view-only access to this workspace.",
+    "voice_disabled": "Voice is turned off on this server.",
+    "voice_not_configured": "Voice isn't set up on this server yet.",
+    "embeddings_disabled": "Search matches exact words only on this server.",
+    "mcp_disabled": "Connecting other apps is turned off on this server.",
+}
+
+
+def _off(code: str, setup: str, reason: str | None = None) -> Capability:
+    plain = reason or _PLAIN_REASONS.get(code, "This isn't available on this server yet.")
+    return Capability(available=False, code=code, reason=plain, setup=setup)
 
 
 def document_client(state: Any) -> DocumentService:
@@ -140,15 +158,19 @@ async def capabilities(
             "Agents need a language model. An administrator must set LLM_PROVIDER and LLM_MODEL.",
         )
     elif not docs.available:
-        delegate = _off(docs.code or "document_service_unavailable", docs.reason or "")
+        delegate = _off(docs.code or "document_service_unavailable", docs.setup or "")
     elif getattr(state, "agent_queue", None) is None:
         delegate = _off("agent_queue_unavailable", "The agent queue (Redis) is not available.")
     else:
         delegate = _ok()
     if not can_edit:
-        capture = _off("forbidden", "Viewers can read this workspace but can't add notes.")
+        capture = _off(
+            "forbidden",
+            "Viewers can read this workspace but can't add notes.",
+            "You have view-only access, so you can't save pages here.",
+        )
     elif not docs.available:
-        capture = _off(docs.code or "document_service_unavailable", docs.reason or "")
+        capture = _off(docs.code or "document_service_unavailable", docs.setup or "")
     else:
         capture = _ok()
 

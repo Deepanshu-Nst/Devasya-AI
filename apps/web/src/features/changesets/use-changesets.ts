@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import {
   approveChangeset,
@@ -39,6 +39,8 @@ export function useChangesetList(status?: "awaiting_approval") {
     queryFn: ({ signal }) =>
       listChangesets(requireScope(scope).workspaceId, status ? { status } : {}, signal),
     enabled: scope !== null,
+    // The pending badge changes from other screens (chat task cards, task pages).
+    staleTime: 5_000,
   });
 }
 
@@ -70,13 +72,29 @@ export function useDecideChangeset(changesetId: string) {
     },
     onSettled: () => {
       const s = requireScope(scope);
-      // Lists, run details and (after undo) the stale detail are re-read from the server.
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.changesets(s.userId, s.workspaceId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.agentRuns(s.userId, s.workspaceId),
-      });
+      invalidateAfterDecision(queryClient, s);
     },
   });
+}
+
+/**
+ * Everything a changeset decision can change, re-read from the server:
+ * - changesets: this detail, the pending badge and the Review list (one prefix);
+ * - agent runs: the run list and the run detail of this changeset's run (one prefix);
+ * - pages: the tree, recent pages and every page detail, so titles and metadata of the
+ *   affected pages refresh (editor text itself arrives live through the collaboration link);
+ * - search results, which index page text.
+ */
+export function invalidateAfterDecision(
+  queryClient: QueryClient,
+  s: Pick<WorkspaceScope, "userId" | "workspaceId">,
+): void {
+  for (const queryKey of [
+    queryKeys.changesets(s.userId, s.workspaceId),
+    queryKeys.agentRuns(s.userId, s.workspaceId),
+    queryKeys.pages(s.userId, s.workspaceId),
+    queryKeys.searchAll(s.userId, s.workspaceId),
+  ]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
 }

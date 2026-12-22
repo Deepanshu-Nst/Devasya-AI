@@ -50,6 +50,7 @@ describe("AccountMenu", () => {
     expect(await screen.findByText("ada@example.test")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: /Ada's workspace/ })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Settings" })).toHaveAttribute("href", "/settings");
   });
 
   it("switches workspace", async () => {

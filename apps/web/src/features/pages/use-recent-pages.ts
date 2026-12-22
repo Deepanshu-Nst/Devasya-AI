@@ -20,5 +20,6 @@ export function useRecentPages(origin?: PageOrigin, limit = 20) {
       return listRecentPages(scope.workspaceId, origin ? { origin, limit } : { limit }, signal);
     },
     enabled: scope !== null,
+    staleTime: 5_000,
   });
 }

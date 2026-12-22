@@ -44,7 +44,10 @@ describe("PagesView", () => {
     api.listPageChildren.mockResolvedValue([]);
     api.createPage.mockResolvedValue({ id: "new-1" });
     renderView();
-    await userEvent.click(await screen.findByRole("button", { name: "Create your first page" }));
+    expect(await screen.findByText("No pages yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/ask");
+    expect(screen.queryByRole("link", { name: /Capture/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "New page" }));
     await waitFor(() =>
       expect(api.createPage).toHaveBeenCalledWith("ws-1", { title: "", parent_page_id: null }),
     );
@@ -62,9 +65,7 @@ describe("PagesView", () => {
       "/pages/p1",
     );
     expect(screen.getByRole("link", { name: /Untitled/ })).toHaveAttribute("href", "/pages/p2");
-    expect(
-      screen.queryByRole("button", { name: "Create your first page" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("No pages yet")).not.toBeInTheDocument();
   });
 
   it("shows an error state with retry", async () => {

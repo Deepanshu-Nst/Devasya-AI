@@ -75,3 +75,28 @@ class AskResponse(BaseModel):
     # Graph context (entities, inferred/confirmed facts, why each source was retrieved).
     # ``None`` when graph retrieval was not used. Facts are never citations.
     graph: GraphContext | None = None
+
+
+ConversationActionType = Literal["capture", "task"]
+
+
+class ConversationActionCreate(BaseModel):
+    """V0/V1: record something the composer did (a capture or a started task) in the thread.
+
+    The client sends the user's words and the id of what was created; the server checks the
+    id belongs to the workspace and writes the assistant line itself.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: UUID | None = None
+    text: str = Field(min_length=1, max_length=HARD_MAX_QUESTION_CHARS * 4)
+    action: ConversationActionType
+    page_id: UUID | None = None
+    run_id: UUID | None = None
+
+
+class ConversationActionResult(BaseModel):
+    conversation_id: UUID
+    user_message: Message
+    assistant_message: Message

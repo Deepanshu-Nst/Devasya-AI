@@ -42,7 +42,7 @@ test("the app shell and a page view run without script CSP violations", async ({
     if (/content security policy/i.test(message.text())) violations.push(message.text());
   });
   page.on("pageerror", (error) => violations.push(`pageerror: ${error.message}`));
-  await signInAs(page, "a", "/inbox");
+  await signInAs(page, "a", "/pages");
   await page.getByRole("button", { name: "Toggle theme" }).click();
   expect(violations, "app shell").toEqual([]);
 

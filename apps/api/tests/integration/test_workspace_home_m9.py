@@ -49,11 +49,12 @@ async def test_capabilities_report_real_availability(api: Api, world: World) -> 
     r = await api.get(world.a, f"/workspaces/{_ws(world)}/capabilities")
     assert r.status_code == 200, r.text
     caps = r.json()
-    assert caps["capture"] == {"available": True, "reason": None, "code": None}
+    assert caps["capture"] == {"available": True, "reason": None, "code": None, "setup": None}
     # The test settings have no LLM: Ask and agents say so instead of pretending.
     assert caps["ask"]["available"] is False
     assert caps["ask"]["code"] == "llm_not_configured"
-    assert "LLM_PROVIDER" in caps["ask"]["reason"]
+    assert "LLM_PROVIDER" in caps["ask"]["setup"]
+    assert "LLM_PROVIDER" not in caps["ask"]["reason"]
     assert caps["delegate"]["code"] == "llm_not_configured"
     assert caps["voice"]["available"] is False
     assert caps["semantic_search"]["code"] == "embeddings_disabled"
@@ -77,7 +78,7 @@ async def test_capabilities_without_the_document_secret(
     caps = (await api.get(world.a, f"/workspaces/{_ws(world)}/capabilities")).json()
     assert caps["capture"]["available"] is False
     assert caps["capture"]["code"] == "document_service_not_configured"
-    assert "COLLAB_INTERNAL_SECRET" in caps["capture"]["reason"]
+    assert "COLLAB_INTERNAL_SECRET" in caps["capture"]["setup"]
     r = await api.post(world.a, f"/workspaces/{_ws(world)}/captures", {"content": "hello"})
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "capture_unavailable"

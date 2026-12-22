@@ -118,7 +118,7 @@ function Banner({
       className="bg-accent-subtle text-foreground flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-sm"
     >
       <FlaskConical className="text-accent size-4 shrink-0" aria-hidden="true" />
-      <span className="font-medium">You&apos;re in the sample workspace — demo content</span>
+      <span className="font-medium">Sample workspace. The pages here are examples.</span>
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {back ? (
           <Button size="sm" variant="outline" onClick={() => select(back.id)}>

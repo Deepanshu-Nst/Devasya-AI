@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { RunDetail } from "@/features/delegate/run-detail";
 
-export const metadata: Metadata = { title: "Delegate run" };
+export const metadata: Metadata = { title: "Task" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

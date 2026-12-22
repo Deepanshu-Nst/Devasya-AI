@@ -1,109 +1,277 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@devasya/ui/components/tooltip";
+
+import type { Message } from "@/lib/api/ask-schemas";
+
+import { INITIAL_TALK_STATE } from "../talk/state";
 import { IDLE } from "./stream-state";
 
 const replace = vi.fn();
 const send = vi.fn();
 const reset = vi.fn();
-const nav = { params: new URLSearchParams() };
+const nav = { params: new URLSearchParams(), segment: null as string | null };
+const actions = {
+  saveText: vi.fn(async () => true),
+  startTask: vi.fn(async () => true),
+  attachFile: vi.fn(async () => true),
+  setError: vi.fn(),
+  clearError: vi.fn(),
+};
 const state = {
-  capabilities: { data: undefined as unknown, isFetched: true },
-  pages: { data: [] as unknown[] | undefined },
+  capabilities: { data: undefined as unknown, isFetched: true, isError: false },
+  pending: { data: { items: [] as unknown[], next_cursor: null as string | null } },
+  displayName: "Asha Rao" as string | null,
+  messages: [] as Message[],
 };
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
   useSearchParams: () => nav.params,
-  useSelectedLayoutSegment: () => null,
+  useSelectedLayoutSegment: () => nav.segment,
+}));
+vi.mock("../auth/session-provider", () => ({
+  useSessionUser: () => ({ id: "u", email: null, displayName: null, avatarUrl: null }),
 }));
 vi.mock("../workspace/workspace-provider", () => ({
-  useWorkspaceState: () => ({ status: "ready", workspace: { id: "w", role: "editor" } }),
+  useWorkspaceState: () => ({
+    status: "ready",
+    workspace: { id: "w", role: "editor" },
+    profile: { display_name: state.displayName },
+  }),
+}));
+vi.mock("../workspace/use-workspace", () => ({
+  useWorkspaceScope: () => ({ userId: "u", workspaceId: "w", role: "editor" }),
+  canEditRole: (role: string) => role !== "viewer",
 }));
 vi.mock("../workspace/use-capabilities", () => ({ useCapabilities: () => state.capabilities }));
-vi.mock("../pages/use-pages", () => ({ usePageChildren: () => state.pages }));
+vi.mock("../changesets/use-changesets", () => ({ useChangesetList: () => state.pending }));
+vi.mock("./use-conversations", () => ({
+  useConversation: () => ({ data: { messages: state.messages } }),
+}));
 vi.mock("./use-ask-controller", () => ({
   ASK_MAX_QUESTION_CHARS: 2000,
   useAskController: () => ({ state: IDLE, graphs: {}, send, stop: vi.fn(), reset }),
 }));
+vi.mock("./use-chat-actions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-chat-actions")>()),
+  useChatActions: () => ({ ...actions, error: null, pending: false }),
+}));
+vi.mock("./use-chat-voice", () => ({
+  useChatVoice: () => ({
+    state: INITIAL_TALK_STATE,
+    open: false,
+    start: vi.fn(),
+    end: vi.fn(),
+    stopSpeaking: vi.fn(),
+    problem: null,
+  }),
+}));
 vi.mock("./thread", () => ({ Thread: () => <div data-testid="thread" /> }));
-vi.mock("./conversation-list", () => ({ ConversationList: () => null }));
 
-import { AskWorkspace } from "./ask-workspace";
+import { AskWorkspace, greeting, lastAnswerOf } from "./ask-workspace";
 
-const available = { available: true, reason: null, code: null };
+const available = { available: true, reason: null, code: null, setup: null };
+const CONVERSATION = "11111111-1111-4111-8111-111111111111";
 
 function caps(ask: { available: boolean; reason: string | null; code: string | null }) {
   return {
-    ask,
+    ask: { ...ask, setup: null },
     delegate: available,
     capture: available,
-    voice: available,
+    voice: { available: false, reason: "No speech service is configured.", code: "x", setup: null },
     semantic_search: available,
     mcp_server: available,
   };
 }
 
+function renderChat() {
+  return render(
+    <TooltipProvider>
+      <AskWorkspace>{null}</AskWorkspace>
+    </TooltipProvider>,
+  );
+}
+
+function answer(content: string, patch: Partial<Message> = {}): Message {
+  return {
+    id: crypto.randomUUID(),
+    role: "assistant",
+    content,
+    status: "completed",
+    error_code: null,
+    created_at: "",
+    completed_at: null,
+    citations: [],
+    metadata: {},
+    ...patch,
+  };
+}
+
 beforeEach(() => {
-  replace.mockClear();
-  send.mockClear();
-  reset.mockClear();
+  vi.clearAllMocks();
   nav.params = new URLSearchParams();
-  state.capabilities = { data: caps(available), isFetched: true };
-  state.pages = { data: [{ id: "p" }] };
+  nav.segment = null;
+  state.capabilities = { data: caps(available), isFetched: true, isError: false };
+  state.pending = { data: { items: [], next_cursor: null } };
+  state.displayName = "Asha Rao";
+  state.messages = [];
 });
 
-describe("AskWorkspace", () => {
+describe("AskWorkspace landing", () => {
+  it("greets by first name and offers one composer and starter suggestions", () => {
+    renderChat();
+    expect(screen.getByTestId("ask-landing")).toBeInTheDocument();
+    expect(screen.getByTestId("ask-greeting")).toHaveTextContent(
+      /^(Good (morning|afternoon|evening)|Hello), Asha$/,
+    );
+    expect(screen.getByText("What can I help with?")).toBeInTheDocument();
+    expect(screen.getAllByTestId("chat-composer")).toHaveLength(1);
+    expect(screen.getAllByTestId("starter-suggestion").length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByTestId("ask-use-graph")).toBeNull();
+    expect(screen.queryByTestId("thread")).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /agent|workflow|knowledge graph|MCP|coming soon/i,
+    );
+  });
+
+  it("fills the composer from a suggestion", async () => {
+    renderChat();
+    await userEvent.click(screen.getByRole("button", { name: "Save a note" }));
+    expect(screen.getByTestId("composer-input")).toHaveValue("Save: ");
+  });
+
+  it("shows one quiet line when changes wait for review", () => {
+    state.pending = { data: { items: [{}, {}], next_cursor: null } };
+    renderChat();
+    const link = screen.getByTestId("pending-review");
+    expect(link).toHaveTextContent("2 changes waiting for review");
+    expect(link).toHaveAttribute("href", "/review");
+  });
+
+  it("hides the review line when nothing waits", () => {
+    renderChat();
+    expect(screen.queryByTestId("pending-review")).toBeNull();
+  });
+
+  it("asks a typed question in a new conversation", async () => {
+    renderChat();
+    await userEvent.type(screen.getByTestId("composer-input"), "What is RL?{Enter}");
+    expect(send).toHaveBeenCalledWith("What is RL?", null);
+  });
+
+  it("routes a save to the capture action", async () => {
+    renderChat();
+    await userEvent.type(screen.getByTestId("composer-input"), "note: buy tea{Enter}");
+    expect(actions.saveText).toHaveBeenCalledWith("buy tea", "note: buy tea");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("disables the mic with the reason when voice isn't set up", () => {
+    renderChat();
+    expect(screen.getByTestId("composer-mic")).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("AskWorkspace conversation", () => {
+  it("shows the thread and composer for an open conversation", () => {
+    nav.segment = CONVERSATION;
+    renderChat();
+    expect(screen.getByTestId("thread")).toBeInTheDocument();
+    expect(screen.queryByTestId("ask-landing")).toBeNull();
+    expect(screen.getByTestId("chat-composer")).toBeInTheDocument();
+  });
+
+  it("saves the last answer of the conversation for 'Save this as a page.'", async () => {
+    nav.segment = CONVERSATION;
+    state.messages = [
+      answer("Old answer"),
+      answer("Latest answer"),
+      answer("Saved as a page: X.", {
+        metadata: {
+          kind: "action",
+          action: { type: "capture", page_id: CONVERSATION, title: "X" },
+        },
+      }),
+    ];
+    renderChat();
+    await userEvent.type(screen.getByTestId("composer-input"), "Save this as a page.{Enter}");
+    expect(actions.saveText).toHaveBeenCalledWith("Latest answer", "Save this as a page.");
+  });
+
+  it("sends questions in the open conversation", async () => {
+    nav.segment = CONVERSATION;
+    renderChat();
+    await userEvent.type(screen.getByTestId("composer-input"), "And then?{Enter}");
+    expect(send).toHaveBeenCalledWith("And then?", CONVERSATION);
+  });
+});
+
+describe("AskWorkspace deep link and availability", () => {
   it("asks the ?q= question once in a new conversation and strips the parameter", () => {
     nav.params = new URLSearchParams("q=When does Atlas launch?");
-    const { rerender } = render(<AskWorkspace>{null}</AskWorkspace>);
-    rerender(<AskWorkspace>{null}</AskWorkspace>);
-    rerender(<AskWorkspace>{null}</AskWorkspace>);
+    const { rerender } = renderChat();
+    rerender(
+      <TooltipProvider>
+        <AskWorkspace>{null}</AskWorkspace>
+      </TooltipProvider>,
+    );
     expect(send).toHaveBeenCalledTimes(1);
-    expect(send).toHaveBeenCalledWith("When does Atlas launch?", null, null);
+    expect(send).toHaveBeenCalledWith("When does Atlas launch?", null);
     expect(replace).toHaveBeenCalledWith("/ask", { scroll: false });
   });
 
-  it("does not auto-ask when Ask is unavailable, and shows the reason instead of the composer", () => {
+  it("does not auto-ask when answering is unavailable and explains why, keeping the composer", async () => {
     nav.params = new URLSearchParams("q=hello");
     state.capabilities = {
-      data: caps({
-        available: false,
-        reason: "No language model is configured.",
-        code: "llm_not_configured",
-      }),
+      data: caps({ available: false, reason: "No language model is configured.", code: "x" }),
       isFetched: true,
+      isError: false,
     };
-    render(<AskWorkspace>{null}</AskWorkspace>);
+    renderChat();
     expect(send).not.toHaveBeenCalled();
     expect(screen.getByTestId("ask-unavailable")).toHaveTextContent(
       "No language model is configured.",
     );
-    expect(screen.queryByRole("textbox", { name: "Your question" })).toBeNull();
+    await userEvent.type(screen.getByTestId("composer-input"), "hello{Enter}");
+    expect(send).not.toHaveBeenCalled();
+    expect(actions.setError).toHaveBeenCalledWith("No language model is configured.");
   });
 
   it("waits for capabilities before auto-asking", () => {
     nav.params = new URLSearchParams("q=hello");
-    state.capabilities = { data: undefined, isFetched: false };
-    render(<AskWorkspace>{null}</AskWorkspace>);
+    state.capabilities = { data: undefined, isFetched: false, isError: false };
+    renderChat();
     expect(send).not.toHaveBeenCalled();
   });
+});
 
-  it("guides an empty workspace but still allows asking", () => {
-    state.pages = { data: [] };
-    render(<AskWorkspace>{null}</AskWorkspace>);
-    expect(screen.getByTestId("ask-empty-workspace")).toHaveTextContent(
-      "Ask answers from your pages. Add a page or capture a note first.",
-    );
-    expect(screen.getByRole("link", { name: "Go to Pages" })).toHaveAttribute("href", "/pages");
-    expect(screen.getByRole("link", { name: "Capture a note" })).toHaveAttribute("href", "/inbox");
-    expect(screen.getByRole("textbox", { name: "Your question" })).toBeInTheDocument();
+describe("helpers", () => {
+  it("greets by time of day and falls back to Hello", () => {
+    expect(greeting(8, "Asha")).toBe("Good morning, Asha");
+    expect(greeting(14, "Asha")).toBe("Good afternoon, Asha");
+    expect(greeting(21, "Asha")).toBe("Good evening, Asha");
+    expect(greeting(2, "Asha")).toBe("Good evening, Asha");
+    expect(greeting(8, null)).toBe("Hello");
+    expect(greeting(null, null)).toBe("Hello");
   });
 
-  it("hides the knowledge-graph option behind an Options disclosure", () => {
-    render(<AskWorkspace>{null}</AskWorkspace>);
-    const toggle = screen.getByTestId("ask-use-graph");
-    expect(toggle.closest("details")).not.toHaveAttribute("open");
-    expect(screen.getByText("Options").tagName).toBe("SUMMARY");
+  it("finds the last real answer, skipping actions and failures", () => {
+    const messages = [
+      answer("First"),
+      answer("Broken", { status: "failed" }),
+      answer("Saved", { metadata: { kind: "action" } }),
+    ];
+    expect(lastAnswerOf(messages, IDLE, null)).toBe("First");
+    expect(lastAnswerOf([], IDLE, null)).toBeNull();
+    expect(
+      lastAnswerOf(
+        messages,
+        { ...IDLE, phase: "done", final: answer("Streamed"), conversationId: null },
+        null,
+      ),
+    ).toBe("Streamed");
   });
 });

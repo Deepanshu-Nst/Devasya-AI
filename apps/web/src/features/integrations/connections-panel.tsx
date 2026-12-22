@@ -78,7 +78,7 @@ function AddForm() {
 
   return (
     <form
-      aria-label="Add external MCP server"
+      aria-label="Connect a service"
       className="flex flex-col gap-3"
       noValidate
       onSubmit={(event) => {
@@ -496,14 +496,14 @@ export function ConnectionsPanel({ canManage }: { canManage: boolean }) {
           title="No external servers"
           description={
             canManage
-              ? "Add an MCP server to give the agent more tools. Tools stay disabled until you enable them."
-              : "An owner can connect external MCP servers to give the agent more tools."
+              ? "Connect a service to give Devasya more tools. Tools stay off until you turn them on."
+              : "An owner can connect outside services to give Devasya more tools."
           }
           className="max-w-none border-0 py-6"
           headingAs="h3"
         />
       ) : (
-        <ul aria-label="External MCP servers" className="flex flex-col gap-3">
+        <ul aria-label="Connected services" className="flex flex-col gap-3">
           {connections.data.map((connection) => (
             <ConnectionCard
               key={connection.id}
@@ -524,7 +524,7 @@ export function ConnectionsPanel({ canManage }: { canManage: boolean }) {
             <DialogTitle>Disconnect this server?</DialogTitle>
             <DialogDescription>
               {disconnecting
-                ? `“${disconnecting.name}” and its stored credential are deleted, and the agent loses its tools. Past invocations stay in the audit log.`
+                ? `“${disconnecting.name}” and its stored credential are deleted, and Devasya loses its tools. Past invocations stay in the audit log.`
                 : ""}
             </DialogDescription>
           </DialogHeader>

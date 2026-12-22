@@ -20,6 +20,8 @@ export function useConversationList() {
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor,
     enabled: scope !== null,
+    // Chat actions and voice turns change the list from other screens.
+    staleTime: 5_000,
   });
 }
 

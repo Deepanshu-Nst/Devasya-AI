@@ -14,16 +14,16 @@ const raiResponse = (page: Page, path: string) =>
 test("an owner sees the dashboard sections with real or empty data", async ({ browser }) => {
   const { context, page } = await newSignedInSession(browser, "a");
 
-  // M9: owners reach it from Settings (it is no longer a primary nav item).
+  // V0/V1: owners reach it from Settings → Advanced (closed by default).
   await page.goto("/settings");
   const overview = raiResponse(page, "/overview");
   const events = raiResponse(page, "/security-events");
   const models = raiResponse(page, "/models");
   const evaluations = raiResponse(page, "/evaluations");
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: /Responsible AI/ })
-    .click();
+  const advanced = page.getByTestId("settings-advanced");
+  await advanced.locator("summary").click();
+  await expect(advanced).toHaveAttribute("open", "");
+  await advanced.getByRole("link", { name: /Responsible AI/ }).click();
   await expect(page).toHaveURL(/\/responsible-ai$/);
   for (const response of [overview, events, models, evaluations]) {
     expect((await response).status()).toBe(200);
@@ -80,10 +80,16 @@ test("a non-owner gets no access", async ({ browser }) => {
   await guest.waitForURL(/\/pages$/);
   await expect(guest.getByTestId("workspace-name")).toHaveText(workspaceName);
 
-  // No nav entry, and the page says it is not available without calling the owner routes.
-  const nav = guest.getByRole("navigation", { name: "Primary" });
-  await expect(nav.getByRole("link", { name: "Knowledge graph" })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Responsible AI" })).toHaveCount(0);
+  // No nav entry; Settings → Advanced offers the graph but not Responsible AI, and the page
+  // says it is not available without calling the owner routes.
+  const sidebar = guest.getByRole("complementary", { name: "Sidebar" });
+  await expect(sidebar.getByRole("link", { name: "Knowledge graph" })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: /Responsible AI/ })).toHaveCount(0);
+  await guest.goto("/settings");
+  const advanced = guest.getByTestId("settings-advanced");
+  await advanced.locator("summary").click();
+  await expect(advanced.getByRole("link", { name: "Knowledge graph" })).toBeVisible();
+  await expect(advanced.getByRole("link", { name: /Responsible AI/ })).toHaveCount(0);
   const calls: string[] = [];
   guest.on("request", (r) => {
     if (r.url().includes("/responsible-ai/")) calls.push(r.url());

@@ -3,7 +3,7 @@ import Link from "next/link";
 export function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Link
-      href="/home"
+      href="/ask"
       aria-label="Devasya home"
       className="flex items-center gap-2 rounded-md px-1.5 text-sm font-semibold tracking-tight"
     >

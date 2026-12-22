@@ -46,6 +46,12 @@ export const citationSchema = z.object({
 });
 export type Citation = z.infer<typeof citationSchema>;
 
+export const conversationActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("capture"), page_id: id, title: z.string() }),
+  z.object({ type: z.literal("task"), run_id: id, title: z.string() }),
+]);
+export type ConversationAction = z.infer<typeof conversationActionSchema>;
+
 export const confidenceSchema = z.enum(["high", "medium", "low", "none"]);
 export type Confidence = z.infer<typeof confidenceSchema>;
 
@@ -75,6 +81,12 @@ export const messageSchema = z.object({
       retrieval: z.object({ candidates: z.number(), evidence: z.number() }).partial().optional(),
       // M7: stored graph context of a graph-aware answer, when the server keeps it.
       graph: askGraphSchema.nullish().catch(null),
+      // V0/V1 hybrid answering: "workspace" (cites the user's pages) or "general" (the
+      // model's own knowledge; nothing from the workspace was used). Absent on older answers.
+      answer_mode: z.enum(["workspace", "general"]).optional().catch(undefined),
+      // V0/V1: an assistant line recording something the composer did.
+      kind: z.literal("action").optional().catch(undefined),
+      action: conversationActionSchema.optional().catch(undefined),
     })
     .nullish()
     .transform((value) => value ?? {}),
@@ -113,3 +125,10 @@ export type AskEvent =
   | { type: "graph"; data: z.infer<typeof askEventSchemas.graph> }
   | { type: "done"; data: z.infer<typeof askEventSchemas.done> }
   | { type: "error"; data: z.infer<typeof askEventSchemas.error> };
+
+export const conversationActionResultSchema = z.object({
+  conversation_id: id,
+  user_message: messageSchema,
+  assistant_message: messageSchema,
+});
+export type ConversationActionResult = z.infer<typeof conversationActionResultSchema>;

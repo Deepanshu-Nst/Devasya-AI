@@ -115,7 +115,6 @@ export function Thread({
   }
 
   const loading = conversationId !== null && detail.isPending && !streamHere;
-  const empty = history.length === 0 && !streamHere;
   const showQuestion = streamHere && !(stream.phase === "failed" && stream.settled);
 
   return (
@@ -123,48 +122,41 @@ export function Thread({
       ref={scroller}
       onScroll={onScroll}
       data-testid="ask-thread"
-      className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1 py-4"
+      className="min-h-0 flex-1 overflow-y-auto"
     >
-      {loading ? (
-        <p className="text-muted-foreground flex items-center gap-2 text-sm">
-          <Spinner label="Loading conversation" /> Loading conversation…
-        </p>
-      ) : null}
-      {!loading && empty ? (
-        <div className="m-auto max-w-md text-center">
-          <h1 className="text-xl font-semibold tracking-tight">Ask your workspace</h1>
-          <p className="text-muted-foreground mt-2 text-sm">
-            Answers come only from your pages and always cite them. If the workspace does not
-            contain the answer, Devasya says so instead of guessing.
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+        {loading ? (
+          <p className="text-muted-foreground flex items-center gap-2 text-sm">
+            <Spinner label="Loading conversation" /> Loading conversation…
           </p>
-        </div>
-      ) : null}
-      {history.map((message) =>
-        message.role === "user" ? (
-          <UserBubble key={message.id} text={message.content} />
-        ) : (
+        ) : null}
+        {history.map((message) =>
+          message.role === "user" ? (
+            <UserBubble key={message.id} text={message.content} />
+          ) : (
+            <AssistantMessage
+              key={message.id}
+              message={message}
+              conversationId={conversationId}
+              graph={graphs[message.id] ?? null}
+            />
+          ),
+        )}
+        {showQuestion && stream.question ? <UserBubble text={stream.question} /> : null}
+        {streamHere && stream.phase === "streaming" ? (
+          <StreamingAnswer stage={stream.stage} text={stream.text} />
+        ) : null}
+        {streamHere && stream.phase === "done" && stream.final ? (
           <AssistantMessage
-            key={message.id}
-            message={message}
-            conversationId={conversationId}
-            graph={graphs[message.id] ?? null}
+            message={stream.final}
+            conversationId={stream.conversationId}
+            graph={stream.graph ?? graphs[stream.final.id] ?? null}
           />
-        ),
-      )}
-      {showQuestion && stream.question ? <UserBubble text={stream.question} /> : null}
-      {streamHere && stream.phase === "streaming" ? (
-        <StreamingAnswer stage={stream.stage} text={stream.text} graph={stream.graph} />
-      ) : null}
-      {streamHere && stream.phase === "done" && stream.final ? (
-        <AssistantMessage
-          message={stream.final}
-          conversationId={stream.conversationId}
-          graph={stream.graph ?? graphs[stream.final.id] ?? null}
-        />
-      ) : null}
-      {streamHere && stream.phase === "failed" && !stream.stopped ? (
-        <AskFailureNotice code={stream.error?.code} onRetry={onRetry} />
-      ) : null}
+        ) : null}
+        {streamHere && stream.phase === "failed" && !stream.stopped ? (
+          <AskFailureNotice code={stream.error?.code} onRetry={onRetry} />
+        ) : null}
+      </div>
     </div>
   );
 }

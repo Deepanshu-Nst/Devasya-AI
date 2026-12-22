@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, FileText, Mic, Plug, User } from "lucide-react";
+import { FileText, Mic, Plug, Sparkles, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@devasya/ui/components/badge";
@@ -40,13 +40,13 @@ const STATUS_VARIANTS: Record<
   conflicted: "destructive",
 };
 
-/** Who proposed the change: an agent run, a tool connected over MCP, Talk, or the user (undo). */
-export function originLabel(origin: string): { label: string; icon: typeof Bot } {
+/** Who proposed the change: Devasya (from a task or by voice), a connected app, or the user (undo). */
+export function originLabel(origin: string): { label: string; icon: LucideIcon } {
   const value = origin.toLowerCase();
-  if (value.includes("mcp")) return { label: "MCP tool", icon: Plug };
-  if (value === "voice") return { label: "Agent (Talk)", icon: Mic };
+  if (value.includes("mcp")) return { label: "Connected app", icon: Plug };
+  if (value === "voice") return { label: "Devasya (voice)", icon: Mic };
   if (value === "user") return { label: "You", icon: User };
-  return { label: "Agent", icon: Bot };
+  return { label: "Devasya", icon: Sparkles };
 }
 
 export function ReviewRow({

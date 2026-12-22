@@ -1,22 +1,85 @@
 "use client";
 
-import { Info, PanelLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
-import { usePageChildren } from "../pages/use-pages";
+import type { Message } from "@/lib/api/ask-schemas";
+
+import { useSessionUser } from "../auth/session-provider";
+import { useChangesetList } from "../changesets/use-changesets";
 import { useCapabilities } from "../workspace/use-capabilities";
+import { useWorkspaceScope } from "../workspace/use-workspace";
 import { useWorkspaceState } from "../workspace/workspace-provider";
-import { Composer } from "./composer";
-import { ConversationList } from "./conversation-list";
+import { Composer, type ComposerVoice } from "./composer";
+import type { StreamState } from "./stream-state";
 import { Thread } from "./thread";
 import { ASK_MAX_QUESTION_CHARS, useAskController } from "./use-ask-controller";
+import { actionBlocker, useChatActions } from "./use-chat-actions";
+import { useChatVoice } from "./use-chat-voice";
+import { useConversation } from "./use-conversations";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const STARTERS: readonly { label: string; text: string }[] = [
+  { label: "Explain a concept simply", text: "Explain this concept simply: " },
+  { label: "Save a note", text: "Save: " },
+  { label: "What's in my workspace?", text: "What's in my workspace?" },
+  { label: "Update a page", text: "Update the project page with " },
+];
+
+export function firstName(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? first : null;
+}
+
+/** "Good morning, Asha" by local time; "Hello" when the hour or the name is unknown. */
+export function greeting(hour: number | null, name: string | null): string {
+  if (hour === null) return name ? `Hello, ${name}` : "Hello";
+  const part =
+    hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
+  return name ? `Good ${part}, ${name}` : "Hello";
+}
+
+const noSubscribe = () => () => undefined;
+/** The local hour, only on the client (the server render says "Hello"). */
+function useLocalHour(): number | null {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => new Date().getHours(),
+    () => null,
+  );
+}
+
+/** The text of the latest real answer in this conversation (what "save this" refers to). */
+export function lastAnswerOf(
+  messages: readonly Message[] | undefined,
+  stream: StreamState,
+  conversationId: string | null,
+): string | null {
+  if (stream.phase === "done" && stream.final && stream.conversationId === conversationId) {
+    if (stream.final.content.trim()) return stream.final.content;
+  }
+  for (let i = (messages?.length ?? 0) - 1; i >= 0; i -= 1) {
+    const message = messages![i]!;
+    if (message.role !== "assistant" || message.metadata.kind === "action") continue;
+    if (message.status === "completed" && message.content.trim()) return message.content;
+  }
+  return null;
+}
 
 /**
  * Starts a new conversation with `?q=` once (from the command palette or a link), then
@@ -47,72 +110,45 @@ function QuestionFromUrl({
   return null;
 }
 
-function EmptyWorkspaceHint() {
+function AskUnavailable({ reason }: { reason: string | null }) {
   return (
-    <div
-      data-testid="ask-empty-workspace"
-      className="bg-surface-muted flex items-start gap-2 rounded-md border p-3 text-sm"
+    <p
+      role="status"
+      data-testid="ask-unavailable"
+      className="text-muted-foreground bg-surface-muted rounded-lg border px-3 py-2 text-sm"
     >
-      <Info className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <p>
-        Ask answers from your pages. Add a page or capture a note first.{" "}
-        <Link href="/pages" className="text-accent underline-offset-2 hover:underline">
-          Go to Pages
-        </Link>{" "}
-        ·{" "}
-        <Link href="/inbox" className="text-accent underline-offset-2 hover:underline">
-          Capture a note
-        </Link>
-      </p>
-    </div>
+      Devasya can&apos;t answer questions right now.{" "}
+      {reason ?? "This server can't answer questions at the moment."}
+    </p>
   );
 }
 
-function AskUnavailable({ reason }: { reason: string | null }) {
+function PendingReview() {
+  const list = useChangesetList("awaiting_approval");
+  const count = list.data?.items.length ?? 0;
+  if (count === 0) return null;
+  const more = list.data?.next_cursor ? "+" : "";
   return (
-    <div
-      role="status"
-      data-testid="ask-unavailable"
-      className="bg-surface-muted flex flex-col gap-1 rounded-xl border p-4 text-sm"
+    <Link
+      href={"/review" as Route}
+      data-testid="pending-review"
+      className="text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 text-sm underline-offset-4 hover:underline"
     >
-      <p className="font-medium">{"Ask isn't available right now"}</p>
-      <p className="text-muted-foreground">
-        {reason ?? "This server can't answer questions at the moment."}
-      </p>
-    </div>
+      {count}
+      {more} {count === 1 && !more ? "change" : "changes"} waiting for review
+      <ArrowRight className="size-3.5" aria-hidden="true" />
+    </Link>
   );
 }
 
 /**
- * Lives in the /ask layout so the stream survives the URL change from /ask to
- * /ask/<id> that happens when a new conversation is created.
+ * The chat: one conversation thread and one composer. Lives in the /ask layout so a stream
+ * (or a voice session) survives the URL change from /ask to /ask/<id> when a conversation
+ * is created. An empty, new conversation is the landing screen.
  */
 export function AskWorkspace({ children }: { children: ReactNode }) {
   const workspace = useWorkspaceState();
-  const segment = useSelectedLayoutSegment();
-  const router = useRouter();
-  const [listOpen, setListOpen] = useState(false);
-  const conversationId = segment && UUID.test(segment) ? segment.toLowerCase() : null;
-  const [useGraph, setUseGraph] = useState<boolean | null>(null);
-  const { state, graphs, send, stop, reset } = useAskController((id) =>
-    router.replace(`/ask/${id}`, { scroll: false }),
-  );
-  const capabilities = useCapabilities();
-  const ready = workspace.status === "ready";
-  const rootPages = usePageChildren(null, ready);
-  // Unknown (loading or failed capabilities) never blocks asking; only an explicit "no".
-  const askCapability = capabilities.data?.ask ?? null;
-  const askBlocked = askCapability !== null && !askCapability.available;
-  const noPages = rootPages.data !== undefined && rootPages.data.length === 0;
-
-  const phase = state.phase;
-  const onUrlQuestion = useCallback(
-    (question: string) => {
-      if (phase !== "idle") reset();
-      void send(question, null, useGraph);
-    },
-    [phase, reset, send, useGraph],
-  );
+  const user = useSessionUser();
 
   if (workspace.status === "loading") {
     return (
@@ -131,69 +167,175 @@ export function AskWorkspace({ children }: { children: ReactNode }) {
       </div>
     );
   }
+  const name = firstName(workspace.profile.display_name ?? user.displayName);
+  // Keyed by workspace: switching workspaces ends any stream or voice session.
+  return (
+    <ChatSurface key={workspace.workspace.id} workspaceId={workspace.workspace.id} name={name}>
+      {children}
+    </ChatSurface>
+  );
+}
 
+function ChatSurface({
+  workspaceId,
+  name,
+  children,
+}: {
+  workspaceId: string;
+  name: string | null;
+  children: ReactNode;
+}) {
+  const segment = useSelectedLayoutSegment();
+  const router = useRouter();
+  const scope = useWorkspaceScope();
+  const conversationId = segment && UUID.test(segment) ? segment.toLowerCase() : null;
+  const goTo = useCallback(
+    (id: string) => router.replace(`/ask/${id}` as Route, { scroll: false }),
+    [router],
+  );
+  const { state, graphs, send, stop, reset } = useAskController(goTo);
+  const capabilities = useCapabilities();
+  const caps = capabilities.data;
+  const detail = useConversation(conversationId);
+  const actions = useChatActions({ conversationId, capabilities: caps, onConversation: goTo });
+  const voice = useChatVoice({ workspaceId, conversationId, onConversation: goTo });
+  const [draft, setDraft] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const hour = useLocalHour();
+
+  // Unknown (loading or failed capabilities) never blocks asking; only an explicit "no".
+  const askCapability = caps?.ask ?? null;
+  const askBlocked = askCapability !== null && !askCapability.available;
+  const askReason = askCapability?.reason ?? "This server can't answer questions at the moment.";
   const streaming = state.phase === "streaming";
-  const retryQuestion = state.question;
+  const lastAnswer = lastAnswerOf(detail.data?.messages, state, conversationId);
+
+  const phase = state.phase;
+  const onUrlQuestion = useCallback(
+    (question: string) => {
+      if (phase !== "idle") reset();
+      void send(question, null);
+    },
+    [phase, reset, send],
+  );
+
+  /** A finished answer still on screen would otherwise render below the new action. */
+  const clearSettledStream = () => {
+    if (state.phase !== "idle" && state.phase !== "streaming") reset();
+  };
+
+  const composerVoice: ComposerVoice = {
+    available: caps ? caps.voice.available : capabilities.isError ? false : null,
+    reason: caps?.voice.reason ?? null,
+    open: voice.open,
+    state: voice.state,
+    problem: voice.problem,
+    start: voice.start,
+    end: voice.end,
+    stopSpeaking: voice.stopSpeaking,
+  };
+
+  const composer = (
+    <Composer
+      value={draft}
+      onChange={setDraft}
+      textareaRef={textareaRef}
+      lastAnswer={lastAnswer}
+      streaming={streaming}
+      busy={actions.pending}
+      error={actions.error}
+      onError={actions.setError}
+      onStop={stop}
+      onAsk={(question) => {
+        if (askBlocked) {
+          actions.setError(askReason);
+          return;
+        }
+        actions.clearError();
+        if (state.phase !== "idle") reset();
+        void send(question, conversationId);
+      }}
+      onCapture={(content, text) => {
+        clearSettledStream();
+        return actions.saveText(content, text);
+      }}
+      onTask={(text, request) => {
+        clearSettledStream();
+        return actions.startTask(text, request);
+      }}
+      onAttach={(file) => {
+        clearSettledStream();
+        return actions.attachFile(file);
+      }}
+      attachBlocked={actionBlocker("capture", scope?.role ?? null, caps)}
+      voice={composerVoice}
+    />
+  );
+
+  const landing = conversationId === null && state.phase === "idle";
 
   return (
-    <div className="-m-4 flex h-[calc(100%+2rem)] min-h-0 sm:-m-8 sm:h-[calc(100%+4rem)]">
-      <aside
-        className={`bg-surface-muted w-full shrink-0 flex-col gap-3 border-r p-3 md:flex md:w-64 ${listOpen ? "flex" : "hidden"}`}
-      >
-        <h2 className="px-1 text-sm font-semibold">Conversations</h2>
-        <ConversationList
-          activeId={conversationId}
-          onSelect={() => setListOpen(false)}
-          onDeleted={(id) => {
-            if (id === conversationId) router.replace("/ask");
-          }}
-        />
-      </aside>
-      <section
-        aria-label="Ask"
-        className={`min-w-0 flex-1 flex-col gap-3 p-3 sm:p-6 md:flex ${listOpen ? "hidden" : "flex"}`}
-      >
-        <div className="flex items-center gap-2 md:hidden">
-          <Button variant="outline" size="sm" onClick={() => setListOpen(true)}>
-            <PanelLeft aria-hidden="true" /> Conversations
-          </Button>
-        </div>
-        <Suspense fallback={null}>
-          <QuestionFromUrl
-            ready={ready && capabilities.isFetched && !askBlocked}
-            onQuestion={onUrlQuestion}
-          />
-        </Suspense>
-        <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-3">
-          {noPages && conversationId === null && state.phase === "idle" ? (
-            <EmptyWorkspaceHint />
-          ) : null}
+    <div className="-m-4 flex h-[calc(100%+2rem)] min-h-0 flex-col sm:-m-8 sm:h-[calc(100%+4rem)]">
+      <Suspense fallback={null}>
+        <QuestionFromUrl ready={capabilities.isFetched && !askBlocked} onQuestion={onUrlQuestion} />
+      </Suspense>
+      {landing ? (
+        <section
+          aria-label="New conversation"
+          data-testid="ask-landing"
+          className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8"
+        >
+          <div className="flex w-full max-w-2xl flex-col gap-6">
+            <div className="text-center">
+              <h1 className="text-2xl font-semibold tracking-tight" data-testid="ask-greeting">
+                {greeting(hour, name)}
+              </h1>
+              <p className="text-muted-foreground mt-1">What can I help with?</p>
+            </div>
+            {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
+            {composer}
+            <ul aria-label="Suggestions" className="flex flex-wrap justify-center gap-2">
+              {STARTERS.map((starter) => (
+                <li key={starter.label}>
+                  <button
+                    type="button"
+                    data-testid="starter-suggestion"
+                    onClick={() => {
+                      setDraft(starter.text);
+                      actions.clearError();
+                      requestAnimationFrame(() => {
+                        const el = textareaRef.current;
+                        if (!el) return;
+                        el.focus();
+                        el.setSelectionRange(el.value.length, el.value.length);
+                      });
+                    }}
+                    className="text-muted-foreground hover:text-foreground hover:bg-surface-muted focus-visible:ring-ring rounded-full border px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-2"
+                  >
+                    {starter.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <PendingReview />
+          </div>
+        </section>
+      ) : (
+        <section aria-label="Conversation" className="flex min-h-0 flex-1 flex-col">
           <Thread
             conversationId={conversationId}
             stream={state}
             graphs={graphs}
             onRetry={() => {
-              if (retryQuestion)
-                void send(retryQuestion, state.conversationId ?? conversationId, useGraph);
+              if (state.question) void send(state.question, state.conversationId ?? conversationId);
             }}
           />
-          {askBlocked ? (
-            <AskUnavailable reason={askCapability?.reason ?? null} />
-          ) : (
-            <Composer
-              streaming={streaming}
-              disabled={false}
-              onStop={stop}
-              useGraph={useGraph}
-              onUseGraphChange={setUseGraph}
-              onSend={(question) => {
-                if (state.phase !== "idle") reset();
-                void send(question, conversationId, useGraph);
-              }}
-            />
-          )}
-        </div>
-      </section>
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pt-2 pb-4">
+            {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
+            {composer}
+          </div>
+        </section>
+      )}
       {children}
     </div>
   );

@@ -87,7 +87,7 @@ const STEP_FAILURE_REASONS: Record<string, string> = {
   page_not_found: "A page the task needed no longer exists.",
   not_found: "Something the task referred to could not be found.",
   forbidden: "You do not have permission to change that page.",
-  invalid_arguments: "The agent could not prepare a valid change.",
+  invalid_arguments: "Devasya could not prepare a valid change.",
   tool_timeout: "This step took too long and was stopped.",
   tool_unavailable: "A tool this step needed is not available.",
 };
@@ -174,7 +174,7 @@ export function describeEvent(event: LiveEvent): ActivityLine | null {
         text: `Error: ${str(payload.message) ?? str(payload.code) ?? "failed"}`,
       };
     case "cancelled":
-      return { seq, tone: "warning", text: "Run cancelled" };
+      return { seq, tone: "warning", text: "Task cancelled" };
     case "limit.reached":
       return { seq, tone: "error", text: `Limit reached: ${str(payload.limit) ?? "limit"}` };
     // M6 multi-agent workflows (m6-m8-integration-contract.md section 2).
@@ -185,15 +185,15 @@ export function describeEvent(event: LiveEvent): ActivityLine | null {
         tone: "info",
         text:
           count === null
-            ? "Supervisor made a plan"
-            : `Supervisor planned ${count} ${count === 1 ? "subtask" : "subtasks"}`,
+            ? "Devasya made a plan"
+            : `Devasya planned ${count} ${count === 1 ? "step" : "steps"}`,
       };
     }
     case "subtask.started":
       return {
         seq,
         tone: "info",
-        text: `${str(payload.agent) ?? "agent"} started ${str(payload.title) ?? str(payload.key) ?? "a subtask"}`,
+        text: `Started ${str(payload.title) ?? str(payload.key) ?? "a subtask"}`,
       };
     case "subtask.completed": {
       const status = str(payload.status) ?? "done";
@@ -201,7 +201,7 @@ export function describeEvent(event: LiveEvent): ActivityLine | null {
       return {
         seq,
         tone: ok ? "success" : "error",
-        text: `${str(payload.agent) ?? "agent"} ${ok ? "finished" : status} ${str(payload.key) ?? "subtask"}${str(payload.outcome) && !ok ? ` (${str(payload.outcome)})` : ""}`,
+        text: `${ok ? "Finished" : status === "failed" ? "Failed" : status} ${str(payload.key) ?? "subtask"}${str(payload.outcome) && !ok ? ` (${str(payload.outcome)})` : ""}`,
       };
     }
     case "verification.completed": {
@@ -387,14 +387,14 @@ export const ERROR_MESSAGES: Record<string, string> = {
   llm_unavailable: "The language model is unavailable right now.",
   llm_timeout: "The language model took too long to answer.",
   llm_rate_limited: "The language model is rate limited. Try again in a moment.",
-  agent_not_configured: "The agent is not configured on this server.",
+  agent_not_configured: "Devasya can't take tasks on this server yet.",
   tool_unavailable: "A tool the plan needed is not available.",
-  internal_error: "The agent failed unexpectedly.",
+  internal_error: "Something went wrong while Devasya worked on this task.",
   forbidden: "You do not have permission to make that change in this workspace.",
-  timeout: "The run took too long and was stopped.",
+  timeout: "The task took too long and was stopped.",
   all_steps_failed: "None of the steps succeeded.",
   document_service_unavailable: STEP_FAILURE_REASONS.document_service_unavailable!,
-  limit_timeout: "The run reached its time limit and was stopped.",
+  limit_timeout: "The task reached its time limit and was stopped.",
 };
 
 export function runErrorMessage(code: string | null | undefined): string {

@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, LogOut } from "lucide-react";
+import { Check, LogOut, Settings } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@devasya/ui/components/avatar";
@@ -82,6 +83,13 @@ export function AccountMenu() {
               {workspace.status === "error" ? "Workspace unavailable" : "Loading…"}
             </DropdownMenuItem>
           )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link href="/settings">
+              <Settings aria-hidden="true" />
+              Settings
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             disabled={signingOut}

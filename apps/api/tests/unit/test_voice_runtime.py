@@ -154,7 +154,7 @@ async def test_modification_in_ask_mode_suggests_delegate_and_never_calls_the_pi
     await say(rt)
     await wait_for(lambda: "turn.done" in transport.types())
     assert ask.questions == []
-    assert "Delegate" in transport.find("answer.done")[0]["text"]
+    assert "message box" in transport.find("answer.done")[0]["text"]
     await rt.shutdown("test")
 
 

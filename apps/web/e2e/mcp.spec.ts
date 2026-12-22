@@ -61,7 +61,7 @@ test("C: token in Settings → TS SDK client reads, proposes create_page → app
     `The ${word} lighthouse keeper logs the tide every morning.`,
   ]);
 
-  // 1. The user creates a read + propose token in Settings → Integrations.
+  // 1. The user creates a read + propose token in Settings → Connected apps.
   await page.goto("/settings/integrations");
   await expect(page.getByTestId("mcp-server-url")).toHaveText(MCP_URL);
   await page.getByLabel("Token name").fill(`Scenario C ${word}`);

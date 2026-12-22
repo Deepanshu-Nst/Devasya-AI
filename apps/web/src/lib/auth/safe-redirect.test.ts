@@ -40,7 +40,7 @@ describe("safeNextPath", () => {
   });
 
   it("handles null, undefined and a custom fallback", () => {
-    expect(safeNextPath(null)).toBe("/home");
+    expect(safeNextPath(null)).toBe("/ask");
     expect(safeNextPath(undefined, "/pages")).toBe("/pages");
     expect(safeNextPath("//x", "/pages")).toBe("/pages");
   });

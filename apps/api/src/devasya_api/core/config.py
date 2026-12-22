@@ -166,6 +166,11 @@ class Settings(BaseSettings):
     # Earlier completed turns of the conversation sent as chat history (0 disables).
     ask_history_turns: int = Field(default=3, ge=0, le=10)
     ask_history_token_budget: int = Field(default=1000, ge=0, le=16000)
+    # V0/V1: "hybrid" answers general questions from the model's own knowledge when the
+    # workspace has no relevant evidence, and blends cited workspace facts with general
+    # knowledge (kept apart) when it has. "grounded" is the M3 behaviour: evidence only,
+    # fixed abstention without evidence (the answer-quality evaluation uses it).
+    ask_answer_mode: Literal["hybrid", "grounded"] = "hybrid"
 
     # --- M3 evaluation dashboard ---------------------------------------------------------
     # Disabled by default; never allowed in production. Only listed user ids may read it.

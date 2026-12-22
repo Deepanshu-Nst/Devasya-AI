@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Devasya",
     short_name: "Devasya",
-    description: "The workspace that keeps itself up to date.",
-    start_url: "/home",
+    description: "Talk to Devasya about your notes and documents.",
+    start_url: "/ask",
     scope: "/",
     display: "standalone",
     background_color: "#fbfbfc",

@@ -57,21 +57,21 @@ test.describe("signing in and out", () => {
     await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
   });
 
-  test("a signed-in user visiting /sign-in is sent to Home", async ({ page }) => {
+  test("a signed-in user visiting /sign-in is sent to the chat (Home)", async ({ page }) => {
     await signInAs(page, "a");
     await page.goto("/sign-in");
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page).toHaveURL(/\/ask$/);
   });
 
   test("an unsafe next parameter is ignored after sign-in", async ({ page }) => {
     await signInAs(page, "a", "/sign-in?next=%2F%2Fevil.example");
-    await expect(page).toHaveURL(/^http:\/\/localhost:3000\/home$/);
+    await expect(page).toHaveURL(/^http:\/\/localhost:3000\/ask$/);
   });
 
   test("sign-out ends access: back to /sign-in and routes are protected again", async ({
     page,
   }) => {
-    await signInAs(page, "a", "/inbox");
+    await signInAs(page, "a", "/ask");
     await page.getByRole("button", { name: /Account menu for/ }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);

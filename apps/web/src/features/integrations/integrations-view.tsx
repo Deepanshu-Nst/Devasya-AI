@@ -59,21 +59,24 @@ export function IntegrationsView() {
         <ArrowLeft className="size-4" aria-hidden="true" /> Settings
       </Link>
       <PageHeader
-        title="Integrations"
-        description={`MCP access for ${workspace.workspace.name}: let other tools use this workspace, and let the agent use other servers.`}
+        title="Connected apps"
+        description="Let other apps and AI tools use your workspace, and connect outside tools Devasya can use."
       />
       <Section
-        title="Devasya MCP server"
-        description="Access tokens let an MCP client search and read this workspace as you. Tokens belong to you and this workspace only."
+        title="Let other apps use your workspace"
+        description={`An access token lets an app such as Claude Desktop or Cursor search and read ${workspace.workspace.name} as you. Tokens belong to you and this workspace only.`}
       >
         <TokenPanel />
       </Section>
       <Section
-        title="External MCP servers"
-        description="Servers the agent can use. Their tools are untrusted: each one stays disabled until you choose how it may run."
+        title="Tools Devasya can use"
+        description="Connect an outside service to give Devasya more tools. Each tool stays off until you choose how it may run."
       >
         <ConnectionsPanel canManage={isOwner} />
       </Section>
+      <p className="text-muted-foreground text-xs" data-testid="integrations-technical-note">
+        Technical note: connections use the Model Context Protocol (MCP) over streamable HTTP.
+      </p>
     </div>
   );
 }

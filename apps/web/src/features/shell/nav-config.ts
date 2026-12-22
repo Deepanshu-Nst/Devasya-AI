@@ -1,30 +1,16 @@
 import {
-  Bot,
   CheckCheck,
   FileText,
   Home,
-  Inbox,
-  MessageSquareText,
-  Mic,
-  Network,
+  MessagesSquare,
   Search,
   Settings,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavHref =
-  | "/home"
-  | "/inbox"
-  | "/pages"
-  | "/ask"
-  | "/delegate"
-  | "/review"
-  | "/graph"
-  | "/talk"
-  | "/settings";
+export type NavHref = "/ask" | "/conversations" | "/pages" | "/search" | "/review" | "/settings";
 
-export interface NavLinkItem {
-  kind: "link";
+export interface NavItem {
   id: string;
   label: string;
   href: NavHref;
@@ -32,118 +18,73 @@ export interface NavLinkItem {
   description: string;
 }
 
-/** A nav entry that runs an action instead of navigating (Search opens the ⌘K palette). */
-export interface NavActionItem {
-  kind: "action";
-  id: string;
-  label: string;
-  action: "open-palette";
-  icon: LucideIcon;
-  description: string;
-}
-
-export type NavItem = NavLinkItem | NavActionItem;
-
-/** The core loop, in the order people use it. */
-export const PRIMARY_NAV_ITEMS: readonly NavLinkItem[] = [
+/** The chat is home: talk to Devasya, then find what it knows and what it changed. */
+export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   {
-    kind: "link",
     id: "home",
     label: "Home",
-    href: "/home",
+    href: "/ask",
     icon: Home,
-    description: "Start here: ask, capture or delegate",
+    description: "Talk to Devasya",
   },
   {
-    kind: "link",
-    id: "capture",
-    label: "Capture",
-    href: "/inbox",
-    icon: Inbox,
-    description: "Quick notes and imported files",
+    id: "conversations",
+    label: "Conversations",
+    href: "/conversations",
+    icon: MessagesSquare,
+    description: "Every conversation you have had",
   },
   {
-    kind: "link",
     id: "pages",
     label: "Pages",
     href: "/pages",
     icon: FileText,
-    description: "Documents and notes",
+    description: "Your notes and documents",
   },
   {
-    kind: "link",
-    id: "ask",
-    label: "Ask",
-    href: "/ask",
-    icon: MessageSquareText,
-    description: "Ask questions and get cited answers",
-  },
-  {
-    kind: "link",
-    id: "agents",
-    label: "Agents",
-    href: "/delegate",
-    icon: Bot,
-    description: "Hand a task to an agent and review its proposed changes",
-  },
-  {
-    kind: "link",
-    id: "review",
-    label: "Review",
-    href: "/review",
-    icon: CheckCheck,
-    description: "Changes waiting for your approval",
-  },
-] as const;
-
-/** Quieter entry points. */
-export const SECONDARY_NAV_ITEMS: readonly NavItem[] = [
-  {
-    kind: "action",
     id: "search",
     label: "Search",
-    action: "open-palette",
+    href: "/search",
     icon: Search,
-    description: "Search pages and jump anywhere",
-  },
-  {
-    kind: "link",
-    id: "graph",
-    label: "Knowledge graph",
-    href: "/graph",
-    icon: Network,
-    description: "Connections between your notes",
-  },
-  {
-    kind: "link",
-    id: "talk",
-    label: "Talk",
-    href: "/talk",
-    icon: Mic,
-    description: "Speak to your workspace and hear cited answers",
+    description: "Find anything in your pages",
   },
 ] as const;
 
+/** Shown only while changes wait for approval. */
+export const REVIEW_NAV_ITEM: NavItem = {
+  id: "review",
+  label: "Review",
+  href: "/review",
+  icon: CheckCheck,
+  description: "Changes waiting for your approval",
+};
+
 /** Pinned to the bottom of the sidebar. */
-export const SETTINGS_NAV_ITEM: NavLinkItem = {
-  kind: "link",
+export const SETTINGS_NAV_ITEM: NavItem = {
   id: "settings",
   label: "Settings",
   href: "/settings",
   icon: Settings,
-  description: "Appearance, members, integrations and capabilities",
+  description: "Appearance, members and connected apps",
 };
 
-/** Every entry, top to bottom. */
+/** Every entry, top to bottom (Review only appears while changes wait). */
 export const NAV_ITEMS: readonly NavItem[] = [
   ...PRIMARY_NAV_ITEMS,
-  ...SECONDARY_NAV_ITEMS,
+  REVIEW_NAV_ITEM,
   SETTINGS_NAV_ITEM,
 ];
 
-export function isNavItemActive(item: NavItem, pathname: string): boolean {
-  if (item.kind !== "link") return false;
+export function isNavItemActive(item: NavItem, pathname: string | null): boolean {
+  if (!pathname) return false;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
+const CONVERSATION_PATH = /^\/ask\/([^/?#]+)\/?$/;
+
+/** The conversation id when the pathname is /ask/<id>, otherwise null. */
+export function activeConversationIdFromPath(pathname: string | null): string | null {
+  return pathname?.match(CONVERSATION_PATH)?.[1] ?? null;
 }
 
 /** "9+" style label for a count badge; null when there is nothing to show. */

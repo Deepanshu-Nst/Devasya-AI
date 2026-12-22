@@ -10,7 +10,12 @@ test("eval 1: the allow-listed user sees the report list and the retrieval metri
   browser,
 }) => {
   const { context, page } = await newSignedInSession(browser, "a");
-  await page.goto("/evaluation");
+  // V0/V1: linked only from Settings → Advanced.
+  await page.goto("/settings");
+  const advanced = page.getByTestId("settings-advanced");
+  await advanced.locator("summary").click();
+  await advanced.getByRole("link", { name: "Retrieval evaluation" }).click();
+  await expect(page).toHaveURL(/\/evaluation$/);
   await expect(page.getByRole("heading", { level: 1, name: "Evaluation" })).toBeVisible();
   const reports = page.getByRole("navigation", { name: "Reports" });
   await expect(reports.getByRole("button").first()).toBeVisible();

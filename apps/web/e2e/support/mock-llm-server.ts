@@ -60,6 +60,7 @@ interface ChatMessage {
 }
 
 const NO_INFO = "The workspace does not contain this information.";
+export const GENERAL_PREFIX = "Simulated general answer about";
 const MAX_BODY_BYTES = 1_000_000;
 
 export function unescapeMarkup(value: string): string {
@@ -101,6 +102,11 @@ export function buildAnswer(messages: ChatMessage[]): {
   const evidence = parseEvidence(user);
   const slow = question.includes("[[mock:slow]]");
   const error = question.includes("[[mock:error]]");
+  const system = messages.find((m) => m.role === "system")?.content ?? "";
+  if (evidence.length === 0 && system.includes("found nothing relevant")) {
+    // V0/V1 hybrid mode, nothing retrieved: a simulated general-knowledge answer.
+    return { text: `${GENERAL_PREFIX} ${question.replace(/\?+$/, "")}.`, slow, error };
+  }
   if (question.includes("[[mock:no-info]]") || evidence.length === 0) {
     return { text: `${NO_INFO}\nConfidence: low`, slow, error };
   }

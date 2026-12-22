@@ -260,6 +260,8 @@ async def _ask_one(
         conversation_id=None,
         question=query.text,
         stream=False,
+        # Abstention is part of what this evaluation measures.
+        answer_mode="grounded",
     ):
         if isinstance(event, DoneEvent):
             message = event.message

@@ -6,7 +6,7 @@ import { createIndexedPage, isHashEmbeddings, uniqueWord } from "./support/knowl
 // Scenario C. Real editor, projection, ARQ worker, embeddings (real bge-small unless
 // E2E_EMBEDDING_PROVIDER=hash), reranker and PostgreSQL. No LLM is involved.
 
-type Mode = "Hybrid" | "Keyword" | "Semantic";
+type Mode = "Best match" | "Exact words" | "By meaning";
 
 async function search(page: Page, query: string, mode: Mode): Promise<void> {
   await page.goto("/search");
@@ -37,12 +37,12 @@ test("C1: lexical, semantic and hybrid search find the block; open-in-page works
   ]);
 
   // Lexical: the unique word must match exactly.
-  await search(page, word, "Keyword");
+  await search(page, word, "Exact words");
   await expect(results(page).first()).toContainText(created.title);
   await expect(results(page).filter({ hasText: "reimbursed" }).first()).toBeVisible();
 
   // Hybrid contains the same block.
-  await search(page, `${word} reimbursed flights`, "Hybrid");
+  await search(page, `${word} reimbursed flights`, "Best match");
   await expect(results(page).filter({ hasText: "reimbursed" }).first()).toBeVisible();
   // The block ranks above the unrelated cafeteria sentence from the same page.
   const texts = await results(page).allInnerTexts();
@@ -52,12 +52,12 @@ test("C1: lexical, semantic and hybrid search find the block; open-in-page works
 
   // Semantic: a paraphrase without shared keywords (needs a real embedding model).
   if (!isHashEmbeddings) {
-    await search(page, "how do I get my money back for a business trip", "Semantic");
+    await search(page, "how do I get my money back for a business trip", "By meaning");
     await expect(results(page).filter({ hasText: created.title }).first()).toBeVisible();
   }
 
   // Open in page: the result link points at the page and the block.
-  await search(page, word, "Keyword");
+  await search(page, word, "Exact words");
   const link = results(page).filter({ hasText: "reimbursed" }).first().getByRole("link");
   await expect(link).toHaveAttribute(
     "href",
@@ -93,10 +93,10 @@ test("C2: other users' workspaces never appear, and archived pages are excluded"
     `Retire ${archWord}.`,
   ]);
 
-  for (const mode of ["Keyword", "Hybrid", "Semantic"] as const) {
+  for (const mode of ["Exact words", "Best match", "By meaning"] as const) {
     // Each user finds their own words…
     await search(a.page, aWord, mode);
-    if (mode !== "Semantic") await expect(results(a.page).first()).toContainText(aPage.title);
+    if (mode !== "By meaning") await expect(results(a.page).first()).toContainText(aPage.title);
     // …and never the other user's.
     await search(a.page, bWord, mode);
     await expect(a.page.getByText(bPage.title)).toHaveCount(0);
@@ -105,14 +105,14 @@ test("C2: other users' workspaces never appear, and archived pages are excluded"
     await expect(b.page.getByText(aPage.title)).toHaveCount(0);
     await expect(results(b.page).filter({ hasText: aWord })).toHaveCount(0);
   }
-  await search(b.page, bWord, "Keyword");
+  await search(b.page, bWord, "Exact words");
   await expect(results(b.page).first()).toContainText(bPage.title);
 
   // Archive: found before, gone after.
-  await search(a.page, archWord, "Keyword");
+  await search(a.page, archWord, "Exact words");
   await expect(results(a.page).first()).toContainText(archived.title);
   await a.page.goto(`/pages/${archived.id}`);
-  const tree = a.page.getByRole("tree", { name: "Pages" });
+  const tree = a.page.getByTestId("pages-tree-panel").getByRole("tree", { name: "Pages" });
   await tree.getByRole("treeitem", { name: archived.title }).focus();
   await a.page.keyboard.press("Delete");
   await a.page
@@ -120,7 +120,7 @@ test("C2: other users' workspaces never appear, and archived pages are excluded"
     .getByRole("button", { name: "Archive" })
     .click();
   await expect(a.page).toHaveURL(/\/pages$/);
-  for (const mode of ["Keyword", "Hybrid", "Semantic"] as const) {
+  for (const mode of ["Exact words", "Best match", "By meaning"] as const) {
     await search(a.page, archWord, mode);
     await expect(a.page.getByText(archived.title)).toHaveCount(0);
   }

@@ -30,6 +30,8 @@ export interface CreateRunInput {
   idempotencyKey: string;
   workflow?: Workflow;
   pageId?: string | null;
+  /** V0/V1: the chat conversation the task was started from. */
+  conversationId?: string | null;
 }
 
 export function createAgentRun(workspaceId: string, input: CreateRunInput): Promise<AgentRun> {
@@ -40,6 +42,7 @@ export function createAgentRun(workspaceId: string, input: CreateRunInput): Prom
   // M4 clients sent neither field; omitting them keeps the server default ("delegate").
   if (input.workflow && input.workflow !== "delegate") body.workflow = input.workflow;
   if (input.pageId) body.page_id = input.pageId;
+  if (input.conversationId) body.conversation_id = input.conversationId;
   return api.request({
     method: "POST",
     path: `/workspaces/${workspaceId}/agent/runs`,

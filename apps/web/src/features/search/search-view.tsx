@@ -22,15 +22,15 @@ import { useWorkspaceScope } from "../workspace/use-workspace";
 import { pageRoute } from "./route";
 
 const MODES: { value: SearchMode; label: string; hint: string }[] = [
-  { value: "hybrid", label: "Hybrid", hint: "Keywords and meaning combined" },
-  { value: "lexical", label: "Keyword", hint: "Exact words only" },
-  { value: "semantic", label: "Semantic", hint: "Meaning, even with different words" },
+  { value: "hybrid", label: "Best match", hint: "Exact words and related passages" },
+  { value: "lexical", label: "Exact words", hint: "Only passages with these words" },
+  { value: "semantic", label: "By meaning", hint: "Related passages, even with different words" },
 ];
 
 function errorMessage(error: unknown): string {
   if (isApiError(error)) {
     if (error.code === "semantic_search_unavailable") {
-      return "Semantic search is not available right now. Try keyword search.";
+      return "Search by meaning isn't available right now. Try Exact words.";
     }
     if (error.code === "retrieval_timeout") return "Search took too long. Try again.";
     if (error.kind === "network") return "Can't reach Devasya. Check your connection.";
@@ -59,7 +59,8 @@ export function SearchView() {
     },
     enabled: scope !== null && submitted !== null,
     retry: false,
-    staleTime: 30_000,
+    // Pages change from the chat and from approved changes: never serve stale results.
+    staleTime: 0,
   });
 
   function onSubmit(event: FormEvent) {
@@ -72,7 +73,7 @@ export function SearchView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader
         title="Search"
-        description="Find the exact passage in your workspace. Results open the page at that block."
+        description="Find a passage in your pages. Results open the page at that spot."
       />
       <form onSubmit={onSubmit} role="search" className="flex flex-col gap-3">
         <div className="flex gap-2">
@@ -90,7 +91,7 @@ export function SearchView() {
           </Button>
         </div>
         <fieldset className="flex flex-wrap gap-2">
-          <legend className="sr-only">Search mode</legend>
+          <legend className="sr-only">Match</legend>
           {MODES.map((m) => (
             <label
               key={m.value}
@@ -121,7 +122,7 @@ export function SearchView() {
           <EmptyState
             icon={SearchIcon}
             title="Search your workspace"
-            description="Type a few words or a question. Hybrid mode finds both exact matches and related passages."
+            description="Type a few words or a question."
           />
         ) : query.isPending ? (
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -138,15 +139,10 @@ export function SearchView() {
           <EmptyState
             icon={SearchX}
             title="No results"
-            description={`Nothing in this workspace matches “${submitted.query}”. Try other words or another mode.`}
+            description={`Nothing in this workspace matches “${submitted.query}”. Try other words.`}
           />
         ) : (
           <>
-            {!query.data.diagnostics.semantic_available && submitted.mode !== "lexical" ? (
-              <p className="text-muted-foreground mb-3 text-xs">
-                Semantic matching is unavailable; showing keyword results.
-              </p>
-            ) : null}
             <ol aria-label="Search results" className="flex flex-col gap-3">
               {query.data.results.map((hit) => {
                 const href = pageRoute(hit.citation.route);

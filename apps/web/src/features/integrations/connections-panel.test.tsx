@@ -53,7 +53,7 @@ describe("ConnectionsPanel", () => {
   it("is read-only for non-owners: no add form, no actions, no permission selector", () => {
     render(<ConnectionsPanel canManage={false} />);
     expect(screen.getByTestId("connections-readonly")).toHaveTextContent("Only workspace owners");
-    expect(screen.queryByRole("form", { name: "Add external MCP server" })).toBeNull();
+    expect(screen.queryByRole("form", { name: "Connect a service" })).toBeNull();
     expect(screen.queryByTestId("connection-test")).toBeNull();
     expect(screen.queryByRole("button", { name: /Disconnect/ })).toBeNull();
     const tool = screen.getByTestId("mcp-tool");
@@ -63,7 +63,7 @@ describe("ConnectionsPanel", () => {
 
   it("owners get the form, actions and the permission selector; credentials stay hidden", () => {
     render(<ConnectionsPanel canManage />);
-    expect(screen.getByRole("form", { name: "Add external MCP server" })).toBeInTheDocument();
+    expect(screen.getByRole("form", { name: "Connect a service" })).toBeInTheDocument();
     expect(screen.getByTestId("connection-test")).toBeInTheDocument();
     expect(screen.getByLabelText("Permission for search_docs")).toHaveValue("approval_required");
     expect(screen.getByTestId("mcp-connection")).toHaveTextContent(

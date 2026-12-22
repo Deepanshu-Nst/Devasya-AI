@@ -1,20 +1,14 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { newSignedInSession } from "./support/auth";
+import { answers, sendMessage } from "./support/chat";
 import { getBlocks } from "./support/db";
 import { createIndexedPage, uniqueWord } from "./support/knowledge";
 
-// Scenario D. Real: UI, API, SSE, retrieval (embeddings + reranker), worker, collab,
-// PostgreSQL. SIMULATED: the LLM (e2e/support/mock-llm-server.ts on :54330), which builds
-// its answer from the evidence it is given and cites it as [S1], [S2].
-
-async function ask(page: Page, question: string): Promise<void> {
-  const box = page.getByRole("textbox", { name: "Your question" });
-  await box.fill(question);
-  await box.press("Enter");
-}
-
-const answers = (page: Page) => page.getByTestId("assistant-message");
+// Scenario D, in the V0/V1 chat. Real: UI, API, SSE, retrieval (embeddings + reranker),
+// worker, collab, PostgreSQL. SIMULATED: the LLM (e2e/support/mock-llm-server.ts on :54330),
+// which builds its answer from the evidence it is given and cites it as [S1], [S2], and
+// gives a "Simulated general answer about …" when nothing relevant was found (safety.spec E1).
 
 test("D1: ask, stream, validated citation chips, open the exact block, back, reload (MOCK LLM)", async ({
   browser,
@@ -31,23 +25,27 @@ test("D1: ask, stream, validated citation chips, open the exact block, back, rel
   const target = blocks.find((b) => b.text.includes("twenty-five"))!;
 
   await page.goto("/ask");
-  await expect(page.getByRole("heading", { name: "Ask your workspace" })).toBeVisible();
-  await ask(page, `How many vacation days does the ${word} policy grant?`);
+  await expect(page.getByTestId("ask-landing")).toBeVisible();
+  await sendMessage(page, `How many vacation days does the ${word} policy grant?`);
 
   // The question appears at once; the URL moves to the new conversation while streaming.
   await expect(page.getByTestId("user-message").first()).toContainText("vacation days");
   await expect(page).toHaveURL(/\/ask\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   const conversationUrl = page.url();
+  const conversationId = new URL(conversationUrl).pathname.split("/").pop() ?? "";
 
   const answer = answers(page).first();
   await expect(answer).toContainText("twenty-five vacation days", { timeout: 120_000 });
   await expect(answer).toHaveAttribute("data-status", "completed");
+  // A workspace answer: sources shown, no "general answer" label.
+  await expect(answer).toHaveAttribute("data-answer-mode", "workspace");
+  await expect(answer.getByTestId("general-answer-label")).toHaveCount(0);
 
-  // Validated citation chips + source list entry for the source page.
+  // Validated citation chips + the "From your pages" row with the source page.
   const chip = answer.getByTestId("citation-chip").filter({ hasText: /^S\d$/ }).first();
   await expect(chip).toBeVisible();
-  const sources = answer.getByTestId("source-item").filter({ hasText: source.title });
-  await expect(sources.first()).toBeVisible();
+  const sources = answer.getByTestId("answer-sources");
+  await expect(sources.getByTestId("source-item").filter({ hasText: source.title })).toBeVisible();
   // The preview card shows the heading path and excerpt (hover/focus).
   const sourceChip = answer
     .locator(`[data-testid="citation-chip"][aria-label*="${source.title}"]`)
@@ -78,23 +76,30 @@ test("D1: ask, stream, validated citation chips, open the exact block, back, rel
   await expect(answers(page).first().getByTestId("citation-chip").first()).toBeVisible();
   await expect(page.getByTestId("user-message").first()).toContainText("vacation days");
 
-  // The conversation is listed; a follow-up stays in the same conversation.
-  await expect(
-    page.getByRole("navigation", { name: "Conversations" }).getByRole("link").first(),
-  ).toBeVisible();
-  await ask(page, `And how often are the plants watered? ${word}`);
+  // The conversation is listed in the sidebar ("Recent"); a follow-up stays in it.
+  const recent = page.getByRole("navigation", { name: "Recent conversations" });
+  const recentLink = recent.locator(`a[href="/ask/${conversationId}"]`);
+  await expect(recentLink).toBeVisible();
+  await expect(recentLink).toHaveAttribute("aria-current", "page");
+  await sendMessage(page, `And how often are the plants watered? ${word}`);
   await expect(answers(page)).toHaveCount(2, { timeout: 120_000 });
   await expect(page).toHaveURL(conversationUrl);
   await expect(page.getByTestId("user-message")).toHaveCount(2);
 
-  // Delete the conversation.
-  const nav = page.getByRole("navigation", { name: "Conversations" });
-  await nav
-    .getByRole("button", { name: /Delete conversation/ })
-    .first()
-    .click({ force: true });
-  await nav.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page).toHaveURL(/\/ask$/);
+  // Delete the conversation from the Conversations page.
+  await page.getByTestId("nav-conversations").click();
+  await expect(page).toHaveURL(/\/conversations$/);
+  const row = page
+    .getByTestId("conversation-row")
+    .filter({ has: page.locator(`a[href="/ask/${conversationId}"]`) });
+  await expect(row).toHaveCount(1);
+  await row.getByTestId("conversation-delete").click();
+  const dialog = page.getByTestId("conversation-delete-dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("conversation-delete-confirm").click();
+  await expect(dialog).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await expect(recentLink).toHaveCount(0);
   await page.goto(conversationUrl);
   await expect(page.getByRole("heading", { name: "Conversation not found" })).toBeVisible();
   await context.close();
@@ -111,7 +116,7 @@ test("D2: Stop cancels a slow answer and keeps the partial text as stopped (MOCK
     `The ${word} archive keeps records for seven years and then destroys them securely afterwards.`,
   ]);
   await page.goto("/ask");
-  await ask(page, `How long does the ${word} archive keep records? [[mock:slow]]`);
+  await sendMessage(page, `How long does the ${word} archive keep records? [[mock:slow]]`);
   await expect(page.getByTestId("streaming-answer")).toBeVisible({ timeout: 30_000 });
   // Stop only once the server accepted the question and started generating.
   await expect(page).toHaveURL(/\/ask\/[0-9a-f-]{36}$/, { timeout: 30_000 });
@@ -140,7 +145,7 @@ test("D3: an LLM failure shows an error with retry (MOCK LLM returns 500)", asyn
     `The ${word} gate opens at dawn.`,
   ]);
   await page.goto("/ask");
-  await ask(page, `When does the ${word} gate open? [[mock:error]]`);
+  await sendMessage(page, `When does the ${word} gate open? [[mock:error]]`);
   await expect(page.getByTestId("ask-error")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await context.close();

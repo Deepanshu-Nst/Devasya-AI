@@ -168,6 +168,19 @@ describe("VoiceSessionController", () => {
     controller.stop();
   });
 
+  it("continues the chat conversation passed to start()", async () => {
+    const controller = make();
+    const conversation = "55555555-5555-4555-8555-555555555555";
+    const started = controller.start({ mode: "ask", voice: null, conversationId: conversation });
+    await vi.waitFor(() => expect(sockets.length).toBe(1));
+    sockets[0]!.onopen?.();
+    sockets[0]!.serverSays({ type: "ready", session_id: ticket.session_id });
+    await started;
+    expect(createSession).toHaveBeenCalledWith("ask", conversation);
+    expect(controller.getSnapshot().conversationId).toBe(conversation);
+    controller.stop();
+  });
+
   it("does not touch the microphone before start()", () => {
     make();
     expect(getUserMedia).not.toHaveBeenCalled();

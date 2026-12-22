@@ -16,7 +16,7 @@ import {
 import { Brand } from "./brand";
 import { ApiUnreachableAlert } from "./api-status";
 import { NavList, SettingsNavLink } from "./nav-list";
-import { PageTreeSection } from "./page-tree-section";
+import { NewConversationButton, RecentConversations } from "./recent-conversations";
 
 export function MobileNav() {
   const [open, setOpen] = useState(false);
@@ -36,8 +36,9 @@ export function MobileNav() {
             <Brand />
           </div>
         </SheetHeader>
+        <NewConversationButton onNavigate={() => setOpen(false)} />
         <NavList onNavigate={() => setOpen(false)} />
-        <PageTreeSection onNavigate={() => setOpen(false)} />
+        <RecentConversations onNavigate={() => setOpen(false)} />
         <div className="mt-auto flex flex-col gap-2">
           <ApiUnreachableAlert />
           <SettingsNavLink onNavigate={() => setOpen(false)} />

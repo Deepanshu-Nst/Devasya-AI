@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertTriangle, Ban, SearchX } from "lucide-react";
+import { AlertTriangle, Ban, FileText, Globe, SearchX } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { Badge } from "@devasya/ui/components/badge";
 import { Spinner } from "@devasya/ui/components/spinner";
@@ -12,13 +14,16 @@ import { citationMap } from "./citation-link";
 import { GraphContextPanel } from "./graph-context-panel";
 import { MarkdownView } from "./markdown-view";
 import { askFailure } from "./messages";
-import { SourceList } from "./source-list";
+import { SourceList, SourcesRow } from "./source-list";
+import { TaskCard } from "./task-card";
 
 export const STAGE_LABEL: Record<AskStage, string> = {
-  retrieving: "Searching your workspace…",
-  reranking: "Ranking the best passages…",
-  generating: "Writing the answer…",
+  retrieving: "Looking through your pages…",
+  reranking: "Looking through your pages…",
+  generating: "Writing…",
 };
+export const STARTING_LABEL = "Thinking…";
+export const GENERAL_ANSWER_LABEL = "General answer · not from your pages";
 
 const CONFIDENCE_LABEL = { high: "High", medium: "Medium", low: "Low", none: "None" } as const;
 
@@ -32,6 +37,7 @@ export function UserBubble({ text }: { text: string }) {
   );
 }
 
+/** Older grounded answers (no `answer_mode`): confidence badge or "not enough information". */
 function ConfidenceNote({ message }: { message: Message }) {
   const { confidence, insufficient_evidence } = message.metadata;
   if (insufficient_evidence || confidence === "none") {
@@ -57,35 +63,9 @@ function ConfidenceNote({ message }: { message: Message }) {
   );
 }
 
-/** A stored assistant message (history or just completed). Citations are the validated ones. */
-export function AssistantMessage({
-  message,
-  conversationId,
-  graph = null,
-}: {
-  message: Message;
-  conversationId: string | null;
-  /** Graph context streamed in this session; falls back to the stored metadata. */
-  graph?: AskGraph | null;
-}) {
-  const graphContext = graph ?? message.metadata.graph ?? null;
-  const insufficient = message.metadata.insufficient_evidence === true;
+function StatusNotes({ message }: { message: Message }) {
   return (
-    <article
-      aria-label="Answer"
-      data-testid="assistant-message"
-      data-status={message.status}
-      className="flex flex-col gap-3"
-    >
-      {insufficient ? <ConfidenceNote message={message} /> : null}
-      {message.content ? (
-        <MarkdownView
-          text={message.content}
-          citations={citationMap(message.citations)}
-          conversationId={conversationId}
-        />
-      ) : null}
-      {insufficient ? null : <ConfidenceNote message={message} />}
+    <>
       {message.status === "cancelled" ? (
         <p className="text-muted-foreground flex items-center gap-2 text-xs">
           <Ban className="size-3.5" aria-hidden="true" /> Stopped before the answer finished.
@@ -104,6 +84,112 @@ export function AssistantMessage({
       {message.status === "streaming" || message.status === "pending" ? (
         <p className="text-muted-foreground text-xs">This answer was interrupted.</p>
       ) : null}
+    </>
+  );
+}
+
+/** "Saved as a page: <title>" with a link, for an action line recorded by the server. */
+export function CaptureActionRow({ pageId, title }: { pageId: string; title: string }) {
+  return (
+    <div
+      data-testid="action-capture"
+      className="bg-surface-muted flex flex-wrap items-center gap-2 self-start rounded-xl border px-3 py-2 text-sm"
+    >
+      <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+      <span>
+        Saved as a page: <span className="font-medium">{title || "Untitled"}</span>
+      </span>
+      <Link
+        href={`/pages/${pageId}` as Route}
+        data-testid="action-open-page"
+        className="text-accent font-medium underline-offset-4 hover:underline"
+      >
+        Open page
+      </Link>
+    </div>
+  );
+}
+
+/** An assistant line that records something Devasya did (a saved page or a started task). */
+export function ActionMessage({ message }: { message: Message }) {
+  const action = message.metadata.action;
+  if (!action) {
+    return (
+      <p data-testid="action-message" className="text-muted-foreground text-sm">
+        {message.content}
+      </p>
+    );
+  }
+  if (action.type === "capture") {
+    return <CaptureActionRow pageId={action.page_id} title={action.title} />;
+  }
+  return <TaskCard runId={action.run_id} title={action.title} />;
+}
+
+/** A stored assistant message (history or just completed). Citations are the validated ones. */
+export function AssistantMessage({
+  message,
+  conversationId,
+  graph = null,
+}: {
+  message: Message;
+  conversationId: string | null;
+  /** Graph context streamed in this session; falls back to the stored metadata. */
+  graph?: AskGraph | null;
+}) {
+  if (message.metadata.kind === "action") return <ActionMessage message={message} />;
+
+  const graphContext = graph ?? message.metadata.graph ?? null;
+  const mode = message.metadata.answer_mode;
+  const body = message.content ? (
+    <MarkdownView
+      text={message.content}
+      citations={citationMap(message.citations)}
+      conversationId={conversationId}
+    />
+  ) : null;
+
+  if (mode === "general" || mode === "workspace") {
+    return (
+      <article
+        aria-label="Answer"
+        data-testid="assistant-message"
+        data-status={message.status}
+        data-answer-mode={mode}
+        className="flex flex-col gap-3"
+      >
+        {body}
+        <StatusNotes message={message} />
+        {mode === "general" ? (
+          message.status === "completed" ? (
+            <p
+              data-testid="general-answer-label"
+              className="text-muted-foreground flex items-center gap-1.5 text-xs"
+            >
+              <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+              {GENERAL_ANSWER_LABEL}
+            </p>
+          ) : null
+        ) : (
+          <SourcesRow citations={message.citations} conversationId={conversationId} />
+        )}
+      </article>
+    );
+  }
+
+  // Older grounded answers keep their original presentation.
+  const insufficient = message.metadata.insufficient_evidence === true;
+  return (
+    <article
+      aria-label="Answer"
+      data-testid="assistant-message"
+      data-status={message.status}
+      className="flex flex-col gap-3"
+    >
+      {insufficient ? <ConfidenceNote message={message} /> : null}
+      {body}
+      {insufficient ? null : <ConfidenceNote message={message} />}
+      <StatusNotes message={message} />
       <GraphContextPanel graph={graphContext} />
       <SourceList citations={message.citations} conversationId={conversationId} />
     </article>
@@ -111,15 +197,7 @@ export function AssistantMessage({
 }
 
 /** The answer being streamed: raw text, no citation links until the validated `done`. */
-export function StreamingAnswer({
-  stage,
-  text,
-  graph = null,
-}: {
-  stage: AskStage | null;
-  text: string;
-  graph?: AskGraph | null;
-}) {
+export function StreamingAnswer({ stage, text }: { stage: AskStage | null; text: string }) {
   return (
     <article
       aria-label="Answer"
@@ -134,10 +212,9 @@ export function StreamingAnswer({
         className="text-muted-foreground flex items-center gap-2 text-xs"
       >
         <Spinner label="Working" />
-        {stage ? STAGE_LABEL[stage] : "Sending…"}
+        {stage ? STAGE_LABEL[stage] : STARTING_LABEL}
       </p>
       {text ? <MarkdownView text={text} citations={new Map()} conversationId={null} /> : null}
-      <GraphContextPanel graph={graph} />
     </article>
   );
 }

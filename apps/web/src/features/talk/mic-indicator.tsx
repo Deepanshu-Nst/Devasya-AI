@@ -86,3 +86,51 @@ export function MicIndicator({ state }: { state: TalkState }) {
     </section>
   );
 }
+
+/** Compact form for the chat composer: a status dot plus the live input level. */
+export function VoiceLevel({ state }: { state: TalkState }) {
+  const kind = micIndicatorState(state);
+  const level = kind === "listening" ? Math.round(state.level * 100) : 0;
+  return (
+    <span
+      data-testid="mic-indicator"
+      data-state={kind}
+      data-speaking={kind === "listening" && state.localSpeaking ? "true" : "false"}
+      className="flex items-center gap-2"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative flex size-7 shrink-0 items-center justify-center rounded-full",
+          kind === "listening" ? "bg-red-600 text-white" : "bg-muted text-muted-foreground",
+        )}
+      >
+        {kind === "listening" ? (
+          <span className="absolute inset-0 animate-ping rounded-full bg-red-500/40 motion-reduce:hidden" />
+        ) : null}
+        {kind === "listening" ? (
+          <Mic className="relative size-3.5" />
+        ) : (
+          <MicOff className="relative size-3.5" />
+        )}
+      </span>
+      <span className="sr-only">{COPY[kind].title}</span>
+      <span
+        role="meter"
+        aria-label="Microphone level"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={level}
+        className="bg-muted h-1.5 w-12 overflow-hidden rounded-full"
+      >
+        <span
+          className={cn(
+            "block h-full transition-[width]",
+            state.localSpeaking ? "bg-red-600" : "bg-red-400",
+          )}
+          style={{ width: `${level}%` }}
+        />
+      </span>
+    </span>
+  );
+}

@@ -24,6 +24,59 @@ export function explainSource(explanation: RetrievalExplanation | null | undefin
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+/**
+ * V0/V1: the sources of a workspace answer as one quiet row of page links ("From your
+ * pages"). Each item keeps `data-testid="source-item"`; the excerpt is the tooltip.
+ */
+export function SourcesRow({
+  citations,
+  conversationId,
+}: {
+  citations: readonly Citation[];
+  conversationId: string | null;
+}) {
+  if (citations.length === 0) return null;
+  const sorted = [...citations].sort((a, b) => a.ordinal - b.ordinal);
+  return (
+    <section
+      aria-label="From your pages"
+      data-testid="answer-sources"
+      className="flex flex-wrap items-center gap-1.5 text-xs"
+    >
+      <h4 className="text-muted-foreground font-medium">From your pages</h4>
+      {sorted.map((citation) => {
+        const href = citationHref(citation, conversationId);
+        const section = citation.heading_path.join(" › ");
+        const title = citation.page_title || "Untitled";
+        const tooltip = citation.available
+          ? [section, citation.excerpt].filter(Boolean).join(" · ")
+          : "This source was edited or removed since the answer was written.";
+        return (
+          <span
+            key={citation.ref}
+            data-testid="source-item"
+            data-citation-ref={citation.ref}
+            title={tooltip}
+            className="bg-surface-muted inline-flex max-w-60 items-center gap-1 rounded-full border px-2 py-0.5"
+          >
+            <span className="text-muted-foreground">{citation.ref}</span>
+            {href ? (
+              <Link
+                href={href as Route}
+                className="text-accent truncate font-medium underline-offset-2 hover:underline"
+              >
+                {title}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground truncate">{title} · unavailable</span>
+            )}
+          </span>
+        );
+      })}
+    </section>
+  );
+}
+
 /** The validated citations of a final message, in label order. */
 export function SourceList({
   citations,

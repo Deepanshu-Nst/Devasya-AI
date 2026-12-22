@@ -16,8 +16,15 @@ from uuid import UUID, uuid4
 from sqlalchemy import case, delete, func, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from devasya_api.core.errors import NotFoundError
-from devasya_api.db.models import Block, Conversation, Message, MessageCitation, Page
+from devasya_api.core.errors import AppError, NotFoundError
+from devasya_api.db.models import (
+    AgentRun,
+    Block,
+    Conversation,
+    Message,
+    MessageCitation,
+    Page,
+)
 from devasya_api.domain.ask import (
     MAX_TITLE_CHARS,
     Citation,
@@ -430,3 +437,91 @@ async def load_messages(
         )
         for m in messages
     ]
+
+
+MAX_ACTION_TEXT_CHARS = 2000
+
+
+def _clip(text: str, limit: int) -> str:
+    text = text.strip()
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
+
+
+async def record_action(
+    session: AsyncSession,
+    *,
+    user_id: UUID,
+    workspace_id: UUID,
+    conversation_id: UUID | None,
+    text: str,
+    action: str,
+    page_id: UUID | None,
+    run_id: UUID | None,
+) -> tuple[UUID, MessageOut, MessageOut]:
+    """Add a completed user message and an assistant "action" message to a conversation.
+
+    ``capture`` needs ``page_id`` (a live page of the workspace); ``task`` needs ``run_id``
+    (a run of the workspace started by the caller). RLS applies to both lookups, so a page
+    or run the caller cannot see is reported as not found. The assistant text is written
+    here from stored titles; nothing the client sends becomes assistant content.
+    """
+    await assert_can_ask(session, user_id, workspace_id, conversation_id)
+    meta: dict[str, Any]
+    if action == "capture":
+        if page_id is None:
+            raise AppError(
+                "page_id is required for a capture.", code="validation_error", status_code=422
+            )
+        page = (
+            await session.execute(
+                select(Page.id, Page.title).where(
+                    Page.id == page_id,
+                    Page.workspace_id == workspace_id,
+                    Page.archived_at.is_(None),
+                )
+            )
+        ).one_or_none()
+        if page is None:
+            raise NotFoundError("Page not found.")
+        title = page.title or "Untitled"
+        content = f"Saved as a page: {title}."
+        meta = {"type": "capture", "page_id": str(page.id), "title": title}
+    elif action == "task":
+        if run_id is None:
+            raise AppError(
+                "run_id is required for a task.", code="validation_error", status_code=422
+            )
+        run = (
+            await session.execute(
+                select(AgentRun.id, AgentRun.request).where(
+                    AgentRun.id == run_id,
+                    AgentRun.workspace_id == workspace_id,
+                    AgentRun.user_id == user_id,
+                )
+            )
+        ).one_or_none()
+        if run is None:
+            raise NotFoundError("Task not found.")
+        title = _clip(run.request.splitlines()[0] if run.request else "", 120)
+        content = "Started a task. Any change it proposes waits for your review."
+        meta = {"type": "task", "run_id": str(run.id), "title": title}
+    else:  # pragma: no cover - the request schema restricts the value
+        raise AppError("Unknown action.", code="validation_error", status_code=422)
+
+    ids = await start_turn(
+        session, user_id, workspace_id, conversation_id, _clip(text, MAX_ACTION_TEXT_CHARS)
+    )
+    assistant = await finish_assistant(
+        session,
+        user_id=user_id,
+        workspace_id=workspace_id,
+        ids=ids,
+        status="completed",
+        content=content,
+        metadata={"kind": "action", "action": meta},
+    )
+    assert assistant is not None  # noqa: S101 - created as streaming just above
+    [user_message] = await load_messages(
+        session, workspace_id, ids.conversation_id, [ids.user_message_id]
+    )
+    return ids.conversation_id, user_message, assistant

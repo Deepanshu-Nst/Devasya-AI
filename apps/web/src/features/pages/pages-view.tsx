@@ -1,6 +1,6 @@
 "use client";
 
-import { FilePlus, FileText, Inbox } from "lucide-react";
+import { FilePlus, FileText } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -28,7 +28,7 @@ export function PagesView() {
   const createButton = canEdit ? (
     <Button onClick={createRoot} disabled={create.isPending}>
       <FilePlus aria-hidden="true" />
-      {create.isPending ? "Creating…" : "Create your first page"}
+      {create.isPending ? "Creating…" : "New page"}
     </Button>
   ) : null;
 
@@ -63,23 +63,19 @@ export function PagesView() {
         icon={FileText}
         title="No pages yet"
         description={
-          canEdit
-            ? "Create your first page, or capture a note or import a Markdown file. Pages appear here and in the sidebar."
-            : "Nothing has been shared in this workspace yet."
-        }
-        actions={
           canEdit ? (
             <>
-              {createButton}
-              <Button asChild variant="outline">
-                <Link href="/inbox">
-                  <Inbox aria-hidden="true" />
-                  Capture or import
-                </Link>
-              </Button>
+              Or tell Devasya to save something from{" "}
+              <Link href="/ask" className="text-accent underline-offset-4 hover:underline">
+                Home
+              </Link>
+              .
             </>
-          ) : null
+          ) : (
+            "Nothing has been shared in this workspace yet."
+          )
         }
+        actions={createButton}
       />
     );
   } else {
@@ -106,7 +102,7 @@ export function PagesView() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <PageHeader title="Pages" description="Your notes and documents, organised in a page tree.">
+      <PageHeader title="Pages" description="Your notes and documents.">
         {root.data && root.data.length > 0 && canEdit ? (
           <Button onClick={createRoot} disabled={create.isPending}>
             <FilePlus aria-hidden="true" />

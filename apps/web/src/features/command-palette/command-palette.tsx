@@ -1,16 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Bot,
-  FilePlus,
-  FileText,
-  MessageSquareText,
-  Monitor,
-  Moon,
-  RotateCw,
-  Sun,
-} from "lucide-react";
+import { FilePlus, FileText, MessageSquareText, Monitor, Moon, RotateCw, Sun } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -46,7 +37,7 @@ import {
   matchesCommand,
   MIN_SEARCH_CHARS,
   PALETTE_NAV,
-  PALETTE_OWNER_SETTINGS,
+  PALETTE_NEW_CONVERSATION,
   SEARCH_DEBOUNCE_MS,
   SEARCH_TOP_K,
 } from "./palette-commands";
@@ -135,10 +126,13 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   }
 
   const navItems = PALETTE_NAV.filter((item) => matchesCommand(trimmed, item.label, item.keywords));
-  const ownerItems =
-    role === "owner"
-      ? PALETTE_OWNER_SETTINGS.filter((item) => matchesCommand(trimmed, item.label, item.keywords))
-      : [];
+  const showNewConversation = matchesCommand(
+    trimmed,
+    PALETTE_NEW_CONVERSATION.label,
+    PALETTE_NEW_CONVERSATION.keywords,
+  );
+  const showNewPage =
+    ready && role !== null && canEditRole(role) && matchesCommand(trimmed, "New page", ["create"]);
   const themeItems = THEME_COMMANDS.filter((command) =>
     matchesCommand(trimmed, command.label, ["theme", "appearance"]),
   );
@@ -164,7 +158,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           <WorkspaceResults query={trimmed} onClose={onClose} onResults={selectBestMatch} />
         ) : null}
         {trimmed ? (
-          <CommandGroup heading="Ask or delegate">
+          <CommandGroup heading="Ask Devasya">
             <CommandItem
               value="action:ask"
               onSelect={() =>
@@ -174,37 +168,25 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
               <MessageSquareText aria-hidden="true" />
               <span className="truncate">Ask “{trimmed}”</span>
             </CommandItem>
-            <CommandItem
-              value="action:delegate"
-              onSelect={() =>
-                run(() => router.push(`/delegate?task=${encodeURIComponent(trimmed)}` as Route))
-              }
-            >
-              <Bot aria-hidden="true" />
-              <span className="truncate">Delegate “{trimmed}”</span>
-            </CommandItem>
           </CommandGroup>
         ) : null}
-        {ready && role && canEditRole(role) && matchesCommand(trimmed, "New page", ["create"]) ? (
-          <NewPageAction onClose={onClose} onError={setStatus} />
+        {showNewConversation || showNewPage ? (
+          <CommandGroup heading="Actions">
+            {showNewConversation ? (
+              <CommandItem
+                value={`action:${PALETTE_NEW_CONVERSATION.id}`}
+                onSelect={() => run(() => router.push(PALETTE_NEW_CONVERSATION.href as Route))}
+              >
+                <PALETTE_NEW_CONVERSATION.icon aria-hidden="true" />
+                {PALETTE_NEW_CONVERSATION.label}
+              </CommandItem>
+            ) : null}
+            {showNewPage ? <NewPageAction onClose={onClose} onError={setStatus} /> : null}
+          </CommandGroup>
         ) : null}
         {navItems.length > 0 ? (
-          <CommandGroup heading="Navigate">
+          <CommandGroup heading="Go to">
             {navItems.map((item) => (
-              <CommandItem
-                key={item.id}
-                value={`nav:${item.id}`}
-                onSelect={() => run(() => router.push(item.href as Route))}
-              >
-                <item.icon aria-hidden="true" />
-                Go to {item.label}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        ) : null}
-        {ownerItems.length > 0 ? (
-          <CommandGroup heading="Settings">
-            {ownerItems.map((item) => (
               <CommandItem
                 key={item.id}
                 value={`nav:${item.id}`}
@@ -256,6 +238,9 @@ function NewPageAction({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.pageTrees(scope.userId, scope.workspaceId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.recentPagesAll(scope.userId, scope.workspaceId),
+      });
       onClose();
       router.push(`/pages/${page.id}` as Route);
     } catch {
@@ -265,12 +250,10 @@ function NewPageAction({
   }
 
   return (
-    <CommandGroup heading="Actions">
-      <CommandItem value="action:new-page" disabled={creating} onSelect={() => void create()}>
-        <FilePlus aria-hidden="true" />
-        {creating ? "Creating page…" : "New page"}
-      </CommandItem>
-    </CommandGroup>
+    <CommandItem value="action:new-page" disabled={creating} onSelect={() => void create()}>
+      <FilePlus aria-hidden="true" />
+      {creating ? "Creating page…" : "New page"}
+    </CommandItem>
   );
 }
 
@@ -313,9 +296,6 @@ function searchErrorMessage(error: unknown): string {
   if (isApiError(error) && error.code === "retrieval_timeout") {
     return "Search took too long. Choose “Retry search” to try again.";
   }
-  if (isApiError(error) && error.code === "semantic_search_unavailable") {
-    return "Meaning-based search is unavailable right now. Try different keywords.";
-  }
   return "Search failed. Choose “Retry search” to try again.";
 }
 
@@ -329,13 +309,8 @@ function WorkspaceSearchStatus({ query }: { query: string }) {
   } else if (search.isError) {
     message = searchErrorMessage(search.error);
     tone = "text-destructive";
-  } else if (search.data) {
-    if (search.data.results.length === 0) {
-      message = `No matches in your pages for “${debounced}”.`;
-    } else if (!search.data.diagnostics.semantic_available) {
-      message =
-        "Showing keyword matches only. Meaning-based search is unavailable right now, so results use exact words.";
-    }
+  } else if (search.data && search.data.results.length === 0) {
+    message = `No matches in your pages for “${debounced}”.`;
   }
   return (
     <p
@@ -381,7 +356,7 @@ function WorkspaceResults({
   const queryClient = useQueryClient();
   const { scope, search, settled, debounced } = usePaletteSearch(query);
 
-  // Page titles already in the sidebar tree cache; no extra request.
+  // Page titles already in the page tree cache (loaded on /pages); no extra request.
   const titleMatches = useMemo(() => {
     if (!scope || query.length < MIN_SEARCH_CHARS) return [];
     const seen = new Map<string, PageNode>();

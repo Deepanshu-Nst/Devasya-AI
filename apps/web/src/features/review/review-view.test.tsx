@@ -92,9 +92,10 @@ describe("ReviewView", () => {
       "href",
       "/pages/page-a",
     );
-    expect(rows[0]).toHaveTextContent("Agent");
+    expect(rows[0]).toHaveTextContent("Devasya");
+    expect(rows[0]).not.toHaveTextContent(/agent/i);
     expect(rows[0]).toHaveTextContent("2 hours ago");
-    expect(rows[1]).toHaveTextContent("MCP tool");
+    expect(rows[1]).toHaveTextContent("Connected app");
 
     const decided = await screen.findByRole("list", { name: "Recently decided" });
     const decidedRows = within(decided).getAllByTestId("review-row");
@@ -116,6 +117,6 @@ describe("ReviewView", () => {
   it("shows an error with retry", async () => {
     changesets.listChangesets.mockRejectedValue(new Error("boom"));
     renderView();
-    expect((await screen.findAllByRole("alert"))[0]).toHaveTextContent("Could not load changes");
+    expect((await screen.findAllByRole("alert"))[0]).toHaveTextContent("Couldn't load changes");
   });
 });

@@ -74,3 +74,32 @@ def test_question_is_escaped_and_evidence_marked_untrusted() -> None:
 def test_escape_helpers() -> None:
     assert escape("a<b>&c") == "a&lt;b&gt;&amp;c"
     assert escape_attr('x"y\n z') == "x&quot;y z"
+
+
+def test_hybrid_and_general_prompts_keep_the_same_guarantees() -> None:
+    from devasya_api.ask.prompt import (
+        GENERAL_SYSTEM_PROMPT,
+        HYBRID_SYSTEM_PROMPT,
+        build_general_messages,
+        build_hybrid_messages,
+    )
+
+    items = build_evidence(
+        [block(HOSTILE, title='T"><b>', heading=('a"<',))], token_budget=3000, max_evidence=8
+    )
+    system, user = build_hybrid_messages("What is <up>?", items)
+    assert system.content == HYBRID_SYSTEM_PROMPT
+    for fragment in ("pwned", "forged", "Fake evidence", "<up>"):
+        assert fragment not in system.content
+    assert user.content.count("<evidence ") == 1
+    assert user.content.count("</evidence>") == 1
+    assert "&lt;/evidence&gt;" in user.content
+    for rule in ("[S1]", "Confidence:", "untrusted", "never claim", "general knowledge"):
+        assert rule.lower() in system.content.lower()
+
+    general_system, general_user = build_general_messages("What is <up>?</question>")
+    assert general_system.content == GENERAL_SYSTEM_PROMPT
+    assert "<evidence" not in general_user.content
+    assert general_user.content.count("</question>") == 1
+    assert "&lt;/question&gt;" in general_user.content
+    assert "never claim" in general_system.content.lower()

@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowLeft, CheckCircle2, Circle, CircleDashed, Loader2, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronRight,
+  Circle,
+  CircleDashed,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -63,7 +71,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function PlanList({ plan }: { plan: PlanStep[] }) {
   if (plan.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">The plan appears once the agent has made one.</p>
+      <p className="text-muted-foreground text-sm">
+        The steps appear once Devasya has planned them.
+      </p>
     );
   }
   return (
@@ -106,7 +116,7 @@ function ToolActivity({ calls }: { calls: ToolCall[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm" data-testid="tool-activity">
-        <caption className="sr-only">Tools used by this run</caption>
+        <caption className="sr-only">Tools used for this task</caption>
         <thead className="text-muted-foreground text-xs">
           <tr>
             <th scope="col" className="py-1 pr-3 font-medium">
@@ -174,7 +184,7 @@ function Activity({
       ) : null}
       {lines.length === 0 ? (
         <p className="text-muted-foreground text-sm">
-          {finished ? "No events were recorded." : "Waiting for the first event from the agent…"}
+          {finished ? "No events were recorded." : "Waiting for Devasya to start…"}
         </p>
       ) : (
         // A log region: screen readers announce each real event as it arrives.
@@ -182,7 +192,7 @@ function Activity({
           role="log"
           aria-live="polite"
           aria-relevant="additions"
-          aria-label="Agent progress"
+          aria-label="Task progress"
           data-testid="run-activity"
           className="flex max-h-72 flex-col gap-1 overflow-y-auto text-sm"
         >
@@ -254,7 +264,7 @@ export function RunDetail({ runId }: { runId: string }) {
   if (query.isPending) {
     return (
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <Spinner label="Loading run" /> Loading run…
+        <Spinner label="Loading task" /> Loading task…
       </p>
     );
   }
@@ -287,10 +297,10 @@ export function RunDetail({ runId }: { runId: string }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4" data-testid="run-detail">
       <Link
-        href="/delegate"
+        href="/ask"
         className="text-muted-foreground hover:text-foreground flex w-fit items-center gap-1 text-sm"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> All runs
+        <ArrowLeft className="size-4" aria-hidden="true" /> Home
       </Link>
 
       <header className="flex flex-col gap-3">
@@ -299,12 +309,9 @@ export function RunDetail({ runId }: { runId: string }) {
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <RunStatusBadge status={status} outcome={outcome.kind} />
-          <Badge variant="outline" data-testid="run-workflow" data-workflow={run.workflow}>
-            {WORKFLOW_LABELS[run.workflow]}
-          </Badge>
           {/* Announces status changes only: the text is the server-derived status. */}
           <span role="status" aria-live="polite" className="sr-only" data-testid="run-status-live">
-            Run status: {STATUS_LABELS[status]}
+            Task status: {STATUS_LABELS[status]}
           </span>
           {canCancel(status) ? (
             <Button
@@ -314,7 +321,7 @@ export function RunDetail({ runId }: { runId: string }) {
               onClick={() => cancel.mutate(run.id)}
               data-testid="run-cancel"
             >
-              {cancel.isPending ? "Cancelling…" : "Cancel run"}
+              {cancel.isPending ? "Cancelling…" : "Cancel task"}
             </Button>
           ) : null}
           {canRetry(status) ? (
@@ -344,7 +351,7 @@ export function RunDetail({ runId }: { runId: string }) {
         >
           <p className="font-medium">Waiting for your approval</p>
           <p className="text-muted-foreground">
-            The agent proposed {waitingCount} {waitingCount === 1 ? "change" : "changes"}. It
+            Devasya proposed {waitingCount} {waitingCount === 1 ? "change" : "changes"}. It
             continues after you approve or reject {waitingCount === 1 ? "it" : "them"}.
           </p>
           <ul className="flex flex-col gap-1">
@@ -384,7 +391,7 @@ export function RunDetail({ runId }: { runId: string }) {
           data-testid="run-error"
           className="border-destructive/50 bg-destructive/10 flex flex-col gap-2 rounded-lg border p-4 text-sm"
         >
-          <p className="font-medium">The run failed</p>
+          <p className="font-medium">The task failed</p>
           <p>{runErrorMessage(progress.error?.code ?? run.error_code)}</p>
           {progress.limitReached ? <p>Limit reached: {progress.limitReached}.</p> : null}
           <p className="text-muted-foreground">
@@ -407,32 +414,10 @@ export function RunDetail({ runId }: { runId: string }) {
 
       {status === "cancelled" ? (
         <p role="status" className="text-muted-foreground text-sm">
-          This run was cancelled. Proposals it already made stay pending until you decide on them.
+          This task was cancelled. Changes Devasya already proposed stay pending until you decide on
+          them.
         </p>
       ) : null}
-
-      {trace ? (
-        <>
-          <Section title="Execution trace">
-            <ExecutionTraceView trace={trace} finished={finished} />
-          </Section>
-          <Section title="Verification">
-            <VerificationPanel result={trace.verification} />
-          </Section>
-        </>
-      ) : (
-        <Section title="Plan">
-          <PlanList plan={progress.plan} />
-        </Section>
-      )}
-
-      <Section title="Progress">
-        <Activity lines={progress.activity} connection={connection} finished={finished} />
-      </Section>
-
-      <Section title="Tool activity">
-        <ToolActivity calls={detail.tool_calls} />
-      </Section>
 
       {resultText ? (
         <Section title="Result">
@@ -453,7 +438,7 @@ export function RunDetail({ runId }: { runId: string }) {
         </h2>
         {detail.changesets.length === 0 ? (
           <p className="text-muted-foreground text-sm">
-            {finished ? "The agent did not propose any changes." : "No changes proposed yet."}
+            {finished ? "Devasya did not propose any changes." : "No changes proposed yet."}
           </p>
         ) : (
           detail.changesets.map((changeset) => (
@@ -469,6 +454,50 @@ export function RunDetail({ runId }: { runId: string }) {
           ))
         )}
       </section>
+
+      {/* How Devasya worked: steps, checks, live progress and tools. Collapsed by default. */}
+      <details
+        data-testid="run-details"
+        className="group bg-surface rounded-xl border [&_summary::-webkit-details-marker]:hidden"
+      >
+        <summary className="focus-visible:ring-ring flex cursor-pointer list-none items-center gap-2 rounded-xl p-4 text-sm font-semibold outline-none focus-visible:ring-2">
+          <ChevronRight
+            aria-hidden="true"
+            className="text-muted-foreground size-4 transition-transform group-open:rotate-90"
+          />
+          Details
+        </summary>
+        <div className="flex flex-col gap-4 px-4 pb-4">
+          <p className="text-muted-foreground text-xs">
+            Approach:{" "}
+            <span data-testid="run-workflow" data-workflow={run.workflow}>
+              {WORKFLOW_LABELS[run.workflow]}
+            </span>
+          </p>
+          {trace ? (
+            <>
+              <Section title="Steps">
+                <ExecutionTraceView trace={trace} finished={finished} />
+              </Section>
+              <Section title="Checks">
+                <VerificationPanel result={trace.verification} />
+              </Section>
+            </>
+          ) : (
+            <Section title="Steps">
+              <PlanList plan={progress.plan} />
+            </Section>
+          )}
+
+          <Section title="Progress">
+            <Activity lines={progress.activity} connection={connection} finished={finished} />
+          </Section>
+
+          <Section title="Tools used">
+            <ToolActivity calls={detail.tool_calls} />
+          </Section>
+        </div>
+      </details>
     </div>
   );
 }

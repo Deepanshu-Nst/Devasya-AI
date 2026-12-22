@@ -1,16 +1,14 @@
 "use client";
 
-import { Bot } from "lucide-react";
+import { ListChecks } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { Badge } from "@devasya/ui/components/badge";
 import { Button } from "@devasya/ui/components/button";
 import { EmptyState } from "@devasya/ui/components/empty-state";
 
 import type { AgentRun } from "@/lib/api/agents-schemas";
 
-import { isMultiAgent, WORKFLOW_LABELS } from "../workflows/workflows";
 import { delegateErrorMessage } from "./messages";
 import { runOutcome } from "./run-state";
 import { RunStatusBadge } from "./run-status-badge";
@@ -32,14 +30,11 @@ function RunRow({ run }: { run: AgentRun }) {
         <span className="line-clamp-2 text-sm font-medium">{run.request}</span>
         <span className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
           <RunStatusBadge status={run.status} outcome={runOutcome(run).kind} />
-          {isMultiAgent(run.workflow) ? (
-            <Badge variant="outline">{WORKFLOW_LABELS[run.workflow]}</Badge>
-          ) : null}
           <time dateTime={run.created_at}>{formatTime(run.created_at)}</time>
           {run.result.changeset_ids.length > 0 ? (
             <span>
               {run.result.changeset_ids.length}{" "}
-              {run.result.changeset_ids.length === 1 ? "proposal" : "proposals"}
+              {run.result.changeset_ids.length === 1 ? "proposed change" : "proposed changes"}
             </span>
           ) : null}
         </span>
@@ -52,7 +47,7 @@ export function RunHistory() {
   const history = useRunHistory();
   if (history.isPending) {
     return (
-      <div aria-busy="true" aria-label="Loading runs" className="flex flex-col gap-2">
+      <div aria-busy="true" aria-label="Loading tasks" className="flex flex-col gap-2">
         {[0, 1, 2].map((i) => (
           <div key={i} className="bg-muted h-16 animate-pulse rounded-md" />
         ))}
@@ -73,16 +68,16 @@ export function RunHistory() {
   if (runs.length === 0) {
     return (
       <EmptyState
-        icon={Bot}
+        icon={ListChecks}
         title="No tasks yet"
-        description="Describe an outcome above. Devasya plans it, works through your workspace and sends any changes to Review."
+        description="Ask Devasya to do something. Any changes it proposes wait for your review."
         className="max-w-none"
       />
     );
   }
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Run history" className="flex flex-col gap-2">
+      <ul aria-label="Tasks" className="flex flex-col gap-2">
         {runs.map((run) => (
           <RunRow key={run.id} run={run} />
         ))}

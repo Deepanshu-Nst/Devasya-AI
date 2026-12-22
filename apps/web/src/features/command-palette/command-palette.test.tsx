@@ -99,7 +99,7 @@ describe("CommandPalette", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("opens on Ctrl+K and lists the main destinations and themes", async () => {
+  it("opens on Ctrl+K and lists the main destinations, New conversation and themes", async () => {
     const user = userEvent.setup();
     renderPalette();
     await user.keyboard("{Control>}k{/Control}");
@@ -110,7 +110,12 @@ describe("CommandPalette", () => {
         within(dialog).getByRole("option", { name: `Go to ${item.label}` }),
       ).toBeInTheDocument();
     }
-    expect(within(dialog).queryByRole("option", { name: /Databases|Daily Brief/ })).toBeNull();
+    expect(within(dialog).getByRole("option", { name: "New conversation" })).toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("option", {
+        name: /Databases|Daily Brief|Agents|Talk|Knowledge graph|Capture|Responsible AI|Evaluation/,
+      }),
+    ).toBeNull();
     expect(
       within(dialog).getByRole("option", { name: "Switch to dark theme" }),
     ).toBeInTheDocument();
@@ -126,9 +131,9 @@ describe("CommandPalette", () => {
     const user = userEvent.setup();
     renderPalette();
     await user.keyboard("{Control>}k{/Control}");
-    await user.click(await screen.findByRole("option", { name: "Go to Agents" }));
+    await user.click(await screen.findByRole("option", { name: "Go to Review" }));
 
-    expect(push).toHaveBeenCalledWith("/delegate");
+    expect(push).toHaveBeenCalledWith("/review");
     expect(useUiStore.getState().paletteOpen).toBe(false);
   });
 
@@ -140,11 +145,20 @@ describe("CommandPalette", () => {
     expect(setTheme).toHaveBeenCalledWith("dark");
   });
 
-  it("shows Responsible AI under Settings for owners only", async () => {
+  it("starts a new conversation", async () => {
+    const user = userEvent.setup();
+    renderPalette();
+    openCommandPalette();
+    await user.click(await screen.findByRole("option", { name: "New conversation" }));
+    expect(push).toHaveBeenCalledWith("/ask");
+  });
+
+  it("offers no owner-only or developer destinations", async () => {
     workspace.value = { status: "ready", workspace: { id: WS, role: "owner" } };
     renderPalette();
     openCommandPalette();
-    expect(await screen.findByRole("option", { name: "Go to Responsible AI" })).toBeVisible();
+    await screen.findByRole("dialog");
+    expect(screen.queryByRole("option", { name: /Responsible AI/ })).toBeNull();
   });
 
   it("searches content after a debounce and opens the block deep link with Enter", async () => {
@@ -171,7 +185,7 @@ describe("CommandPalette", () => {
 
     // Actions for the typed text are offered too.
     expect(screen.getByRole("option", { name: "Ask “atlas”" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Delegate “atlas”" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Delegate/ })).toBeNull();
 
     // The first option (the search result) is active; Enter opens its citation route.
     await waitFor(() => expect(input).toHaveAttribute("aria-activedescendant", result.id));
@@ -193,17 +207,16 @@ describe("CommandPalette", () => {
     expect(push).toHaveBeenCalledWith("/ask?q=atlas");
   });
 
-  it("explains keyword-only results when semantic search is unavailable", async () => {
+  it("says nothing about search internals when meaning-based search is unavailable", async () => {
     workspace.value = { status: "ready", workspace: { id: WS, role: "viewer" } };
     searchWorkspace.mockResolvedValue(response({ semantic_available: false }));
     const user = userEvent.setup();
     renderPalette();
     openCommandPalette();
     await user.type(await screen.findByRole("combobox"), "atlas");
-    await waitFor(() =>
-      expect(screen.getByTestId("palette-search-status")).toHaveTextContent(
-        "Showing keyword matches only",
-      ),
+    await screen.findByTestId("palette-search-result");
+    expect(screen.getByTestId("palette-search-status")).not.toHaveTextContent(
+      /keyword|meaning|semantic/i,
     );
     // Viewers cannot create pages.
     expect(screen.queryByRole("option", { name: "New page" })).toBeNull();
@@ -266,9 +279,9 @@ describe("CommandPalette", () => {
 
 describe("palette helpers", () => {
   it("matches every word against label and keywords", () => {
-    expect(matchesCommand("go ag", "Go to Agents")).toBe(true);
-    expect(matchesCommand("deleg", "Agents", ["delegate"])).toBe(true);
-    expect(matchesCommand("xyz", "Agents")).toBe(false);
+    expect(matchesCommand("go rev", "Go to Review")).toBe(true);
+    expect(matchesCommand("appro", "Review", ["approve"])).toBe(true);
+    expect(matchesCommand("xyz", "Review")).toBe(false);
   });
 
   it("splits text around matching words", () => {

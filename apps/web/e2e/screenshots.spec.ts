@@ -24,8 +24,13 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await shot("sign-in");
 
-    await signInAs(page, "a", "/inbox");
-    const tree = page.getByRole("tree", { name: "Pages" });
+    await signInAs(page, "a", "/ask");
+    await expect(page.getByTestId("ask-landing")).toBeVisible();
+    await expect(page.getByTestId("starter-suggestion").first()).toBeVisible();
+    await shot("chat-landing");
+
+    await page.goto("/pages");
+    const tree = page.getByTestId("pages-tree-panel").getByRole("tree", { name: "Pages" });
     const titles = [uniqueTitle("Product roadmap"), uniqueTitle("Meeting notes")];
     for (const title of titles) {
       await page.getByRole("button", { name: "Create page" }).click();
@@ -49,7 +54,7 @@ for (const scheme of ["light", "dark"] as const) {
     ).toBeVisible();
     await expect(tree.getByRole("treeitem", { name: child })).toBeVisible();
     await page.waitForTimeout(1200);
-    await shot("sidebar-tree-and-page");
+    await shot("pages-tree-and-page");
     await context.close();
   });
 }

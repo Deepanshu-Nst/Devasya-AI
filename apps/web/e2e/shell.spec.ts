@@ -2,15 +2,14 @@ import { expect, test } from "@playwright/test";
 
 import { signInAs } from "./support/auth";
 
-// M9 navigation: task-oriented primary items, quieter secondary items, Settings at the bottom.
+// V0/V1 navigation: Home (the chat), Conversations, Pages, Search; Review only while changes
+// wait; Settings pinned at the bottom of the sidebar.
 const ROUTES = [
-  { href: "/home", label: "Home", heading: /^Welcome/ },
-  { href: "/inbox", label: "Capture", heading: "Capture" },
-  { href: "/pages", label: "Pages", heading: "Pages" },
-  { href: "/review", label: "Review", heading: "Review" },
-  { href: "/graph", label: "Knowledge graph", heading: /Knowledge graph/i },
-  { href: "/talk", label: "Talk", heading: "Talk" },
-  { href: "/settings", label: "Settings", heading: "Settings" },
+  { href: "/ask", testId: "nav-home", heading: null },
+  { href: "/conversations", testId: "nav-conversations", heading: "Conversations" },
+  { href: "/pages", testId: "nav-pages", heading: "Pages" },
+  { href: "/search", testId: "nav-search", heading: "Search" },
+  { href: "/settings", testId: "nav-settings", heading: "Settings" },
 ] as const;
 
 test.beforeEach(async ({ page }) => {
@@ -18,50 +17,79 @@ test.beforeEach(async ({ page }) => {
   await signInAs(page, "a");
 });
 
-test("/ redirects to Home and the shell renders", async ({ page }) => {
+test("/ redirects to the chat and the shell renders", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByRole("heading", { level: 1, name: /^Welcome/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/ask$/);
+  await expect(page.getByTestId("ask-landing")).toBeVisible();
+  await expect(page.getByTestId("ask-greeting")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeAttached();
   await expect(page.getByRole("button", { name: "Toggle theme" })).toBeVisible();
 });
 
+test("old entry points redirect to the chat", async ({ page }) => {
+  for (const path of ["/home", "/inbox", "/talk", "/delegate"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/ask$/);
+    await expect(page.getByTestId("ask-landing")).toBeVisible();
+  }
+});
+
 test("every nav item routes to a real page", async ({ page }) => {
-  await page.goto("/home");
-  // Settings sits below the primary navigation, in the same sidebar.
-  const nav = page.getByRole("complementary", { name: "Sidebar" });
+  await page.goto("/ask");
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
   for (const route of ROUTES) {
-    await nav.getByRole("link", { name: route.label, exact: true }).click();
+    await sidebar.getByTestId(route.testId).click();
     await expect(page).toHaveURL(new RegExp(`${route.href}$`));
-    await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible();
-    await expect(nav.getByRole("link", { name: route.label, exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    if (route.heading) {
+      await expect(page.getByRole("heading", { level: 1, name: route.heading })).toBeVisible();
+    } else {
+      await expect(page.getByTestId("ask-landing")).toBeVisible();
+    }
+    await expect(sidebar.getByTestId(route.testId)).toHaveAttribute("aria-current", "page");
+  }
+  // Review is listed only while something waits (user "a" may have pending changes from
+  // other specs); when it is there it opens the review list.
+  const review = sidebar.getByTestId("nav-review");
+  if ((await review.count()) > 0) {
+    await expect(sidebar.getByTestId("nav-badge-review")).toBeVisible();
+    await review.click();
+    await expect(page).toHaveURL(/\/review$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Review" })).toBeVisible();
   }
 });
 
 test("Ctrl+K opens the command palette and navigates", async ({ page }) => {
-  await page.goto("/home");
+  await page.goto("/ask");
   await page.keyboard.press("Control+K");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("option", { name: "Go to Review" }).click();
-  await expect(page).toHaveURL(/\/review$/);
+  for (const gone of ["Go to Agents", "Go to Talk", "Go to Delegate", "Go to Knowledge graph"]) {
+    await expect(dialog.getByRole("option", { name: gone })).toHaveCount(0);
+  }
+  await dialog.getByRole("option", { name: "Go to Pages" }).click();
+  await expect(page).toHaveURL(/\/pages$/);
   await expect(dialog).toBeHidden();
 });
 
-test("unfinished sections are out of the nav and their old links stay honest", async ({ page }) => {
-  await page.goto("/home");
-  const nav = page.getByRole("navigation", { name: "Primary" });
-  for (const gone of ["Databases", "Daily Brief", "Inbox", "Responsible AI"]) {
-    await expect(nav.getByRole("link", { name: gone, exact: true })).toHaveCount(0);
+test("developer surfaces are out of the nav; removed placeholders are 404s", async ({ page }) => {
+  await page.goto("/ask");
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  for (const gone of [
+    "Databases",
+    "Daily Brief",
+    "Inbox",
+    "Capture",
+    "Talk",
+    "Agents",
+    "Knowledge graph",
+    "Responsible AI",
+  ]) {
+    await expect(sidebar.getByRole("link", { name: gone, exact: true })).toHaveCount(0);
   }
   for (const path of ["/databases", "/brief"]) {
-    await page.goto(path);
-    await expect(page.getByRole("main")).toContainText(/(isn|aren).t available yet/i);
-    await expect(page.getByRole("main")).not.toContainText(/\bM[1-9]\b|Coming in|Planned for/);
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(404);
   }
 });
 

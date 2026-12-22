@@ -23,6 +23,9 @@ export const queryKeys = {
     ["user", userId, "workspace", workspaceId, "conversations"] as const,
   conversation: (userId: string, workspaceId: string, conversationId: string) =>
     ["user", userId, "workspace", workspaceId, "conversations", "detail", conversationId] as const,
+  /** Prefix of every search result (search page and palette). */
+  searchAll: (userId: string, workspaceId: string) =>
+    ["user", userId, "workspace", workspaceId, "search"] as const,
   search: (userId: string, workspaceId: string, mode: string, query: string) =>
     ["user", userId, "workspace", workspaceId, "search", mode, query] as const,
   voiceConfig: (userId: string, workspaceId: string) =>
@@ -46,9 +49,10 @@ export const queryKeys = {
     ["user", userId, "workspace", workspaceId, "graph"] as const,
   responsibleAi: (userId: string, workspaceId: string) =>
     ["user", userId, "workspace", workspaceId, "responsible-ai"] as const,
-  // M9
   capabilities: (userId: string, workspaceId: string) =>
     ["user", userId, "workspace", workspaceId, "capabilities"] as const,
+  recentPagesAll: (userId: string, workspaceId: string) =>
+    ["user", userId, "workspace", workspaceId, "pages", "recent"] as const,
   recentPages: (userId: string, workspaceId: string, origin: string) =>
     ["user", userId, "workspace", workspaceId, "pages", "recent", origin] as const,
 };

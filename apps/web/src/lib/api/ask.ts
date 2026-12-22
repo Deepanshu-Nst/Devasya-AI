@@ -7,8 +7,10 @@ import {
   askEventSchemas,
   conversationDetailSchema,
   conversationPageSchema,
+  conversationActionResultSchema,
   conversationSummarySchema,
   type AskEvent,
+  type ConversationActionResult,
   type ConversationDetail,
   type ConversationSummary,
 } from "./ask-schemas";
@@ -163,4 +165,29 @@ export async function* streamAsk(
     }
     yield { type, data: parsed.data } as AskEvent;
   }
+}
+
+export type RecordActionInput =
+  | { conversationId: string | null; text: string; action: "capture"; pageId: string }
+  | { conversationId: string | null; text: string; action: "task"; runId: string };
+
+/**
+ * V0/V1: records a capture or a started task in a conversation (a new one when
+ * `conversationId` is null). The server writes the assistant line from stored titles.
+ */
+export function recordConversationAction(
+  workspaceId: string,
+  input: RecordActionInput,
+): Promise<ConversationActionResult> {
+  return api.request({
+    method: "POST",
+    path: `/workspaces/${workspaceId}/conversations/actions`,
+    body: {
+      ...(input.conversationId ? { conversation_id: input.conversationId } : {}),
+      text: input.text,
+      action: input.action,
+      ...(input.action === "capture" ? { page_id: input.pageId } : { run_id: input.runId }),
+    },
+    schema: conversationActionResultSchema,
+  });
 }
