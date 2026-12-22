@@ -174,6 +174,24 @@ class GuardedEvalLLM:
         }
 
 
+def select_queries(
+    queries: Sequence[EvalQuery],
+    *,
+    offset: int = 0,
+    limit: int | None = None,
+    query_ids: Sequence[str] | None = None,
+) -> list[EvalQuery]:
+    """``query_ids`` (dataset order kept) or the ``offset``/``limit`` slice. Explicit ids let
+    a quota-limited run resume exactly the questions that have no completed result yet."""
+    if query_ids is None:
+        return list(queries)[offset:][:limit]
+    wanted = set(query_ids)
+    unknown = wanted - {q.id for q in queries}
+    if unknown:
+        raise SystemExit(f"unknown query ids: {', '.join(sorted(unknown))}")
+    return [q for q in queries if q.id in wanted]
+
+
 async def run_queries(
     queries: Sequence[EvalQuery],
     ask_one: Callable[[EvalQuery], Awaitable[scoring.QueryOutcome]],
@@ -239,6 +257,7 @@ async def evaluate(
     rerank: bool,
     limit: int | None = None,
     offset: int = 0,
+    query_ids: Sequence[str] | None = None,
     settings: Settings | None = None,
     answers_out: Path | None = None,
 ) -> tuple[scoring.AnswerReport, dict[str, Any] | None]:
@@ -281,7 +300,9 @@ async def evaluate(
             reranker=reranker,
         )
         # offset/limit let quota-limited providers run the set in slices (e.g. per day).
-        queries = list(dataset.queries)[offset:][:limit]
+        queries = select_queries(
+            list(dataset.queries), offset=offset, limit=limit, query_ids=query_ids
+        )
         injected = scoring.injected_block_keys(dataset)
 
         async def ask(query: EvalQuery) -> scoring.QueryOutcome:
@@ -326,6 +347,7 @@ async def evaluate(
             "queries_not_run": not_run,
             "offset": offset,
             "limit": limit,
+            "query_ids": list(query_ids) if query_ids is not None else None,
             "max_retries": settings.llm_max_retries,
         }
     return report, usage
@@ -395,6 +417,12 @@ def main() -> None:
     parser.add_argument("--offset", type=int, default=0, help="skip the first N queries")
     parser.add_argument("--reports-dir", type=Path, default=None)
     parser.add_argument(
+        "--query-ids",
+        type=Path,
+        default=None,
+        help="file with one query id per line; runs exactly those (overrides offset/limit)",
+    )
+    parser.add_argument(
         "--answers-out",
         type=Path,
         default=None,
@@ -409,6 +437,11 @@ def main() -> None:
             rerank=not args.no_rerank,
             limit=args.limit,
             offset=args.offset,
+            query_ids=(
+                [x.strip() for x in args.query_ids.read_text().splitlines() if x.strip()]
+                if args.query_ids is not None
+                else None
+            ),
             answers_out=args.answers_out,
         )
     )

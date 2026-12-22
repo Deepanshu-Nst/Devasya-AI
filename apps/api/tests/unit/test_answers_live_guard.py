@@ -14,7 +14,12 @@ from devasya_ml.evaluation import EvalQuery
 from pydantic import SecretStr
 
 from devasya_api.evaluation import answer_scoring as scoring
-from devasya_api.evaluation.answers import GuardedEvalLLM, ProviderAbortedError, run_queries
+from devasya_api.evaluation.answers import (
+    GuardedEvalLLM,
+    ProviderAbortedError,
+    run_queries,
+    select_queries,
+)
 from devasya_api.llm.errors import LLMError
 from devasya_api.llm.openai_compatible import OpenAICompatibleProvider
 from devasya_api.llm.protocols import ChatMessage
@@ -136,3 +141,11 @@ async def test_successful_run_is_not_aborted() -> None:
     assert not not_run
     assert all(not o.failed for o in outcomes)
     assert guard.usage_summary()["aborted"] is False
+
+
+def test_select_queries_by_ids_keeps_dataset_order_and_rejects_unknown_ids() -> None:
+    qs = _queries(5)
+    assert [q.id for q in select_queries(qs, query_ids=["q-003", "q-001"])] == ["q-001", "q-003"]
+    assert [q.id for q in select_queries(qs, offset=1, limit=2)] == ["q-001", "q-002"]
+    with pytest.raises(SystemExit):
+        select_queries(qs, query_ids=["q-999"])
