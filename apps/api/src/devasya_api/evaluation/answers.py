@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
+import httpx
 from devasya_ml.evaluation import EvalDataset, EvalQuery, load_split
 from devasya_ml.evaluation.dataset import manifest_entry
 
@@ -37,6 +38,7 @@ from devasya_api.evaluation.seed import SeededWorkspace, index_workspace, seed_p
 from devasya_api.knowledge.providers import build_embedder, build_reranker
 from devasya_api.llm.errors import LLMEmptyResponseError, LLMError
 from devasya_api.llm.factory import build_llm_provider
+from devasya_api.llm.openai_compatible import OpenAICompatibleProvider
 from devasya_api.llm.protocols import ChatMessage, LLMProvider, TokenUsage, UsageAwareProvider
 from devasya_api.retrieval import retrieve
 
@@ -78,6 +80,17 @@ class MockEvalLLM:
         yield await self.complete(messages, model=model)
 
 
+RATE_LIMIT_HEADERS = (
+    "retry-after",
+    "x-ratelimit-limit-requests",
+    "x-ratelimit-remaining-requests",
+    "x-ratelimit-reset-requests",
+    "x-ratelimit-limit-tokens",
+    "x-ratelimit-remaining-tokens",
+    "x-ratelimit-reset-tokens",
+)
+
+
 class ProviderAbortedError(LLMError):
     """Raised for every request after a fatal provider failure; no request is sent."""
 
@@ -97,6 +110,11 @@ class GuardedEvalLLM:
     (``llm_empty_response``), which is a model-output problem of one question. The provider
     itself must be built with ``max_retries=0`` (``evaluate`` does that), so one call here is
     exactly one HTTP request.
+
+    Pacing: with ``request_interval_seconds > 0`` the guard waits that long before every
+    provider request except the first. Questions refused before generation never reach the
+    guard, so they cause no wait. ``record_headers`` (installed as the provider's
+    ``response_hook``) keeps the rate-limit headers of every response, success or error.
     """
 
     inner: LLMProvider
@@ -108,10 +126,24 @@ class GuardedEvalLLM:
     latencies_ms: list[float] = field(default_factory=list)
     errors: list[dict[str, Any]] = field(default_factory=list)
     fatal: dict[str, Any] | None = None
+    request_interval_seconds: float = 0.0
+    sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
+    waited_seconds: float = 0.0
+    rate_limits: list[dict[str, Any]] = field(default_factory=list)
 
-    def _before(self) -> float:
+    def record_headers(self, response: httpx.Response) -> None:
+        """Provider response hook: status and the rate-limit headers (no other headers)."""
+        found = {h: response.headers[h] for h in RATE_LIMIT_HEADERS if h in response.headers}
+        self.rate_limits.append(
+            {"request": self.requests, "http_status": response.status_code, "headers": found}
+        )
+
+    async def _before(self) -> float:
         if self.fatal is not None:
             raise ProviderAbortedError
+        if self.requests > 0 and self.request_interval_seconds > 0:
+            await self.sleep(self.request_interval_seconds)
+            self.waited_seconds += self.request_interval_seconds
         self.requests += 1
         return time.perf_counter()
 
@@ -135,7 +167,7 @@ class GuardedEvalLLM:
     async def complete_with_usage(
         self, messages: Sequence[ChatMessage], *, model: str
     ) -> tuple[str, TokenUsage | None]:
-        started = self._before()
+        started = await self._before()
         try:
             if isinstance(self.inner, UsageAwareProvider):
                 text, usage = await self.inner.complete_with_usage(messages, model=model)
@@ -171,6 +203,9 @@ class GuardedEvalLLM:
             "errors": self.errors,
             "aborted": self.fatal is not None,
             "abort_reason": self.fatal,
+            "request_interval_seconds": self.request_interval_seconds,
+            "paced_wait_seconds": round(self.waited_seconds, 3),
+            "rate_limit_headers": self.rate_limits,
         }
 
 
@@ -258,6 +293,7 @@ async def evaluate(
     limit: int | None = None,
     offset: int = 0,
     query_ids: Sequence[str] | None = None,
+    request_interval_seconds: float = 0.0,
     settings: Settings | None = None,
     answers_out: Path | None = None,
 ) -> tuple[scoring.AnswerReport, dict[str, Any] | None]:
@@ -277,7 +313,9 @@ async def evaluate(
         inner = build_llm_provider(settings)
         if inner is None:
             raise SystemExit("LLM_PROVIDER is disabled; configure it or use --llm mock")
-        guard = GuardedEvalLLM(inner)
+        guard = GuardedEvalLLM(inner, request_interval_seconds=request_interval_seconds)
+        if isinstance(inner, OpenAICompatibleProvider):
+            inner.response_hook = guard.record_headers
         llm = guard
     embedder, reranker = build_embedder(settings), build_reranker(settings)
     dataset: EvalDataset = load_split("eval")
@@ -423,12 +461,20 @@ def main() -> None:
         help="file with one query id per line; runs exactly those (overrides offset/limit)",
     )
     parser.add_argument(
+        "--request-interval-seconds",
+        type=float,
+        default=0.0,
+        help="live runs: wait this long between provider requests (not before the first)",
+    )
+    parser.add_argument(
         "--answers-out",
         type=Path,
         default=None,
         help="write questions and generated answers (synthetic) to this file for review",
     )
     args = parser.parse_args()
+    if args.request_interval_seconds < 0:
+        parser.error("--request-interval-seconds must be >= 0")
     report, usage = asyncio.run(
         evaluate(
             args.database,
@@ -443,6 +489,7 @@ def main() -> None:
                 else None
             ),
             answers_out=args.answers_out,
+            request_interval_seconds=args.request_interval_seconds,
         )
     )
     # Partial results are always written, also after an abort.

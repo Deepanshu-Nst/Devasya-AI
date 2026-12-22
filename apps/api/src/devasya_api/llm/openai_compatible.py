@@ -64,6 +64,7 @@ class OpenAICompatibleProvider:
         backoff_seconds: float = 0.5,
         transport: httpx.AsyncBaseTransport | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        response_hook: Callable[[httpx.Response], None] | None = None,
     ) -> None:
         self.name = name
         self._url = base_url.rstrip("/") + "/chat/completions"
@@ -75,6 +76,9 @@ class OpenAICompatibleProvider:
         self._backoff = backoff_seconds
         self._transport = transport
         self._sleep = sleep
+        # Optional observer of every HTTP response (status and headers; evaluations record
+        # rate-limit headers with it). Never given the request, so never the API key.
+        self.response_hook = response_hook
         # Ask streaming servers for a final usage chunk; dropped if a server rejects it.
         self._stream_usage = True
 
@@ -144,6 +148,7 @@ class OpenAICompatibleProvider:
                 except httpx.HTTPError:
                     error = LLMUnavailableError()
                 else:
+                    self._observe(response)
                     if response.status_code == 200:
                         return self._parse_completion(response)
                     error = self._status_error(response.status_code)
@@ -187,6 +192,7 @@ class OpenAICompatibleProvider:
                     async with client.stream(
                         "POST", self._url, json=payload, headers=headers
                     ) as response:
+                        self._observe(response)
                         if response.status_code != 200:
                             await response.aread()
                             if response.status_code == 400 and self._stream_usage:
@@ -239,6 +245,14 @@ class OpenAICompatibleProvider:
             if delivered:
                 raise _StreamStartedError(LLMUnavailableError()) from None
             raise
+
+    def _observe(self, response: httpx.Response) -> None:
+        if self.response_hook is None:
+            return
+        try:
+            self.response_hook(response)
+        except Exception:  # noqa: BLE001 - an observer must never break generation
+            logger.warning("llm response hook failed")
 
     def _log_failure(self, error: LLMError, attempt: int) -> None:
         logger.warning(
