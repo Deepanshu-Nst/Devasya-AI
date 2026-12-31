@@ -1,0 +1,126 @@
+{
+ "schema_version": 1,
+ "run_id": "classifier-training-20261222T171655Z-6db8ded",
+ "kind": "classifier_training",
+ "created_at": "2026-12-22T17:16:55.961635Z",
+ "title": "Content-type classifier fine-tuning content-type-minilm 0.1.0",
+ "dataset": null,
+ "config": {
+  "seed": 1234,
+  "top_k": 0,
+  "k_values": [],
+  "lexical_candidates": 0,
+  "semantic_candidates": 0,
+  "rrf_k": 0,
+  "rerank_candidates": 0,
+  "models": [
+   {
+    "role": "base",
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "dimensions": null,
+    "device": "cpu"
+   }
+  ],
+  "notes": {
+   "dataset": "content-types v1.0.0 (synthetic, template-disjoint)",
+   "dataset_manifest_sha256": "6bc37f1bbc0b2089133e0cefb65c2e38ac590b63092deac06a16f57918e0340d",
+   "train_examples": "1408",
+   "validation_examples": "273",
+   "architecture": "encoder + mean pooling + dropout + linear head, cross-entropy",
+   "best_epoch": "4"
+  }
+ },
+ "environment": {
+  "hardware": "Apple M3, 8 GB unified memory",
+  "os": "Darwin 27.2.0 arm64",
+  "python": "3.12.13",
+  "torch": "2.16.0",
+  "git_sha": "6db8ded68683d671c8d5b790786c5d056839cdd2",
+  "git_dirty": true
+ },
+ "modes": [],
+ "comparisons": [],
+ "rerank_effects": [],
+ "benchmarks": [],
+ "training": {
+  "ran": true,
+  "status": "completed",
+  "base_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "base_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "artifact_version": "0.1.0",
+  "train_examples": 1408,
+  "epochs": 6,
+  "seconds": 90.7,
+  "final_loss": 0.0006,
+  "config": {
+   "version": "0.1.0",
+   "name": "content-type-minilm",
+   "base_model": "sentence-transformers/all-MiniLM-L6-v2",
+   "base_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+   "dataset_version": "1.0.0",
+   "seed": "1234",
+   "max_epochs": "6",
+   "patience": "2",
+   "batch_size": "16",
+   "learning_rate": "3e-05",
+   "head_learning_rate": "0.001",
+   "warmup_ratio": "0.1",
+   "weight_decay": "0.01",
+   "max_length": "256",
+   "dropout": "0.1",
+   "pooling": "mean",
+   "device": "cpu"
+  }
+ },
+ "summary": {
+  "artifact": "artifacts/classification/0.1.0",
+  "best_epoch": 4.0,
+  "val_macro_f1": 0.8193,
+  "val_accuracy": 0.8205
+ },
+ "conclusions": [],
+ "limitations": [
+  "Synthetic template data; validation templates are disjoint from training templates but share slot vocabularies."
+ ],
+ "details": {
+  "per_epoch": {
+   "epoch 1": {
+    "train_loss": 1.3147,
+    "val_macro_f1": 0.7694,
+    "val_accuracy": 0.7729,
+    "seconds": 22.5009
+   },
+   "epoch 2": {
+    "train_loss": 0.0092,
+    "val_macro_f1": 0.8062,
+    "val_accuracy": 0.8095,
+    "seconds": 16.7151
+   },
+   "epoch 3": {
+    "train_loss": 0.0013,
+    "val_macro_f1": 0.7971,
+    "val_accuracy": 0.8022,
+    "seconds": 12.1381
+   },
+   "epoch 4": {
+    "train_loss": 0.0009,
+    "val_macro_f1": 0.8193,
+    "val_accuracy": 0.8205,
+    "seconds": 12.2365
+   },
+   "epoch 5": {
+    "train_loss": 0.0007,
+    "val_macro_f1": 0.806,
+    "val_accuracy": 0.8095,
+    "seconds": 13.1531
+   },
+   "epoch 6": {
+    "train_loss": 0.0006,
+    "val_macro_f1": 0.806,
+    "val_accuracy": 0.8095,
+    "seconds": 13.4128
+   }
+  }
+ }
+}

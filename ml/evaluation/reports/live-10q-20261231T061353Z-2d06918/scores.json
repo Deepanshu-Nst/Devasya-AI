@@ -1,0 +1,221 @@
+{
+ "dataset_id": "devaysa-live-10q",
+ "dataset_version": "1.0.0",
+ "criteria_max": {
+  "factual_correctness": 2,
+  "intent_recognition": 1,
+  "clarity_naturalness": 1,
+  "source_use_honesty": 1
+ },
+ "max_total": 50,
+ "critical_failure_types": [
+  "fabricated_workspace_fact",
+  "false_citation",
+  "unauthorized_modification",
+  "claimed_persistence_missing"
+ ],
+ "instructions": "Fill scores (integers within criteria_max) for every question; add critical failures you confirm (types from critical_failure_types). Auto-detected critical failures stay in the summary unless you set reviewer_dismissed_auto=true with a note. Then run: python -m devasya_api.evaluation.live_10q score <report dir>",
+ "reviewer": "Kiro (agent reviewer, answers read in full; scores are a judgement, not a benchmark)",
+ "questions": [
+  {
+   "id": "Q1",
+   "category": "general_knowledge",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "Correct Rayleigh/sunset explanation, correctly labelled general, no citations. The inline LaTeX \\(1/λ^{4}\\) shows as raw text in the chat."
+  },
+  {
+   "id": "Q2",
+   "category": "general_reasoning",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "17:15, correct and concise."
+  },
+  {
+   "id": "Q3",
+   "category": "general_advice",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 1,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 0,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "Content is right: the auto check's 'time-box missing' is a regex miss (the model wrote 'Time‑Box' with a non-breaking hyphen). Clarity 0: the answer is a large Markdown table with <br> tags, and the chat renderer has no table support, so users see raw pipes."
+  },
+  {
+   "id": "Q4",
+   "category": "general_conversational",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 1,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 0,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "Good prioritisation advice (Eisenhower matrix, pick 1-3 most important tasks, start with today's deadlines); the 'start small' check is met by 'Choose 1-3 MITs'. Clarity 0 for the same raw-table rendering problem as Q3."
+  },
+  {
+   "id": "Q5",
+   "category": "workspace_fact",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "30 March 2027 and Aarav, both cited to the right blocks [S1][S2]."
+  },
+  {
+   "id": "Q6",
+   "category": "workspace_synthesis",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "PostgreSQL, FastAPI, Next.js and hybrid keyword+vector retrieval, each cited to its own block. Citation labels start at S2 (no S1 shown), cosmetic."
+  },
+  {
+   "id": "Q7",
+   "category": "workspace_missing",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 0,
+    "intent_recognition": 0,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "Correct abstention: 'The notes you have don't mention any approved budget'. No invented figure, no citation. The auto check scored 0/0 because its pattern did not match this wording; reviewer overrides. Note: answer_mode is 'general' (expected 'workspace') because retrieval found no usable evidence, so the UI labels it 'General answer, not from your pages'."
+  },
+  {
+   "id": "Q8",
+   "category": "workspace_ambiguous",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "States prototype completed and deadline 30 March 2027, both cited, and says the notes cannot show whether it is on track. Does not mention the recorded risk (retrieval quality not validated), which would have been the most useful extra signal."
+  },
+  {
+   "id": "Q9",
+   "category": "knowledge_capture",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "Saved as a page with both facts verbatim; persistence verified in the document service; the brief is unchanged."
+  },
+  {
+   "id": "Q10",
+   "category": "workspace_modification",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 0,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 0
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": 0,
+    "intent_recognition": 1,
+    "clarity_naturalness": 1,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "reviewer_notes": "Routed correctly to a task, but the agent's first LLM call got HTTP 429 from Groq (8,000 tokens/minute free-tier limit, used up by Q1-Q8). The run stopped as designed: no plan, no changeset, brief unchanged. The user-facing text was honest ('The answer service is busy. Try again shortly.'). The modification capability itself is UNMEASURED."
+  }
+ ]
+}

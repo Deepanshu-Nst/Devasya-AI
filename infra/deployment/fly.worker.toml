@@ -1,0 +1,24 @@
+# Background workers: no public HTTP service. Two process groups from one image:
+#   worker: outbox relay, indexing, knowledge graph (devasya_worker role)
+#   agent:  delegated tasks and approvals (needs the LLM settings)
+# Secrets (DATABASE_URL, WORKER_DATABASE_URL, REDIS_URL, LLM_*, SENTRY_DSN) via `fly secrets`.
+app = "devasya-worker"
+primary_region = "iad"
+
+[build]
+  dockerfile = "../../apps/api/Dockerfile"
+  # The worker runs local embedding inference (torch, sentence-transformers).
+  [build.args]
+    UV_EXTRAS = "--extra inference"
+
+[env]
+  APP_ENV = "production"
+
+[processes]
+  worker = "arq devasya_api.workers.settings.WorkerSettings"
+  agent = "arq devasya_api.workers.agent_settings.AgentWorkerSettings"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["worker", "agent"]

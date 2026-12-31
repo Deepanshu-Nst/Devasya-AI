@@ -1,0 +1,242 @@
+{
+ "schema_version": 1,
+ "run_id": "link-prediction-20261222T182004Z-6db8ded",
+ "kind": "link_prediction",
+ "created_at": "2026-12-22T18:20:04.863180Z",
+ "title": "Link prediction on lumora-eval.json: heuristics vs GraphSAGE",
+ "dataset": null,
+ "config": {
+  "seed": 1234,
+  "top_k": 20,
+  "k_values": [
+   10,
+   20
+  ],
+  "lexical_candidates": 0,
+  "semantic_candidates": 0,
+  "rrf_k": 0,
+  "rerank_candidates": 0,
+  "models": [],
+  "notes": {
+   "graph": "lumora-eval.json",
+   "graph_sha256": "93b6cbbca5e24f775a73f148f2cc7d0ef5d584daca3e857f1266d8b71441d86d",
+   "split": "spanning forest kept in train; val 0.1, test 0.2 of usable edges; held-out edges removed from message passing; one sampled non-edge per positive for AUC/AP",
+   "ranking": "each test edge vs up to 100 corrupted tails",
+   "graphsage": "node-type one-hot + log degree + learnable 32-d node embedding; 2 x SAGE(mean), hidden 64, Hadamard MLP decoder, BCE; early stopping on val AUC (min 100 epochs, patience 100)",
+   "seeds": "1234, 1, 2, 3, 4",
+   "artifact": "artifacts/link_prediction/0.1.0"
+  }
+ },
+ "environment": {
+  "hardware": "Apple M3, 8 GB unified memory",
+  "os": "Darwin 27.2.0 arm64",
+  "python": "3.12.13",
+  "torch": "2.16.0",
+  "git_sha": "6db8ded68683d671c8d5b790786c5d056839cdd2",
+  "git_dirty": true
+ },
+ "modes": [],
+ "comparisons": [],
+ "rerank_effects": [],
+ "benchmarks": [],
+ "training": null,
+ "summary": {
+  "nodes": 142.0,
+  "usable_edges": 194.0,
+  "graphsage_test_auc": 0.8823,
+  "graphsage_test_auc_mean_over_seeds": 0.9026,
+  "best_heuristic": "preferential_attachment",
+  "best_heuristic_test_auc": 0.8077,
+  "graphsage_seconds_all_seeds": 1.7
+ },
+ "conclusions": [
+  "GraphSAGE test ROC-AUC 0.882 (mean over 5 seeds 0.903 +- 0.018) vs best heuristic preferential_attachment 0.808: GraphSAGE beats the best heuristic on this graph."
+ ],
+ "limitations": [
+  "39 test edges; metric differences of a few points are within split noise.",
+  "Edges include inferred (extracted) relations; the model learns the extractor's patterns as well as the workspace structure."
+ ],
+ "details": {
+  "methods": {
+   "common_neighbours": {
+    "val_auc": 0.7729,
+    "val_ap": 0.6846,
+    "test_auc": 0.7058,
+    "test_ap": 0.6285,
+    "test_hits@10": 0.4359,
+    "test_hits@20": 0.4359,
+    "test_mrr": 0.254
+   },
+   "jaccard": {
+    "val_auc": 0.7756,
+    "val_ap": 0.7109,
+    "test_auc": 0.7107,
+    "test_ap": 0.6711,
+    "test_hits@10": 0.4359,
+    "test_hits@20": 0.4359,
+    "test_mrr": 0.2674
+   },
+   "adamic_adar": {
+    "val_auc": 0.7729,
+    "val_ap": 0.6846,
+    "test_auc": 0.7018,
+    "test_ap": 0.6285,
+    "test_hits@10": 0.4359,
+    "test_hits@20": 0.4359,
+    "test_mrr": 0.3163
+   },
+   "preferential_attachment": {
+    "val_auc": 0.7701,
+    "val_ap": 0.69,
+    "test_auc": 0.8077,
+    "test_ap": 0.7641,
+    "test_hits@10": 0.3077,
+    "test_hits@20": 0.5128,
+    "test_mrr": 0.1074
+   },
+   "graphsage": {
+    "val_auc": 0.9224,
+    "val_ap": 0.9264,
+    "test_auc": 0.8823,
+    "test_ap": 0.8771,
+    "test_hits@10": 0.4872,
+    "test_hits@20": 0.6923,
+    "test_mrr": 0.1464
+   }
+  },
+  "graphsage_per_seed": {
+   "1234": {
+    "val_auc": 0.9224,
+    "val_ap": 0.9264,
+    "test_auc": 0.8823,
+    "test_ap": 0.8771,
+    "test_hits@10": 0.4872,
+    "test_hits@20": 0.6923,
+    "test_mrr": 0.1464,
+    "best_epoch": 113.0,
+    "epochs_run": 213.0,
+    "seconds": 0.9433
+   },
+   "1": {
+    "val_auc": 0.9695,
+    "val_ap": 0.9769,
+    "test_auc": 0.9211,
+    "test_ap": 0.9386,
+    "test_hits@10": 0.4615,
+    "test_hits@20": 0.7436,
+    "test_mrr": 0.2123,
+    "best_epoch": 128.0,
+    "epochs_run": 228.0,
+    "seconds": 0.2002
+   },
+   "2": {
+    "val_auc": 0.8615,
+    "val_ap": 0.7687,
+    "test_auc": 0.9034,
+    "test_ap": 0.9058,
+    "test_hits@10": 0.5385,
+    "test_hits@20": 0.8205,
+    "test_mrr": 0.2037,
+    "best_epoch": 109.0,
+    "epochs_run": 209.0,
+    "seconds": 0.1846
+   },
+   "3": {
+    "val_auc": 0.928,
+    "val_ap": 0.917,
+    "test_auc": 0.9237,
+    "test_ap": 0.9127,
+    "test_hits@10": 0.5128,
+    "test_hits@20": 0.641,
+    "test_mrr": 0.2957,
+    "best_epoch": 152.0,
+    "epochs_run": 252.0,
+    "seconds": 0.2201
+   },
+   "4": {
+    "val_auc": 0.9363,
+    "val_ap": 0.9407,
+    "test_auc": 0.8823,
+    "test_ap": 0.8823,
+    "test_hits@10": 0.4103,
+    "test_hits@20": 0.5641,
+    "test_mrr": 0.1748,
+    "best_epoch": 105.0,
+    "epochs_run": 205.0,
+    "seconds": 0.1791
+   }
+  },
+  "graphsage_mean_stdev": {
+   "val_auc": {
+    "mean": 0.9235,
+    "stdev": 0.0351
+   },
+   "val_ap": {
+    "mean": 0.9059,
+    "stdev": 0.0716
+   },
+   "test_auc": {
+    "mean": 0.9026,
+    "stdev": 0.018
+   },
+   "test_ap": {
+    "mean": 0.9033,
+    "stdev": 0.0222
+   },
+   "test_hits@10": {
+    "mean": 0.4821,
+    "stdev": 0.0441
+   },
+   "test_hits@20": {
+    "mean": 0.6923,
+    "stdev": 0.0873
+   },
+   "test_mrr": {
+    "mean": 0.2066,
+    "stdev": 0.0502
+   }
+  },
+  "split": {
+   "train_edges": 136,
+   "val_edges": 19,
+   "test_edges": 39,
+   "val_negatives": 19,
+   "test_negatives": 39
+  },
+  "graph": {
+   "nodes": 142,
+   "usable_edges": 194,
+   "isolated_nodes": 3,
+   "mean_degree": 2.732,
+   "max_degree": 11,
+   "nodes_by_type": {
+    "custom": 2,
+    "decision": 12,
+    "event": 5,
+    "organization": 7,
+    "page": 45,
+    "person": 9,
+    "project": 1,
+    "task": 12,
+    "tool": 14,
+    "topic": 35
+   },
+   "edges_by_type": {
+    "ASSIGNED_TO": 3,
+    "BELONGS_TO": 8,
+    "DECIDED_IN": 10,
+    "MENTIONS": 140,
+    "OWNS": 4,
+    "PARTICIPATED_IN": 10,
+    "RELATED_TO": 13,
+    "SUPERSEDES": 6
+   },
+   "dropped_edges": {
+    "status": 0,
+    "self_loop": 0,
+    "duplicate": 5,
+    "dangling": 0
+   }
+  }
+ }
+}

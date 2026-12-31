@@ -1,0 +1,182 @@
+[
+  {
+    "id": "intro",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Before any heading.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h1a",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 1,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Handbook",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h1a-p",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Welcome.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h2a",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 2,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Onboarding",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h3a",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 3,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Laptop",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h3a-p",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Pick up your laptop.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h2b",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 2,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Benefits",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h2b-p",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Health and pension.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h1b",
+    "type": "heading",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left",
+      "level": 1,
+      "isToggleable": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Appendix",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "h1b-p",
+    "type": "paragraph",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default",
+      "textAlignment": "left"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "Forms.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "version": "0.1.0",
+  "name": "bge-small-lumora",
+  "base_model": "BAAI/bge-small-en-v1.5",
+  "base_revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "dimensions": 384,
+  "query_instruction": "Represent this sentence for searching relevant passages: ",
+  "seed": 1234,
+  "epochs": 3,
+  "batch_size": 8,
+  "learning_rate": 1e-05,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "max_seq_length": 256,
+  "scale": 20.0,
+  "hard_negatives_per_pair": 1,
+  "synthetic_heading_queries": true,
+  "synthetic_keyword_queries": true,
+  "keyword_query_terms": 4,
+  "validation_every_nth_query": 5,
+  "device": "cpu"
+}

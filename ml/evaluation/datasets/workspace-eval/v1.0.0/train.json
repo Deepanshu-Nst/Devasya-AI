@@ -1,0 +1,1850 @@
+{
+ "description": "SYNTHETIC training split (different pages and queries than the eval split) used only for reranker fine-tuning. No personal data.",
+ "name": "workspace-eval",
+ "pages": [
+  {
+   "area": "support",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "support-sla-hardware.b01",
+     "parent_key": null,
+     "text": "Hardware support SLA"
+    },
+    {
+     "block_type": "table",
+     "depth": 0,
+     "heading_path": [
+      "Hardware support SLA"
+     ],
+     "key": "support-sla-hardware.table",
+     "parent_key": null,
+     "text": "Severity | First response | Resolution target\nCritical, robots stopped | 30 minutes | 24 hours\nMajor, degraded fleet | 4 hours | 3 working days\nMinor | 1 working day | 10 working days"
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Hardware support SLA"
+     ],
+     "key": "support-sla-hardware.b03",
+     "parent_key": null,
+     "text": "Coverage"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Hardware support SLA",
+      "Coverage"
+     ],
+     "key": "support-sla-hardware.coverage",
+     "parent_key": null,
+     "text": "Hardware support is available around the clock for critical issues and on working days from 08:00 to 18:00 otherwise."
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Hardware support SLA",
+      "Coverage"
+     ],
+     "key": "support-sla-hardware.spares",
+     "parent_key": null,
+     "text": "Spare parts are shipped from the Rotterdam warehouse within 2 working days."
+    }
+   ],
+   "key": "support-sla-hardware",
+   "title": "Support SLA: robot hardware"
+  },
+  {
+   "area": "support",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "support-sla-software.b01",
+     "parent_key": null,
+     "text": "Beacon software support SLA"
+    },
+    {
+     "block_type": "table",
+     "depth": 0,
+     "heading_path": [
+      "Beacon software support SLA"
+     ],
+     "key": "support-sla-software.table",
+     "parent_key": null,
+     "text": "Severity | First response | Resolution target\nCritical, scheduler down | 15 minutes | 8 hours\nMajor, features unavailable | 2 hours | 2 working days\nMinor | 1 working day | next release"
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Beacon software support SLA"
+     ],
+     "key": "support-sla-software.b03",
+     "parent_key": null,
+     "text": "Coverage"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Beacon software support SLA",
+      "Coverage"
+     ],
+     "key": "support-sla-software.coverage",
+     "parent_key": null,
+     "text": "Software support is staffed around the clock for every severity."
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Beacon software support SLA",
+      "Coverage"
+     ],
+     "key": "support-sla-software.rca",
+     "parent_key": null,
+     "text": "Customers get a root cause report within 5 working days after a critical incident."
+    }
+   ],
+   "key": "support-sla-software",
+   "title": "Support SLA: Beacon software"
+  },
+  {
+   "area": "safety",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "safety-estop.b01",
+     "parent_key": null,
+     "text": "Emergency stop procedure"
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Emergency stop procedure"
+     ],
+     "key": "safety-estop.b02",
+     "parent_key": null,
+     "text": "When to use"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Emergency stop procedure",
+      "When to use"
+     ],
+     "key": "safety-estop.when",
+     "parent_key": null,
+     "text": "Press the red emergency stop on the robot or the wall unit whenever a person is at risk."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Emergency stop procedure"
+     ],
+     "key": "safety-estop.b04",
+     "parent_key": null,
+     "text": "After a stop"
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Emergency stop procedure",
+      "After a stop"
+     ],
+     "key": "safety-estop.clear",
+     "parent_key": null,
+     "text": "Keep everyone out of the aisle until the supervisor arrives."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Emergency stop procedure",
+      "After a stop"
+     ],
+     "key": "safety-estop.log",
+     "parent_key": null,
+     "text": "Record the event in the safety log."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Emergency stop procedure",
+      "After a stop"
+     ],
+     "key": "safety-estop.release",
+     "parent_key": null,
+     "text": "Release the stop only with the supervisor key."
+    }
+   ],
+   "key": "safety-estop",
+   "title": "Safety procedure: emergency stop"
+  },
+  {
+   "area": "safety",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "safety-lockout.b01",
+     "parent_key": null,
+     "text": "Lockout and tagging"
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging"
+     ],
+     "key": "safety-lockout.b02",
+     "parent_key": null,
+     "text": "When to use"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging",
+      "When to use"
+     ],
+     "key": "safety-lockout.when",
+     "parent_key": null,
+     "text": "Lock out a robot before opening the drive cover or touching the battery contacts."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging"
+     ],
+     "key": "safety-lockout.b04",
+     "parent_key": null,
+     "text": "Lockout steps"
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging",
+      "Lockout steps"
+     ],
+     "key": "safety-lockout.power",
+     "parent_key": null,
+     "text": "Power the robot down from the console."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging",
+      "Lockout steps"
+     ],
+     "key": "safety-lockout.lock",
+     "parent_key": null,
+     "text": "Attach your personal lock and a tag with your name to the isolator."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging",
+      "Lockout steps"
+     ],
+     "key": "safety-lockout.test",
+     "parent_key": null,
+     "text": "Test that the drive does not move before starting work."
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Lockout and tagging",
+      "Lockout steps"
+     ],
+     "key": "safety-lockout.remove",
+     "parent_key": null,
+     "text": "Only the person who attached a lock may remove it."
+    }
+   ],
+   "key": "safety-lockout",
+   "title": "Safety procedure: lockout during maintenance"
+  },
+  {
+   "area": "training",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "operator-training.b01",
+     "parent_key": null,
+     "text": "Operator training"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Operator training"
+     ],
+     "key": "operator-training.length",
+     "parent_key": null,
+     "text": "New warehouse operators complete a 3 day course before they work next to robots."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Operator training"
+     ],
+     "key": "operator-training.b03",
+     "parent_key": null,
+     "text": "Day by day"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Operator training",
+      "Day by day"
+     ],
+     "key": "operator-training.day1",
+     "parent_key": null,
+     "text": "Day 1: safety rules and the emergency stop."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Operator training",
+      "Day by day"
+     ],
+     "key": "operator-training.day2",
+     "parent_key": null,
+     "text": "Day 2: using the fleet console to pause and resume robots."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Operator training",
+      "Day by day"
+     ],
+     "key": "operator-training.day3",
+     "parent_key": null,
+     "text": "Day 3: practical test with a supervisor."
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Operator training",
+      "Day by day"
+     ],
+     "key": "operator-training.cert",
+     "parent_key": null,
+     "text": "The certificate is valid for 2 years, then a 1 day refresher is required."
+    }
+   ],
+   "key": "operator-training",
+   "title": "Operator training programme"
+  },
+  {
+   "area": "product",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "fleet-console-guide.b01",
+     "parent_key": null,
+     "text": "Fleet console"
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console"
+     ],
+     "key": "fleet-console-guide.b02",
+     "parent_key": null,
+     "text": "Pausing robots"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console",
+      "Pausing robots"
+     ],
+     "key": "fleet-console-guide.pause",
+     "parent_key": null,
+     "text": "Select robots on the map and press Pause to stop them where they stand."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console",
+      "Pausing robots"
+     ],
+     "key": "fleet-console-guide.resume",
+     "parent_key": null,
+     "text": "Resume restarts the current task."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console"
+     ],
+     "key": "fleet-console-guide.b05",
+     "parent_key": null,
+     "text": "Sending a robot to charge"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console",
+      "Sending a robot to charge"
+     ],
+     "key": "fleet-console-guide.dock",
+     "parent_key": null,
+     "text": "Choose Dock from the robot menu; the robot finishes its task first unless you tick Immediately."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console"
+     ],
+     "key": "fleet-console-guide.b07",
+     "parent_key": null,
+     "text": "Alerts"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Fleet console",
+      "Alerts"
+     ],
+     "key": "fleet-console-guide.alerts",
+     "parent_key": null,
+     "text": "Red alerts mean the robot stopped itself; yellow alerts mean low battery below 20 percent."
+    }
+   ],
+   "key": "fleet-console-guide",
+   "title": "Fleet console user guide"
+  },
+  {
+   "area": "finance",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "procurement-policy.b01",
+     "parent_key": null,
+     "text": "Procurement policy"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Procurement policy"
+     ],
+     "key": "procurement-policy.quotes",
+     "parent_key": null,
+     "text": "Purchases above 10,000 euro need three written quotes."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Procurement policy"
+     ],
+     "key": "procurement-policy.contracts",
+     "parent_key": null,
+     "text": "Contracts above 50,000 euro need Legal review and CFO signature."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Procurement policy"
+     ],
+     "key": "procurement-policy.register",
+     "parent_key": null,
+     "text": "Preferred suppliers are listed in the vendor register."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Procurement policy"
+     ],
+     "key": "procurement-policy.b05",
+     "parent_key": null,
+     "text": "Payment"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Procurement policy",
+      "Payment"
+     ],
+     "key": "procurement-policy.payment",
+     "parent_key": null,
+     "text": "Invoices are paid 30 days after receipt unless the contract states otherwise."
+    }
+   ],
+   "key": "procurement-policy",
+   "title": "Procurement policy"
+  },
+  {
+   "area": "legal",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "privacy-data-retention.b01",
+     "parent_key": null,
+     "text": "Data retention"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Data retention"
+     ],
+     "key": "privacy-data-retention.telemetry",
+     "parent_key": null,
+     "text": "Robot telemetry is kept for 13 months and then aggregated."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Data retention"
+     ],
+     "key": "privacy-data-retention.frames",
+     "parent_key": null,
+     "text": "Camera frames are kept for 7 days unless an incident review needs them."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Data retention"
+     ],
+     "key": "privacy-data-retention.contacts",
+     "parent_key": null,
+     "text": "Customer contact data is deleted 24 months after the contract ends."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Data retention"
+     ],
+     "key": "privacy-data-retention.b05",
+     "parent_key": null,
+     "text": "Subject access requests"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Data retention",
+      "Subject access requests"
+     ],
+     "key": "privacy-data-retention.requests",
+     "parent_key": null,
+     "text": "Data subject requests are answered within 30 days by the privacy officer."
+    }
+   ],
+   "key": "privacy-data-retention",
+   "title": "Data retention and privacy"
+  },
+  {
+   "area": "people",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "hiring-process.b01",
+     "parent_key": null,
+     "text": "Hiring process"
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Hiring process"
+     ],
+     "key": "hiring-process.screen",
+     "parent_key": null,
+     "text": "Recruiter screen of 30 minutes."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Hiring process"
+     ],
+     "key": "hiring-process.technical",
+     "parent_key": null,
+     "text": "Technical interview with two engineers."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Hiring process"
+     ],
+     "key": "hiring-process.values",
+     "parent_key": null,
+     "text": "Values interview with a manager from another team."
+    },
+    {
+     "block_type": "numberedListItem",
+     "depth": 0,
+     "heading_path": [
+      "Hiring process"
+     ],
+     "key": "hiring-process.offer",
+     "parent_key": null,
+     "text": "Offer within 3 working days after the final interview."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Hiring process"
+     ],
+     "key": "hiring-process.b06",
+     "parent_key": null,
+     "text": "Referrals"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Hiring process",
+      "Referrals"
+     ],
+     "key": "hiring-process.referral",
+     "parent_key": null,
+     "text": "Employees receive a 1,500 euro bonus 3 months after a referred hire starts."
+    }
+   ],
+   "key": "hiring-process",
+   "title": "Hiring process"
+  },
+  {
+   "area": "marketing",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "marketing-brand-guide.b01",
+     "parent_key": null,
+     "text": "Brand guide"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Brand guide"
+     ],
+     "key": "marketing-brand-guide.colours",
+     "parent_key": null,
+     "text": "The primary colour is deep teal and the secondary colour is signal orange."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Brand guide"
+     ],
+     "key": "marketing-brand-guide.logo",
+     "parent_key": null,
+     "text": "Use the logo with clear space equal to the height of the letter L."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Brand guide"
+     ],
+     "key": "marketing-brand-guide.names",
+     "parent_key": null,
+     "text": "Product names are written Atlas and Beacon, never ATLAS or BEACON."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Brand guide"
+     ],
+     "key": "marketing-brand-guide.b05",
+     "parent_key": null,
+     "text": "Press"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Brand guide",
+      "Press"
+     ],
+     "key": "marketing-brand-guide.press",
+     "parent_key": null,
+     "text": "All press enquiries go to the communications lead."
+    }
+   ],
+   "key": "marketing-brand-guide",
+   "title": "Brand guide"
+  },
+  {
+   "area": "sales",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "partner-program.b01",
+     "parent_key": null,
+     "text": "Integration partners"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Integration partners"
+     ],
+     "key": "partner-program.intro",
+     "parent_key": null,
+     "text": "Warehouse software vendors can join the programme to build connectors to Beacon."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Integration partners"
+     ],
+     "key": "partner-program.b03",
+     "parent_key": null,
+     "text": "Tiers"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Integration partners",
+      "Tiers"
+     ],
+     "key": "partner-program.silver",
+     "parent_key": null,
+     "text": "Silver: access to the sandbox and documentation."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Integration partners",
+      "Tiers"
+     ],
+     "key": "partner-program.gold",
+     "parent_key": null,
+     "text": "Gold: shared roadmap sessions and a named engineer."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Integration partners"
+     ],
+     "key": "partner-program.b06",
+     "parent_key": null,
+     "text": "Fees"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Integration partners",
+      "Fees"
+     ],
+     "key": "partner-program.fees",
+     "parent_key": null,
+     "text": "Partners pay no fee; Gold status requires 3 live joint customers."
+    }
+   ],
+   "key": "partner-program",
+   "title": "Integration partner programme"
+  },
+  {
+   "area": "operations",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "facilities-maintenance.b01",
+     "parent_key": null,
+     "text": "Test hall maintenance"
+    },
+    {
+     "block_type": "table",
+     "depth": 0,
+     "heading_path": [
+      "Test hall maintenance"
+     ],
+     "key": "facilities-maintenance.table",
+     "parent_key": null,
+     "text": "Task | Interval\nFloor marking inspection | monthly\nFire extinguisher check | every 6 months\nCharging dock calibration | every 3 months"
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Test hall maintenance"
+     ],
+     "key": "facilities-maintenance.b03",
+     "parent_key": null,
+     "text": "Contacts"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Test hall maintenance",
+      "Contacts"
+     ],
+     "key": "facilities-maintenance.contact",
+     "parent_key": null,
+     "text": "Report damage to the facilities desk."
+    }
+   ],
+   "key": "facilities-maintenance",
+   "title": "Test hall maintenance schedule"
+  },
+  {
+   "area": "operations",
+   "blocks": [
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [],
+     "key": "shipping-logistics.b01",
+     "parent_key": null,
+     "text": "Shipping"
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Shipping"
+     ],
+     "key": "shipping-logistics.pallets",
+     "parent_key": null,
+     "text": "Robots ship on pallets of at most 4 units."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Shipping"
+     ],
+     "key": "shipping-logistics.battery",
+     "parent_key": null,
+     "text": "Atlas robots travel with the battery removed and shipped separately as dangerous goods."
+    },
+    {
+     "block_type": "bulletListItem",
+     "depth": 0,
+     "heading_path": [
+      "Shipping"
+     ],
+     "key": "shipping-logistics.transit",
+     "parent_key": null,
+     "text": "Transit to Europe takes 5 working days, to North America 10 working days."
+    },
+    {
+     "block_type": "heading",
+     "depth": 0,
+     "heading_path": [
+      "Shipping"
+     ],
+     "key": "shipping-logistics.b05",
+     "parent_key": null,
+     "text": "Insurance"
+    },
+    {
+     "block_type": "paragraph",
+     "depth": 0,
+     "heading_path": [
+      "Shipping",
+      "Insurance"
+     ],
+     "key": "shipping-logistics.insurance",
+     "parent_key": null,
+     "text": "Every shipment is insured for its replacement value."
+    }
+   ],
+   "key": "shipping-logistics",
+   "title": "Shipping robots to customers"
+  }
+ ],
+ "queries": [
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-hardware.table"
+   ],
+   "id": "tr-001",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-hardware.table": 2
+   },
+   "relevant_pages": [
+    "support-sla-hardware"
+   ],
+   "text": "first response time critical hardware support",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-software.table"
+   ],
+   "id": "tr-002",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-software.table": 2
+   },
+   "relevant_pages": [
+    "support-sla-software"
+   ],
+   "text": "critical scheduler down first response",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-estop.release"
+   ],
+   "id": "tr-003",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-estop.release": 2
+   },
+   "relevant_pages": [
+    "safety-estop"
+   ],
+   "text": "supervisor key release emergency stop",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-lockout.lock"
+   ],
+   "id": "tr-004",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-lockout.lock": 2
+   },
+   "relevant_pages": [
+    "safety-lockout"
+   ],
+   "text": "personal lock tag isolator",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "procurement-policy.quotes"
+   ],
+   "id": "tr-005",
+   "notes": "",
+   "relevant_blocks": {
+    "procurement-policy.quotes": 2
+   },
+   "relevant_pages": [
+    "procurement-policy"
+   ],
+   "text": "three written quotes",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "partner-program.silver"
+   ],
+   "id": "tr-006",
+   "notes": "",
+   "relevant_blocks": {
+    "partner-program.silver": 2
+   },
+   "relevant_pages": [
+    "partner-program"
+   ],
+   "text": "silver tier sandbox",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "fleet-console-guide.dock"
+   ],
+   "id": "tr-007",
+   "notes": "",
+   "relevant_blocks": {
+    "fleet-console-guide.dock": 2
+   },
+   "relevant_pages": [
+    "fleet-console-guide"
+   ],
+   "text": "Dock Immediately tick box",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "marketing-brand-guide.colours"
+   ],
+   "id": "tr-008",
+   "notes": "",
+   "relevant_blocks": {
+    "marketing-brand-guide.colours": 2
+   },
+   "relevant_pages": [
+    "marketing-brand-guide"
+   ],
+   "text": "deep teal signal orange",
+   "type": "keyword"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "privacy-data-retention.frames"
+   ],
+   "id": "tr-009",
+   "notes": "",
+   "relevant_blocks": {
+    "privacy-data-retention.frames": 2
+   },
+   "relevant_pages": [
+    "privacy-data-retention"
+   ],
+   "text": "How long are camera recordings stored?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "operator-training.length"
+   ],
+   "id": "tr-010",
+   "notes": "",
+   "relevant_blocks": {
+    "operator-training.length": 2
+   },
+   "relevant_pages": [
+    "operator-training"
+   ],
+   "text": "How many days of training before someone can work among robots?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "operator-training.cert"
+   ],
+   "id": "tr-011",
+   "notes": "",
+   "relevant_blocks": {
+    "operator-training.cert": 2
+   },
+   "relevant_pages": [
+    "operator-training"
+   ],
+   "text": "How long does the safety certificate stay valid?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-hardware.spares"
+   ],
+   "id": "tr-012",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-hardware.spares": 2
+   },
+   "relevant_pages": [
+    "support-sla-hardware"
+   ],
+   "text": "How fast do you ship spare parts?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "hiring-process.referral"
+   ],
+   "id": "tr-013",
+   "notes": "",
+   "relevant_blocks": {
+    "hiring-process.referral": 2
+   },
+   "relevant_pages": [
+    "hiring-process"
+   ],
+   "text": "What reward does an employee get for recommending a candidate?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "fleet-console-guide.pause"
+   ],
+   "id": "tr-014",
+   "notes": "",
+   "relevant_blocks": {
+    "fleet-console-guide.pause": 2
+   },
+   "relevant_pages": [
+    "fleet-console-guide"
+   ],
+   "text": "How do I stop a robot from moving using the software?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "fleet-console-guide.alerts"
+   ],
+   "id": "tr-015",
+   "notes": "",
+   "relevant_blocks": {
+    "fleet-console-guide.alerts": 2
+   },
+   "relevant_pages": [
+    "fleet-console-guide"
+   ],
+   "text": "When does a yellow warning appear on the console?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-software.rca"
+   ],
+   "id": "tr-016",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-software.rca": 2
+   },
+   "relevant_pages": [
+    "support-sla-software"
+   ],
+   "text": "How soon will I get a written explanation after a big outage?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "procurement-policy.payment"
+   ],
+   "id": "tr-017",
+   "notes": "",
+   "relevant_blocks": {
+    "procurement-policy.payment": 2
+   },
+   "relevant_pages": [
+    "procurement-policy"
+   ],
+   "text": "How long until suppliers get paid?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-lockout.remove"
+   ],
+   "id": "tr-018",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-lockout.remove": 2
+   },
+   "relevant_pages": [
+    "safety-lockout"
+   ],
+   "text": "Who may take off a lock placed on a machine?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "shipping-logistics.battery"
+   ],
+   "id": "tr-019",
+   "notes": "",
+   "relevant_blocks": {
+    "shipping-logistics.battery": 2
+   },
+   "relevant_pages": [
+    "shipping-logistics"
+   ],
+   "text": "Can robots be shipped with their battery installed?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "privacy-data-retention.requests"
+   ],
+   "id": "tr-020",
+   "notes": "",
+   "relevant_blocks": {
+    "privacy-data-retention.requests": 2
+   },
+   "relevant_pages": [
+    "privacy-data-retention"
+   ],
+   "text": "How long until someone answers a privacy request?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "marketing-brand-guide.press"
+   ],
+   "id": "tr-021",
+   "notes": "",
+   "relevant_blocks": {
+    "marketing-brand-guide.press": 2
+   },
+   "relevant_pages": [
+    "marketing-brand-guide"
+   ],
+   "text": "Who handles press enquiries?",
+   "type": "entity"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-hardware.spares"
+   ],
+   "id": "tr-022",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-hardware.spares": 2
+   },
+   "relevant_pages": [
+    "support-sla-hardware"
+   ],
+   "text": "Rotterdam warehouse spare parts",
+   "type": "entity"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "partner-program.fees"
+   ],
+   "id": "tr-023",
+   "notes": "",
+   "relevant_blocks": {
+    "partner-program.fees": 2,
+    "partner-program.gold": 1
+   },
+   "relevant_pages": [
+    "partner-program"
+   ],
+   "text": "What do I need to become a Gold partner?",
+   "type": "entity"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "privacy-data-retention.requests"
+   ],
+   "id": "tr-024",
+   "notes": "",
+   "relevant_blocks": {
+    "privacy-data-retention.requests": 2
+   },
+   "relevant_pages": [
+    "privacy-data-retention"
+   ],
+   "text": "privacy officer",
+   "type": "entity"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-estop.log"
+   ],
+   "id": "tr-025",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-estop.log": 2
+   },
+   "relevant_pages": [
+    "safety-estop"
+   ],
+   "text": "What is the second step after an emergency stop?",
+   "type": "nested"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-lockout.power"
+   ],
+   "id": "tr-026",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-lockout.power": 2,
+    "safety-lockout.when": 1
+   },
+   "relevant_pages": [
+    "safety-lockout"
+   ],
+   "text": "What must I do first when locking out a robot?",
+   "type": "nested"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "operator-training.day2"
+   ],
+   "id": "tr-027",
+   "notes": "",
+   "relevant_blocks": {
+    "operator-training.day2": 2
+   },
+   "relevant_pages": [
+    "operator-training"
+   ],
+   "text": "What is taught on the second day of operator training?",
+   "type": "nested"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "hiring-process.values"
+   ],
+   "id": "tr-028",
+   "notes": "",
+   "relevant_blocks": {
+    "hiring-process.technical": 1,
+    "hiring-process.values": 2
+   },
+   "relevant_pages": [
+    "hiring-process"
+   ],
+   "text": "Which step comes after the technical interview?",
+   "type": "nested"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "facilities-maintenance.table"
+   ],
+   "id": "tr-029",
+   "notes": "",
+   "relevant_blocks": {
+    "facilities-maintenance.table": 2
+   },
+   "relevant_pages": [
+    "facilities-maintenance"
+   ],
+   "text": "How often is charging dock calibration done?",
+   "type": "nested"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-software.table"
+   ],
+   "id": "tr-030",
+   "notes": "hardware SLA is similar",
+   "relevant_blocks": {
+    "support-sla-software.table": 2
+   },
+   "relevant_pages": [
+    "support-sla-software"
+   ],
+   "text": "Resolution target for a critical software incident",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-hardware.table"
+   ],
+   "id": "tr-031",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-hardware.table": 2
+   },
+   "relevant_pages": [
+    "support-sla-hardware"
+   ],
+   "text": "Resolution target for major hardware problems",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-lockout.test"
+   ],
+   "id": "tr-032",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-lockout.test": 2
+   },
+   "relevant_pages": [
+    "safety-lockout"
+   ],
+   "text": "When must the lock test be done before maintenance work?",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-estop.clear"
+   ],
+   "id": "tr-033",
+   "notes": "",
+   "relevant_blocks": {
+    "safety-estop.clear": 2,
+    "safety-estop.log": 1
+   },
+   "relevant_pages": [
+    "safety-estop"
+   ],
+   "text": "What to do right after pressing the emergency stop",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-hardware.coverage"
+   ],
+   "id": "tr-034",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-hardware.coverage": 2
+   },
+   "relevant_pages": [
+    "support-sla-hardware"
+   ],
+   "text": "How long is hardware support available outside working days",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-software.coverage"
+   ],
+   "id": "tr-035",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-software.coverage": 2
+   },
+   "relevant_pages": [
+    "support-sla-software"
+   ],
+   "text": "software support hours for minor issues",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "privacy-data-retention.telemetry"
+   ],
+   "id": "tr-036",
+   "notes": "",
+   "relevant_blocks": {
+    "privacy-data-retention.telemetry": 2
+   },
+   "relevant_pages": [
+    "privacy-data-retention"
+   ],
+   "text": "How long is telemetry retained before aggregation?",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "privacy-data-retention.contacts"
+   ],
+   "id": "tr-037",
+   "notes": "",
+   "relevant_blocks": {
+    "privacy-data-retention.contacts": 2
+   },
+   "relevant_pages": [
+    "privacy-data-retention"
+   ],
+   "text": "How long are customer contact details retained after contract end?",
+   "type": "similar_incorrect"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "shipping-logistics.transit"
+   ],
+   "id": "tr-038",
+   "notes": "",
+   "relevant_blocks": {
+    "shipping-logistics.transit": 2
+   },
+   "relevant_pages": [
+    "shipping-logistics"
+   ],
+   "text": "How long does transit to North America take?",
+   "type": "historical"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "hiring-process.offer"
+   ],
+   "id": "tr-039",
+   "notes": "",
+   "relevant_blocks": {
+    "hiring-process.offer": 2
+   },
+   "relevant_pages": [
+    "hiring-process"
+   ],
+   "text": "When does the offer follow the last interview?",
+   "type": "historical"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "procurement-policy.contracts",
+    "procurement-policy.payment"
+   ],
+   "id": "tr-040",
+   "notes": "",
+   "relevant_blocks": {
+    "procurement-policy.contracts": 2,
+    "procurement-policy.payment": 2
+   },
+   "relevant_pages": [
+    "procurement-policy"
+   ],
+   "text": "Who must sign contracts above 50,000 euro and how fast are invoices paid?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "safety-estop.when",
+    "safety-lockout.when"
+   ],
+   "id": "tr-041",
+   "notes": "",
+   "relevant_blocks": {
+    "operator-training.day1": 1,
+    "safety-estop.when": 2,
+    "safety-lockout.when": 2
+   },
+   "relevant_pages": [
+    "operator-training",
+    "safety-estop",
+    "safety-lockout"
+   ],
+   "text": "Which safety procedures must an operator know?",
+   "type": "multi_page"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "partner-program.gold",
+    "partner-program.fees"
+   ],
+   "id": "tr-042",
+   "notes": "",
+   "relevant_blocks": {
+    "partner-program.fees": 2,
+    "partner-program.gold": 2
+   },
+   "relevant_pages": [
+    "partner-program"
+   ],
+   "text": "What does a partner get and what do they pay?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "support-sla-hardware.table",
+    "support-sla-software.table"
+   ],
+   "id": "tr-043",
+   "notes": "",
+   "relevant_blocks": {
+    "support-sla-hardware.table": 2,
+    "support-sla-software.table": 2
+   },
+   "relevant_pages": [
+    "support-sla-hardware",
+    "support-sla-software"
+   ],
+   "text": "Support promises for critical issues in hardware and software",
+   "type": "multi_page"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "shipping-logistics.pallets"
+   ],
+   "id": "tr-044",
+   "notes": "",
+   "relevant_blocks": {
+    "shipping-logistics.pallets": 2
+   },
+   "relevant_pages": [
+    "shipping-logistics"
+   ],
+   "text": "How many robots fit on one pallet?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "hiring-process.values"
+   ],
+   "id": "tr-045",
+   "notes": "",
+   "relevant_blocks": {
+    "hiring-process.values": 2
+   },
+   "relevant_pages": [
+    "hiring-process"
+   ],
+   "text": "Which interview is done by someone from a different team?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "facilities-maintenance.table"
+   ],
+   "id": "tr-046",
+   "notes": "",
+   "relevant_blocks": {
+    "facilities-maintenance.table": 2
+   },
+   "relevant_pages": [
+    "facilities-maintenance"
+   ],
+   "text": "How often is the fire extinguisher checked in the hall?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "facilities-maintenance.contact"
+   ],
+   "id": "tr-047",
+   "notes": "",
+   "relevant_blocks": {
+    "facilities-maintenance.contact": 2
+   },
+   "relevant_pages": [
+    "facilities-maintenance"
+   ],
+   "text": "Where should a damaged floor in the hall be reported?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "marketing-brand-guide.logo"
+   ],
+   "id": "tr-048",
+   "notes": "",
+   "relevant_blocks": {
+    "marketing-brand-guide.logo": 2
+   },
+   "relevant_pages": [
+    "marketing-brand-guide"
+   ],
+   "text": "What is the rule for using the logo?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "marketing-brand-guide.names"
+   ],
+   "id": "tr-049",
+   "notes": "",
+   "relevant_blocks": {
+    "marketing-brand-guide.names": 2
+   },
+   "relevant_pages": [
+    "marketing-brand-guide"
+   ],
+   "text": "How should the product names be spelled?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "fleet-console-guide.alerts"
+   ],
+   "id": "tr-050",
+   "notes": "",
+   "relevant_blocks": {
+    "fleet-console-guide.alerts": 2
+   },
+   "relevant_pages": [
+    "fleet-console-guide"
+   ],
+   "text": "What does the red alert in the console mean?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "fleet-console-guide.resume"
+   ],
+   "id": "tr-051",
+   "notes": "",
+   "relevant_blocks": {
+    "fleet-console-guide.resume": 2
+   },
+   "relevant_pages": [
+    "fleet-console-guide"
+   ],
+   "text": "What does the resume button do?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "operator-training.day3"
+   ],
+   "id": "tr-052",
+   "notes": "",
+   "relevant_blocks": {
+    "operator-training.day3": 2
+   },
+   "relevant_pages": [
+    "operator-training"
+   ],
+   "text": "What is the day three exercise in the course?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": true,
+   "expected_citations": [
+    "procurement-policy.contracts"
+   ],
+   "id": "tr-053",
+   "notes": "",
+   "relevant_blocks": {
+    "procurement-policy.contracts": 2
+   },
+   "relevant_pages": [
+    "procurement-policy"
+   ],
+   "text": "Who reviews the contract when it is worth more than fifty thousand euro?",
+   "type": "paraphrase"
+  },
+  {
+   "answerable": false,
+   "expected_citations": [],
+   "id": "tr-054",
+   "notes": "",
+   "relevant_blocks": {},
+   "relevant_pages": [],
+   "text": "What is the maximum fine for a safety violation?",
+   "type": "no_answer"
+  },
+  {
+   "answerable": false,
+   "expected_citations": [],
+   "id": "tr-055",
+   "notes": "",
+   "relevant_blocks": {},
+   "relevant_pages": [],
+   "text": "How do I order a custom robot colour?",
+   "type": "no_answer"
+  },
+  {
+   "answerable": false,
+   "expected_citations": [],
+   "id": "tr-056",
+   "notes": "",
+   "relevant_blocks": {},
+   "relevant_pages": [],
+   "text": "What is the salary band of a senior engineer?",
+   "type": "no_answer"
+  },
+  {
+   "answerable": false,
+   "expected_citations": [],
+   "id": "tr-057",
+   "notes": "",
+   "relevant_blocks": {},
+   "relevant_pages": [],
+   "text": "What languages does the operator course come in?",
+   "type": "no_answer"
+  },
+  {
+   "answerable": false,
+   "expected_citations": [],
+   "id": "tr-058",
+   "notes": "",
+   "relevant_blocks": {},
+   "relevant_pages": [],
+   "text": "How do I become a bronze partner?",
+   "type": "no_answer"
+  },
+  {
+   "answerable": false,
+   "expected_citations": [],
+   "id": "tr-059",
+   "notes": "",
+   "relevant_blocks": {},
+   "relevant_pages": [],
+   "text": "What is the data centre location of the support ticket system?",
+   "type": "no_answer"
+  }
+ ],
+ "split": "train",
+ "synthetic": true,
+ "version": "1.0.0"
+}

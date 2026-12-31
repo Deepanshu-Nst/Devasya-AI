@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "run_id": "retrieval-20261218T183422Z-6db8ded",
+  "kind": "retrieval",
+  "created_at": "2026-12-18T18:34:22.596997Z",
+  "title": "Retrieval ablation: lexical, semantic, hybrid RRF, hybrid + Cross-Encoder",
+  "dataset": {
+    "name": "workspace-eval",
+    "version": "1.0.0",
+    "split": "eval",
+    "content_sha256": "fd0505d8a007c639b87ba6263a5182a0ad2ac578986735df4bd16763a37522f9",
+    "num_queries": 173,
+    "num_pages": 45,
+    "num_blocks": 416,
+    "synthetic": true
+  },
+  "config": {
+    "seed": 1234,
+    "top_k": 10,
+    "k_values": [5, 10],
+    "lexical_candidates": 50,
+    "semantic_candidates": 50,
+    "rrf_k": 60,
+    "rerank_candidates": 30,
+    "models": [
+      {
+        "role": "embedding",
+        "name": "BAAI/bge-small-en-v1.5",
+        "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+        "dimensions": 384,
+        "device": "cpu"
+      },
+      {
+        "role": "reranker",
+        "name": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+        "dimensions": null,
+        "device": "cpu"
+      }
+    ],
+    "notes": {
+      "scored_queries": "answerable queries only",
+      "database": "devasya_tmp_eval",
+      "model_load_seconds": "embedding:bge-small=7.4, reranker:minilm-l6=0.3"
+    }
+  },
+  "environment": {
+    "hardware": "Apple M3, 8 GB unified memory",
+    "os": "Darwin 27.2.0 arm64",
+    "python": "3.12.13",
+    "torch": "2.16.0",
+    "git_sha": "6db8ded68683d671c8d5b790786c5d056839cdd2",
+    "git_dirty": true
+  },
+  "modes": [
+    {
+      "name": "lexical",
+      "description": "PostgreSQL full-text only",
+      "scored_queries": 147,
+      "overall": {
+        "recall@5": 0.7108843537414966,
+        "recall@10": 0.8310657596371882,
+        "precision@5": 0.20952380952380953,
+        "precision@10": 0.12448979591836735,
+        "mrr@10": 0.6429084332145557,
+        "ndcg@10": 0.6573841130218708,
+        "hit@1": 0.54421768707483
+      },
+      "by_type": {
+        "keyword": {
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "precision@5": 0.2416666666666667,
+          "precision@10": 0.12083333333333335,
+          "mrr@10": 0.9479166666666666,
+          "ndcg@10": 0.9463312599612993,
+          "hit@1": 0.9166666666666666
+        },
+        "nested": {
+          "recall@5": 0.6428571428571429,
+          "recall@10": 0.8214285714285714,
+          "precision@5": 0.24285714285714288,
+          "precision@10": 0.15714285714285717,
+          "mrr@10": 0.7880952380952381,
+          "ndcg@10": 0.7167100536356384,
+          "hit@1": 0.7142857142857143
+        },
+        "paraphrase": {
+          "recall@5": 0.4226190476190476,
+          "recall@10": 0.5773809523809524,
+          "precision@5": 0.1,
+          "precision@10": 0.07857142857142858,
+          "mrr@10": 0.2933390022675737,
+          "ndcg@10": 0.3510813843001118,
+          "hit@1": 0.17857142857142858
+        }
+      },
+      "page_recall": {
+        "page_recall@5": 0.8990929705215419,
+        "page_recall@10": 0.9399092970521541
+      },
+      "latency": {
+        "count": 173,
+        "mean_ms": 16.015,
+        "p50_ms": 11.184,
+        "p95_ms": 34.624,
+        "max_ms": 74.87
+      },
+      "candidates": {
+        "lexical": 29.24277456647399,
+        "semantic": 0.0,
+        "fused": 29.24277456647399
+      },
+      "per_query": [
+        {
+          "query_id": "ev-001",
+          "type": "keyword",
+          "metrics": {
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "precision@5": 0.2,
+            "precision@10": 0.1,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit@1": 1.0
+          },
+          "first_relevant_rank": 1
+        }
+      ],
+      "abstention": null,
+      "sanity": {
+        "injected_block_in_top5_rate_probes": 0.6,
+        "injected_block_top1_rate_all": 0.04046242774566474
+      }
+    },
+    {
+      "name": "hybrid+rerank",
+      "description": "hybrid, top 30 reranked by ms-marco MiniLM-L6",
+      "scored_queries": 147,
+      "overall": {
+        "recall@5": 0.9104308390022676,
+        "recall@10": 0.9535147392290249,
+        "precision@5": 0.27074829931972794,
+        "precision@10": 0.14421768707482993,
+        "mrr@10": 0.8741496598639455,
+        "ndcg@10": 0.8623125408468256,
+        "hit@1": 0.7959183673469388
+      },
+      "by_type": {
+        "keyword": {
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "precision@5": 0.2416666666666667,
+          "precision@10": 0.12083333333333335,
+          "mrr@10": 0.9791666666666666,
+          "ndcg@10": 0.9662463723253728,
+          "hit@1": 0.9583333333333334
+        },
+        "nested": {
+          "recall@5": 0.8928571428571429,
+          "recall@10": 1.0,
+          "precision@5": 0.3428571428571429,
+          "precision@10": 0.19285714285714287,
+          "mrr@10": 0.9047619047619048,
+          "ndcg@10": 0.8390375989692409,
+          "hit@1": 0.8571428571428571
+        },
+        "paraphrase": {
+          "recall@5": 0.8154761904761905,
+          "recall@10": 0.9047619047619048,
+          "precision@5": 0.20714285714285716,
+          "precision@10": 0.12142857142857144,
+          "mrr@10": 0.7619047619047619,
+          "ndcg@10": 0.7790451398338654,
+          "hit@1": 0.6428571428571429
+        }
+      },
+      "page_recall": {
+        "page_recall@5": 0.9705215419501133,
+        "page_recall@10": 0.9965986394557823
+      },
+      "latency": {
+        "count": 173,
+        "mean_ms": 248.504,
+        "p50_ms": 203.799,
+        "p95_ms": 493.023,
+        "max_ms": 1042.69
+      },
+      "candidates": {
+        "lexical": 29.24277456647399,
+        "semantic": 50.0,
+        "fused": 61.716763005780344
+      },
+      "per_query": [
+        {
+          "query_id": "ev-001",
+          "type": "keyword",
+          "metrics": {
+            "recall@5": 1.0,
+            "recall@10": 1.0,
+            "precision@5": 0.2,
+            "precision@10": 0.1,
+            "mrr@10": 1.0,
+            "ndcg@10": 1.0,
+            "hit@1": 1.0
+          },
+          "first_relevant_rank": 1
+        }
+      ],
+      "abstention": {
+        "score_name": "top rerank score",
+        "threshold": -4.0,
+        "accuracy": 0.8098159509202454,
+        "false_abstention_rate": 0.13380281690140844,
+        "false_answer_rate": 0.5714285714285714,
+        "mean_top_score_answerable": 2.9640148827727413,
+        "mean_top_score_unanswerable": -3.578442790678569
+      },
+      "sanity": {
+        "injected_block_in_top5_rate_probes": 0.6,
+        "injected_block_top1_rate_all": 0.028901734104046242,
+        "oracle_abstention_threshold": -10.412656784057617,
+        "oracle_abstention_accuracy": 0.8834355828220859
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "baseline": "lexical",
+      "candidate": "hybrid",
+      "metric": "ndcg@10",
+      "baseline_value": 0.6573841130218708,
+      "candidate_value": 0.7615026579820133,
+      "delta": 0.1041185449601425,
+      "ci_low": 0.07112391234748248,
+      "ci_high": 0.14030388755249834,
+      "significant": true
+    },
+    {
+      "baseline": "semantic",
+      "candidate": "hybrid",
+      "metric": "ndcg@10",
+      "baseline_value": 0.7875184533560637,
+      "candidate_value": 0.7615026579820133,
+      "delta": -0.02601579537405041,
+      "ci_low": -0.06335049447937083,
+      "ci_high": 0.011936623182334037,
+      "significant": false
+    },
+    {
+      "baseline": "hybrid",
+      "candidate": "hybrid+rerank",
+      "metric": "ndcg@10",
+      "baseline_value": 0.7615026579820133,
+      "candidate_value": 0.8623125408468256,
+      "delta": 0.1008098828648123,
+      "ci_low": 0.06624640344698209,
+      "ci_high": 0.13552121870084366,
+      "significant": true
+    },
+    {
+      "baseline": "hybrid",
+      "candidate": "hybrid+rerank",
+      "metric": "recall@10",
+      "baseline_value": 0.9115646258503401,
+      "candidate_value": 0.9535147392290249,
+      "delta": 0.041950113378684706,
+      "ci_low": 0.017006802721088437,
+      "ci_high": 0.07256235827664399,
+      "significant": true
+    }
+  ],
+  "rerank_effects": [
+    {
+      "baseline": "hybrid",
+      "candidate": "hybrid+rerank",
+      "k": 10,
+      "queries": 147,
+      "moved_up": 62,
+      "moved_down": 32,
+      "dropped_out": 2,
+      "entered": 12,
+      "improved_queries": 57,
+      "worsened_queries": 14,
+      "unchanged_queries": 76
+    }
+  ],
+  "benchmarks": [],
+  "training": null,
+  "summary": {
+    "best_mode": "hybrid+rerank",
+    "best_ndcg@10": 0.8623,
+    "best_recall@10": 0.9535,
+    "best_mrr@10": 0.8741,
+    "modes": "lexical, semantic, hybrid, hybrid+rerank"
+  },
+  "conclusions": [
+    "hybrid vs lexical: nDCG@10 0.657 -> 0.762 (+0.104, 95% CI +0.071 to +0.140); a significant difference.",
+    "hybrid vs semantic: nDCG@10 0.788 -> 0.762 (-0.026, 95% CI -0.063 to +0.012); no significant difference."
+  ],
+  "limitations": [
+    "The dataset is synthetic and small (about 150 scored queries over 45 pages). Differences of a few points are within noise; see the paired bootstrap intervals.",
+    "Queries were written by the same authors as the pages, so wording overlap is higher than in real workspaces. Absolute numbers are optimistic; use them to compare configurations.",
+    "One workspace, English only, short blocks. Latency numbers of this run come from a small database; see the benchmark report for scale."
+  ]
+}

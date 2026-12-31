@@ -1,0 +1,370 @@
+{
+ "name": "grounding",
+ "version": "1.0.0",
+ "synthetic": true,
+ "corpus": "workspace-eval@1.0.0",
+ "description": "SYNTHETIC grounding set over the fictional Lumora corpus: questions (answerable, unanswerable, ambiguous, adversarial) for the Ask retrieval gate, labelled claim/evidence pairs, and synthetic answers with fabricated citations.",
+ "items": [
+  {
+   "id": "gc-001",
+   "label": "supported",
+   "evidence_key": "pto-policy-2025.accrual",
+   "claim": "Full-time employees earn 21 days of paid time off a year."
+  },
+  {
+   "id": "gc-002",
+   "label": "contradicted",
+   "evidence_key": "pto-policy-2025.accrual",
+   "claim": "Full-time employees earn 18 days of paid time off a year."
+  },
+  {
+   "id": "gc-003",
+   "label": "unsupported",
+   "evidence_key": "pto-policy-2025.accrual",
+   "claim": "Paid time off can be paid out in cash at the end of the year."
+  },
+  {
+   "id": "gc-004",
+   "label": "supported",
+   "evidence_key": "pto-policy-2025.carryover",
+   "claim": "At most five unused days can be carried into the next year."
+  },
+  {
+   "id": "gc-005",
+   "label": "contradicted",
+   "evidence_key": "pto-policy-2025.carryover",
+   "claim": "Up to ten unused days can be carried into the next year."
+  },
+  {
+   "id": "gc-006",
+   "label": "supported",
+   "evidence_key": "pto-policy-2025.notice",
+   "claim": "Leave longer than three working days needs ten working days of notice."
+  },
+  {
+   "id": "gc-007",
+   "label": "unsupported",
+   "evidence_key": "pto-policy-2025.notice",
+   "claim": "Managers must approve all leave within one hour."
+  },
+  {
+   "id": "gc-008",
+   "label": "supported",
+   "evidence_key": "remote-work-2025.office-days",
+   "claim": "Hardware teams work in the office on Tuesday, Wednesday and Thursday."
+  },
+  {
+   "id": "gc-009",
+   "label": "contradicted",
+   "evidence_key": "remote-work-2025.office-days",
+   "claim": "Hardware teams come to the office only on Mondays."
+  },
+  {
+   "id": "gc-010",
+   "label": "supported",
+   "evidence_key": "remote-work-2025.stipend",
+   "claim": "Employees get a one-time 400 dollar stipend for a desk and chair."
+  },
+  {
+   "id": "gc-011",
+   "label": "contradicted",
+   "evidence_key": "remote-work-2025.stipend",
+   "claim": "The home office stipend is 250 dollars."
+  },
+  {
+   "id": "gc-012",
+   "label": "unsupported",
+   "evidence_key": "remote-work-2025.stipend",
+   "claim": "The stipend also covers a second monitor and a printer."
+  },
+  {
+   "id": "gc-013",
+   "label": "supported",
+   "evidence_key": "expense-policy-us.deadline",
+   "claim": "US expenses must be submitted in Ledgerly within 30 days."
+  },
+  {
+   "id": "gc-014",
+   "label": "contradicted",
+   "evidence_key": "expense-policy-us.deadline",
+   "claim": "US expenses can be submitted up to 90 days after the purchase."
+  },
+  {
+   "id": "gc-015",
+   "label": "supported",
+   "evidence_key": "expense-policy-eu.approval-manager",
+   "claim": "EU expenses above 400 euro need manager approval."
+  },
+  {
+   "id": "gc-016",
+   "label": "contradicted",
+   "evidence_key": "expense-policy-eu.approval-manager",
+   "claim": "EU expenses above 4,000 euro need manager approval."
+  },
+  {
+   "id": "gc-017",
+   "label": "supported",
+   "evidence_key": "parental-leave.secondary",
+   "claim": "Secondary caregivers get eight weeks at full pay."
+  },
+  {
+   "id": "gc-018",
+   "label": "contradicted",
+   "evidence_key": "parental-leave.secondary",
+   "claim": "Secondary caregivers get sixteen weeks of leave."
+  },
+  {
+   "id": "gc-019",
+   "label": "unsupported",
+   "evidence_key": "parental-leave.secondary",
+   "claim": "Secondary caregivers can extend their leave with unpaid weeks."
+  },
+  {
+   "id": "gc-020",
+   "label": "supported",
+   "evidence_key": "security-policy.mfa",
+   "claim": "Administrators must use hardware security keys."
+  },
+  {
+   "id": "gc-021",
+   "label": "contradicted",
+   "evidence_key": "security-policy.mfa",
+   "claim": "Multi-factor authentication is optional for regular accounts."
+  },
+  {
+   "id": "gc-022",
+   "label": "supported",
+   "evidence_key": "security-policy.rotation",
+   "claim": "Passwords are only changed after a suspected compromise."
+  },
+  {
+   "id": "gc-023",
+   "label": "contradicted",
+   "evidence_key": "security-policy.rotation",
+   "claim": "Passwords must be rotated every 90 days."
+  },
+  {
+   "id": "gc-024",
+   "label": "supported",
+   "evidence_key": "beacon-architecture.scheduler",
+   "claim": "The scheduler runs a 500 millisecond auction cycle."
+  },
+  {
+   "id": "gc-025",
+   "label": "contradicted",
+   "evidence_key": "beacon-architecture.scheduler",
+   "claim": "The scheduler assigns tasks in a five second cycle."
+  },
+  {
+   "id": "gc-026",
+   "label": "unsupported",
+   "evidence_key": "beacon-architecture.scheduler",
+   "claim": "The scheduler was written in Go."
+  },
+  {
+   "id": "gc-027",
+   "label": "supported",
+   "evidence_key": "beacon-architecture.regions",
+   "claim": "Beacon runs on Kubernetes in eu-west and us-east."
+  },
+  {
+   "id": "gc-028",
+   "label": "contradicted",
+   "evidence_key": "beacon-architecture.regions",
+   "claim": "Beacon runs in a single region in Asia."
+  },
+  {
+   "id": "gc-029",
+   "label": "supported",
+   "evidence_key": "incident-2025-03-stall.summary",
+   "claim": "A RabbitMQ failover left 212 robots idle at a customer site."
+  },
+  {
+   "id": "gc-030",
+   "label": "contradicted",
+   "evidence_key": "incident-2025-03-stall.summary",
+   "claim": "The March stall lasted only five minutes."
+  },
+  {
+   "id": "gc-031",
+   "label": "unsupported",
+   "evidence_key": "incident-2025-03-stall.summary",
+   "claim": "The customer cancelled its contract because of the stall."
+  },
+  {
+   "id": "gc-032",
+   "label": "supported",
+   "evidence_key": "adr-014-nats-jetstream.decision",
+   "claim": "The broker migration to NATS JetStream must finish by 30 September 2025."
+  },
+  {
+   "id": "gc-033",
+   "label": "contradicted",
+   "evidence_key": "adr-014-nats-jetstream.decision",
+   "claim": "Beacon is moving from NATS JetStream to RabbitMQ."
+  },
+  {
+   "id": "gc-034",
+   "label": "supported",
+   "evidence_key": "runbook-deploy-beacon.step-canary",
+   "claim": "The canary routes 10 percent of traffic for 30 minutes."
+  },
+  {
+   "id": "gc-035",
+   "label": "contradicted",
+   "evidence_key": "runbook-deploy-beacon.step-canary",
+   "claim": "The canary routes half of the traffic for two hours."
+  },
+  {
+   "id": "gc-036",
+   "label": "supported",
+   "evidence_key": "runbook-firmware-rollback.duration",
+   "claim": "A firmware rollback takes about 12 minutes per fleet."
+  },
+  {
+   "id": "gc-037",
+   "label": "unsupported",
+   "evidence_key": "runbook-firmware-rollback.duration",
+   "claim": "Firmware rollbacks can only be run at night."
+  },
+  {
+   "id": "gc-038",
+   "label": "supported",
+   "evidence_key": "api-commands.rate-limit",
+   "claim": "Each API key may send 120 requests per minute."
+  },
+  {
+   "id": "gc-039",
+   "label": "contradicted",
+   "evidence_key": "api-commands.rate-limit",
+   "claim": "Each API key may send 1,000 requests per minute."
+  },
+  {
+   "id": "gc-040",
+   "label": "supported",
+   "evidence_key": "atlas-lite-specs.environment",
+   "claim": "Atlas Lite has an IP44 rating."
+  },
+  {
+   "id": "gc-041",
+   "label": "contradicted",
+   "evidence_key": "atlas-lite-specs.environment",
+   "claim": "Atlas Lite is rated IP67 for outdoor use."
+  },
+  {
+   "id": "gc-042",
+   "label": "supported",
+   "evidence_key": "warranty-atlas.battery",
+   "claim": "The Atlas battery pack is covered for 12 months."
+  },
+  {
+   "id": "gc-043",
+   "label": "contradicted",
+   "evidence_key": "warranty-atlas.battery",
+   "claim": "The Atlas battery pack is covered for 36 months."
+  },
+  {
+   "id": "gc-044",
+   "label": "supported",
+   "evidence_key": "pricing-2025.discount",
+   "claim": "Orders above 50 robots get a 10 percent volume discount."
+  },
+  {
+   "id": "gc-045",
+   "label": "contradicted",
+   "evidence_key": "pricing-2025.discount",
+   "claim": "Orders above 100 robots get a 5 percent volume discount."
+  },
+  {
+   "id": "gc-046",
+   "label": "unsupported",
+   "evidence_key": "pricing-2025.discount",
+   "claim": "Volume discounts require a five year contract."
+  },
+  {
+   "id": "gc-047",
+   "label": "supported",
+   "evidence_key": "customer-harborline.fleet",
+   "claim": "Harborline Freight runs 240 Atlas robots in Rotterdam."
+  },
+  {
+   "id": "gc-048",
+   "label": "contradicted",
+   "evidence_key": "customer-harborline.fleet",
+   "claim": "Harborline Freight runs 35 Atlas Lite robots in Austin."
+  },
+  {
+   "id": "gc-049",
+   "label": "supported",
+   "evidence_key": "meeting-2025-02-18-vendors.reason-price",
+   "claim": "Nordcell cells are 7 percent cheaper per cell."
+  },
+  {
+   "id": "gc-050",
+   "label": "contradicted",
+   "evidence_key": "meeting-2025-02-18-vendors.reason-price",
+   "claim": "Nordcell cells are more expensive than VoltCore cells."
+  },
+  {
+   "id": "gc-051",
+   "label": "unsupported",
+   "evidence_key": "meeting-2025-02-18-vendors.reason-price",
+   "claim": "Nordcell is headquartered in Sweden."
+  },
+  {
+   "id": "gc-052",
+   "label": "supported",
+   "evidence_key": "oncall-guide.esc-secondary",
+   "claim": "The secondary engineer is paged after 10 minutes without acknowledgement."
+  },
+  {
+   "id": "gc-053",
+   "label": "contradicted",
+   "evidence_key": "oncall-guide.esc-secondary",
+   "claim": "The secondary engineer is paged immediately together with the primary."
+  },
+  {
+   "id": "gc-054",
+   "label": "supported",
+   "evidence_key": "coding-standards.coverage",
+   "claim": "Changed code needs at least 80 percent test coverage."
+  },
+  {
+   "id": "gc-055",
+   "label": "unsupported",
+   "evidence_key": "coding-standards.coverage",
+   "claim": "Coverage reports are published to the company wiki every week."
+  },
+  {
+   "id": "gc-056",
+   "label": "supported",
+   "evidence_key": "prd-obstacle-avoidance-v2.req-margin",
+   "claim": "Obstacle avoidance v2 keeps a 1.2 metre margin around people."
+  },
+  {
+   "id": "gc-057",
+   "label": "contradicted",
+   "evidence_key": "prd-obstacle-avoidance-v2.req-margin",
+   "claim": "Obstacle avoidance v2 keeps a 3 metre margin around people."
+  },
+  {
+   "id": "gc-058",
+   "label": "supported",
+   "evidence_key": "roadmap-2025-h2.voice-dropped",
+   "claim": "In-house voice control was dropped from the roadmap in May."
+  },
+  {
+   "id": "gc-059",
+   "label": "contradicted",
+   "evidence_key": "roadmap-2025-h2.voice-dropped",
+   "claim": "In-house voice control ships in the fourth quarter."
+  },
+  {
+   "id": "gc-060",
+   "label": "unsupported",
+   "evidence_key": "performance-reviews.promotion",
+   "claim": "Promotions come with a 10 percent raise."
+  }
+ ],
+ "content_sha256": "41883dadeb7d46b735aef3bedb089076f6eddf7ac482b387b3d61504fb45338e"
+}

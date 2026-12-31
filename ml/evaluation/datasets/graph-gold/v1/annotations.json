@@ -1,0 +1,253 @@
+{
+ "name": "graph-gold",
+ "version": "1.0.0",
+ "synthetic": true,
+ "description": "SYNTHETIC gold knowledge-graph annotations for 16 pages of the workspace-eval 1.0.0 eval split (fictional Lumora Robotics). Written by reading the pages, independently of the extractor output.",
+ "corpus": {"name": "workspace-eval", "version": "1.0.0", "split": "eval"},
+ "guidelines": [
+  "Entity types: person, organization, project, tool (software), product (Lumora hardware/software products), decision, task (action items, debt items), event (meetings, incidents).",
+  "Topics, locations, pages and documents are not annotated. A page is referenced as @page (the annotated page) or @page:<page key>.",
+  "Only facts stated on the page are annotated. Relation types are the graph edge types; RELATED_TO and MENTIONS are not annotated (too vague to score).",
+  "Decision, task and event names copy the page wording; scoring matches them by word overlap (Dice >= 0.5), other names by normalized equality."
+ ],
+ "pages": [
+  {
+   "page": "handbook-welcome",
+   "entities": [
+    {"type": "organization", "name": "Lumora Robotics"},
+    {"type": "product", "name": "Beacon"},
+    {"type": "person", "name": "Marta Lindqvist"},
+    {"type": "person", "name": "Ravi Menon"},
+    {"type": "person", "name": "Dana Okafor"},
+    {"type": "person", "name": "Joaquin Pereira"}
+   ],
+   "relations": [
+    {"source": "Lumora Robotics", "type": "CREATED", "target": "Beacon"},
+    {"source": "Marta Lindqvist", "type": "BELONGS_TO", "target": "Lumora Robotics"},
+    {"source": "Ravi Menon", "type": "BELONGS_TO", "target": "Lumora Robotics"},
+    {"source": "Dana Okafor", "type": "BELONGS_TO", "target": "Lumora Robotics"},
+    {"source": "Joaquin Pereira", "type": "BELONGS_TO", "target": "Lumora Robotics"}
+   ]
+  },
+  {
+   "page": "meeting-2025-02-18-vendors",
+   "entities": [
+    {"type": "event", "name": "Battery vendor selection meeting, 18 February 2025"},
+    {"type": "person", "name": "Ravi Menon"},
+    {"type": "person", "name": "Ines Duarte"},
+    {"type": "person", "name": "Joaquin Pereira"},
+    {"type": "organization", "name": "VoltCore"},
+    {"type": "organization", "name": "Nordcell"},
+    {"type": "decision", "name": "Switch the battery cell supplier from VoltCore to Nordcell"},
+    {"type": "decision", "name": "The VoltCore agreement will not be renewed after 31 March 2025"},
+    {"type": "task", "name": "Ines Duarte drafts the Nordcell supply contract by 7 March"}
+   ],
+   "relations": [
+    {"source": "Ravi Menon", "type": "PARTICIPATED_IN", "target": "Battery vendor selection meeting, 18 February 2025"},
+    {"source": "Ines Duarte", "type": "PARTICIPATED_IN", "target": "Battery vendor selection meeting, 18 February 2025"},
+    {"source": "Joaquin Pereira", "type": "PARTICIPATED_IN", "target": "Battery vendor selection meeting, 18 February 2025"},
+    {"source": "Switch the battery cell supplier from VoltCore to Nordcell", "type": "DECIDED_IN", "target": "Battery vendor selection meeting, 18 February 2025"},
+    {"source": "The VoltCore agreement will not be renewed after 31 March 2025", "type": "DECIDED_IN", "target": "Battery vendor selection meeting, 18 February 2025"},
+    {"source": "Nordcell", "type": "SUPERSEDES", "target": "VoltCore"},
+    {"source": "Ines Duarte drafts the Nordcell supply contract by 7 March", "type": "ASSIGNED_TO", "target": "Ines Duarte"}
+   ]
+  },
+  {
+   "page": "meeting-2025-05-12-product-sync",
+   "entities": [
+    {"type": "event", "name": "Product sync meeting, 12 May 2025"},
+    {"type": "person", "name": "Priya Raman"},
+    {"type": "person", "name": "Ravi Menon"},
+    {"type": "person", "name": "Dana Okafor"},
+    {"type": "organization", "name": "Harborline Freight"},
+    {"type": "project", "name": "obstacle avoidance v2"},
+    {"type": "decision", "name": "Ship the obstacle avoidance v2 beta to Harborline Freight in July"},
+    {"type": "decision", "name": "Drop in-house voice control and evaluate a partner solution instead"},
+    {"type": "task", "name": "Priya Raman writes the beta test plan"},
+    {"type": "task", "name": "Dana Okafor asks Harborline Freight for three test lanes"}
+   ],
+   "relations": [
+    {"source": "Priya Raman", "type": "PARTICIPATED_IN", "target": "Product sync meeting, 12 May 2025"},
+    {"source": "Ravi Menon", "type": "PARTICIPATED_IN", "target": "Product sync meeting, 12 May 2025"},
+    {"source": "Dana Okafor", "type": "PARTICIPATED_IN", "target": "Product sync meeting, 12 May 2025"},
+    {"source": "Ship the obstacle avoidance v2 beta to Harborline Freight in July", "type": "DECIDED_IN", "target": "Product sync meeting, 12 May 2025"},
+    {"source": "Drop in-house voice control and evaluate a partner solution instead", "type": "DECIDED_IN", "target": "Product sync meeting, 12 May 2025"},
+    {"source": "Priya Raman writes the beta test plan", "type": "ASSIGNED_TO", "target": "Priya Raman"},
+    {"source": "Dana Okafor asks Harborline Freight for three test lanes", "type": "ASSIGNED_TO", "target": "Dana Okafor"}
+   ]
+  },
+  {
+   "page": "meeting-2025-06-03-security-review",
+   "entities": [
+    {"type": "event", "name": "Security review meeting, 3 June 2025"},
+    {"type": "person", "name": "Ravi Menon"},
+    {"type": "person", "name": "Joaquin Pereira"},
+    {"type": "decision", "name": "Hardware security keys become mandatory for all administrators by 1 July 2025"},
+    {"type": "decision", "name": "A company-wide phishing drill will run in September"}
+   ],
+   "relations": [
+    {"source": "Ravi Menon", "type": "PARTICIPATED_IN", "target": "Security review meeting, 3 June 2025"},
+    {"source": "Joaquin Pereira", "type": "PARTICIPATED_IN", "target": "Security review meeting, 3 June 2025"},
+    {"source": "Hardware security keys become mandatory for all administrators by 1 July 2025", "type": "DECIDED_IN", "target": "Security review meeting, 3 June 2025"},
+    {"source": "A company-wide phishing drill will run in September", "type": "DECIDED_IN", "target": "Security review meeting, 3 June 2025"}
+   ]
+  },
+  {
+   "page": "decision-log-2025",
+   "entities": [
+    {"type": "decision", "name": "Move battery supplier to Nordcell"},
+    {"type": "decision", "name": "Adopt NATS JetStream"},
+    {"type": "decision", "name": "Drop in-house voice control"},
+    {"type": "decision", "name": "Hardware keys for administrators"},
+    {"type": "organization", "name": "Nordcell"},
+    {"type": "tool", "name": "NATS JetStream"},
+    {"type": "event", "name": "Battery vendor selection meeting, 18 February 2025"},
+    {"type": "event", "name": "Product sync meeting, 12 May 2025"},
+    {"type": "event", "name": "Security review meeting, 3 June 2025"}
+   ],
+   "relations": [
+    {"source": "Move battery supplier to Nordcell", "type": "DECIDED_IN", "target": "Battery vendor selection meeting, 18 February 2025"},
+    {"source": "Adopt NATS JetStream", "type": "DECIDED_IN", "target": "@page:adr-014-nats-jetstream"},
+    {"source": "Drop in-house voice control", "type": "DECIDED_IN", "target": "Product sync meeting, 12 May 2025"},
+    {"source": "Hardware keys for administrators", "type": "DECIDED_IN", "target": "Security review meeting, 3 June 2025"}
+   ]
+  },
+  {
+   "page": "supplier-voltcore",
+   "entities": [
+    {"type": "organization", "name": "VoltCore"},
+    {"type": "product", "name": "Atlas"}
+   ],
+   "relations": []
+  },
+  {
+   "page": "customer-harborline",
+   "entities": [
+    {"type": "organization", "name": "Harborline Freight"},
+    {"type": "person", "name": "Elena Marsh"},
+    {"type": "product", "name": "Atlas"},
+    {"type": "project", "name": "obstacle avoidance v2"}
+   ],
+   "relations": [
+    {"source": "Elena Marsh", "type": "BELONGS_TO", "target": "Harborline Freight"}
+   ]
+  },
+  {
+   "page": "customer-brightmart",
+   "entities": [
+    {"type": "organization", "name": "Brightmart Retail"},
+    {"type": "person", "name": "Samir Haddad"},
+    {"type": "product", "name": "Atlas Lite"}
+   ],
+   "relations": [
+    {"source": "Samir Haddad", "type": "BELONGS_TO", "target": "Brightmart Retail"}
+   ]
+  },
+  {
+   "page": "prd-obstacle-avoidance-v2",
+   "entities": [
+    {"type": "project", "name": "obstacle avoidance v2"},
+    {"type": "person", "name": "Priya Raman"}
+   ],
+   "relations": [
+    {"source": "Priya Raman", "type": "OWNS", "target": "obstacle avoidance v2"}
+   ]
+  },
+  {
+   "page": "tech-debt-register",
+   "entities": [
+    {"type": "task", "name": "Remove legacy RabbitMQ client from Gateway"},
+    {"type": "task", "name": "Replace polling in the map service"},
+    {"type": "task", "name": "Split telemetry ingest into two services"},
+    {"type": "person", "name": "Tomas Weber"},
+    {"type": "person", "name": "Ines Duarte"},
+    {"type": "person", "name": "Ravi Menon"},
+    {"type": "tool", "name": "RabbitMQ"}
+   ],
+   "relations": [
+    {"source": "Tomas Weber", "type": "OWNS", "target": "Remove legacy RabbitMQ client from Gateway"},
+    {"source": "Ines Duarte", "type": "OWNS", "target": "Replace polling in the map service"},
+    {"source": "Ravi Menon", "type": "OWNS", "target": "Split telemetry ingest into two services"}
+   ]
+  },
+  {
+   "page": "incident-2025-03-stall",
+   "entities": [
+    {"type": "event", "name": "Warehouse stall postmortem, 14 March 2025"},
+    {"type": "person", "name": "Tomas Weber"},
+    {"type": "tool", "name": "RabbitMQ"},
+    {"type": "product", "name": "Beacon"},
+    {"type": "task", "name": "Replace the broker, see ADR 014"},
+    {"type": "task", "name": "Add a disk alarm warning at 70 percent usage"}
+   ],
+   "relations": [
+    {"source": "Tomas Weber", "type": "PARTICIPATED_IN", "target": "Warehouse stall postmortem, 14 March 2025"}
+   ]
+  },
+  {
+   "page": "incident-2024-11-docks",
+   "entities": [
+    {"type": "event", "name": "Charging dock overheating postmortem, November 2024"},
+    {"type": "person", "name": "Ines Duarte"}
+   ],
+   "relations": [
+    {"source": "Ines Duarte", "type": "OWNS", "target": "Charging dock overheating postmortem, November 2024"}
+   ]
+  },
+  {
+   "page": "adr-014-nats-jetstream",
+   "entities": [
+    {"type": "tool", "name": "RabbitMQ"},
+    {"type": "tool", "name": "NATS JetStream"},
+    {"type": "tool", "name": "Kafka"},
+    {"type": "product", "name": "Beacon"},
+    {"type": "decision", "name": "Beacon moves its message broker from RabbitMQ to NATS JetStream"}
+   ],
+   "relations": [
+    {"source": "NATS JetStream", "type": "SUPERSEDES", "target": "RabbitMQ"},
+    {"source": "@page", "type": "SUPERSEDES", "target": "@page:adr-001-message-broker"},
+    {"source": "Beacon moves its message broker from RabbitMQ to NATS JetStream", "type": "DECIDED_IN", "target": "@page"}
+   ]
+  },
+  {
+   "page": "adr-001-message-broker",
+   "entities": [
+    {"type": "tool", "name": "RabbitMQ"},
+    {"type": "product", "name": "Beacon"},
+    {"type": "decision", "name": "Beacon services communicate through RabbitMQ 3.12 using quorum queues"}
+   ],
+   "relations": [
+    {"source": "@page:adr-014-nats-jetstream", "type": "SUPERSEDES", "target": "@page"},
+    {"source": "Beacon services communicate through RabbitMQ 3.12 using quorum queues", "type": "DECIDED_IN", "target": "@page"}
+   ]
+  },
+  {
+   "page": "competitor-analysis",
+   "entities": [
+    {"type": "organization", "name": "Gridlane Systems"},
+    {"type": "organization", "name": "Pallexa"},
+    {"type": "product", "name": "Atlas"}
+   ],
+   "relations": []
+  },
+  {
+   "page": "beacon-architecture",
+   "entities": [
+    {"type": "product", "name": "Beacon"},
+    {"type": "tool", "name": "NATS JetStream"},
+    {"type": "tool", "name": "PostgreSQL"},
+    {"type": "tool", "name": "Redis"},
+    {"type": "tool", "name": "Kubernetes"},
+    {"type": "tool", "name": "TimescaleDB"},
+    {"type": "tool", "name": "gRPC"}
+   ],
+   "relations": [
+    {"source": "Beacon", "type": "DEPENDS_ON", "target": "NATS JetStream"},
+    {"source": "Beacon", "type": "DEPENDS_ON", "target": "PostgreSQL"},
+    {"source": "Beacon", "type": "DEPENDS_ON", "target": "Redis"},
+    {"source": "Beacon", "type": "DEPENDS_ON", "target": "Kubernetes"},
+    {"source": "Beacon", "type": "DEPENDS_ON", "target": "TimescaleDB"}
+   ]
+  }
+ ]
+}

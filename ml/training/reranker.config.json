@@ -1,0 +1,17 @@
+{
+  "version": "0.1.0",
+  "name": "reranker-minilm-l6-lumora",
+  "base_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "base_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+  "seed": 1234,
+  "epochs": 2,
+  "batch_size": 16,
+  "learning_rate": 1e-05,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "max_length": 256,
+  "hard_negatives_per_positive": 3,
+  "random_negatives_per_positive": 1,
+  "validation_every_nth_query": 5,
+  "device": "cpu"
+}

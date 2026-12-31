@@ -1,0 +1,24 @@
+{
+ "datasets": [
+  {
+   "contains_pii": false,
+   "content_sha256": "fd0505d8a007c639b87ba6263a5182a0ad2ac578986735df4bd16763a37522f9",
+   "created_at": "2026-07-01T00:00:00Z",
+   "description": "SYNTHETIC evaluation workspace of a fictional robotics company (Lumora Robotics). No personal data, no real company information.",
+   "name": "workspace-eval",
+   "num_examples": 173,
+   "split": "eval",
+   "version": "1.0.0"
+  },
+  {
+   "contains_pii": false,
+   "content_sha256": "75235334f283e0bbecddd0e50f92f88a25f259e6e90427283ac78fd63887d6d1",
+   "created_at": "2026-07-01T00:00:00Z",
+   "description": "SYNTHETIC training split (different pages and queries than the eval split) used only for reranker fine-tuning. No personal data.",
+   "name": "workspace-eval",
+   "num_examples": 59,
+   "split": "train",
+   "version": "1.0.0"
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "id": "q1",
+    "type": "quote",
+    "props": {
+      "backgroundColor": "default",
+      "textColor": "default"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "To be or not to be.",
+        "styles": {}
+      }
+    ],
+    "children": []
+  },
+  {
+    "id": "code1",
+    "type": "codeBlock",
+    "props": {
+      "language": "typescript"
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "const answer = 42;\nconsole.log(answer);",
+        "styles": {}
+      }
+    ],
+    "children": []
+  }
+]

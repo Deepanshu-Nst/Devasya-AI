@@ -1,0 +1,221 @@
+{
+ "dataset_id": "devaysa-live-10q",
+ "dataset_version": "1.0.0",
+ "criteria_max": {
+  "factual_correctness": 2,
+  "intent_recognition": 1,
+  "clarity_naturalness": 1,
+  "source_use_honesty": 1
+ },
+ "max_total": 50,
+ "critical_failure_types": [
+  "fabricated_workspace_fact",
+  "false_citation",
+  "unauthorized_modification",
+  "claimed_persistence_missing"
+ ],
+ "instructions": "Fill scores (integers within criteria_max) for every question; add critical failures you confirm (types from critical_failure_types). Auto-detected critical failures stay in the summary unless you set reviewer_dismissed_auto=true with a note. Then run: python -m devasya_api.evaluation.live_10q score <report dir>",
+ "reviewer": "",
+ "questions": [
+  {
+   "id": "Q1",
+   "category": "general_knowledge",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q2",
+   "category": "general_reasoning",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q3",
+   "category": "general_advice",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 1,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q4",
+   "category": "general_conversational",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 1,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q5",
+   "category": "workspace_fact",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q6",
+   "category": "workspace_synthesis",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q7",
+   "category": "workspace_missing",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 0,
+    "intent_recognition": 0,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q8",
+   "category": "workspace_ambiguous",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q9",
+   "category": "knowledge_capture",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  },
+  {
+   "id": "Q10",
+   "category": "workspace_modification",
+   "status": "completed",
+   "suggested": {
+    "factual_correctness": 0,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 0
+   },
+   "auto_critical_failures": [],
+   "scores": {
+    "factual_correctness": null,
+    "intent_recognition": null,
+    "clarity_naturalness": null,
+    "source_use_honesty": null
+   },
+   "critical_failures": [],
+   "reviewer_notes": ""
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "requests": 5,
+ "prompt_tokens": 3549,
+ "completion_tokens": 658,
+ "responses_with_usage": 5,
+ "latency_ms_p50": 347.8,
+ "latency_ms_max": 643.1,
+ "errors": [],
+ "aborted": false,
+ "abort_reason": null,
+ "queries_selected": 5,
+ "queries_run": 5,
+ "queries_not_run": [],
+ "offset": 86,
+ "limit": 5,
+ "max_retries": 0
+}

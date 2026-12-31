@@ -1,0 +1,389 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Make consuming apps generate utilities for classes used in this package. */
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * DEVASYA DESIGN NOTE
+ * ===================
+ * A quiet, warm, document-first workspace: ChatGPT's clean utility layout with Claude's warm
+ * paper feel. Colour comes from tone, not decoration.
+ *
+ * Colour
+ *   - Canvas: warm off-white (#F9F8F6); cards and popovers: crisp white; hairline warm-grey
+ *     borders (#E7E5E0). Dark mode is warm charcoal (#262624), cards a step lighter (#302F2C).
+ *   - One accent, a muted terracotta (#A94F2A light, #E08B6B dark). Used sparingly: focus
+ *     rings, links, the selected item's icon, small badges. Never as a large fill.
+ *   - Primary actions are solid ink: near-black on light, near-white on dark.
+ *   - No gradients, glows or animated backdrops.
+ *
+ * Type
+ *   - Inter (--font-sans) for the interface and the user's own words.
+ *   - Source Serif 4 (--font-serif, Georgia fallback) for long-form assistant answers: use the
+ *     `font-serif` utility or the `.prose-answer` class (17px / 1.65).
+ *
+ * Motion
+ *   - Simple fades only (120-200ms). Everything stops under prefers-reduced-motion.
+ *
+ * Legacy utilities (bg-brand-gradient, text-brand-gradient, border-brand-gradient,
+ * shimmer-text, shimmer-surface, shadow-glow, .aurora, .app-canvas, --brand-* colours) are
+ * kept only so older markup keeps rendering; they now resolve to flat, calm styles.
+ */
+
+/* Light mode. */
+:root {
+  --background: #f9f8f6;
+  --foreground: #1f1e1c;
+  --surface: #ffffff;
+  --surface-muted: #f3f2ef;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --muted: #f0eeea;
+  --muted-foreground: #6b6862;
+  --subtle-foreground: #716e67;
+  --border: #e7e5e0;
+  --border-strong: #d9d6cf;
+  --input: #dedbd4;
+  --primary: #1f1e1c;
+  --primary-foreground: #ffffff;
+  --secondary: var(--muted);
+  --secondary-foreground: #2a2926;
+  --accent: #a94f2a;
+  --accent-foreground: #ffffff;
+  --accent-subtle: #f7eee9;
+  --destructive: #c2392b;
+  --success: #2e7d4f;
+  --warning: #9a6212;
+  --ring: #a94f2a;
+  --bubble: #f0eeea;
+  --bubble-foreground: var(--foreground);
+  --code: #f5f4f1;
+  --sidebar: #f3f2ee;
+  --sidebar-foreground: #3d3b37;
+  --sidebar-accent: #e8e6e1;
+  --sidebar-border: #e5e3de;
+
+  /* Legacy brand colours: flat ink, no hue pair. */
+  --brand-from: var(--primary);
+  --brand-to: var(--primary);
+  --on-brand: var(--primary-foreground);
+
+  --radius: 0.5rem;
+  /* Chat reading column, padding included: 720px of text at sm and up. */
+  --chat-column: 48rem;
+
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+
+  --elev-xs: 0 1px 2px 0 rgb(31 30 28 / 0.04);
+  --elev-sm: 0 1px 2px 0 rgb(31 30 28 / 0.04), 0 1px 4px -1px rgb(31 30 28 / 0.05);
+  --elev-md: 0 1px 2px 0 rgb(31 30 28 / 0.04), 0 4px 16px -6px rgb(31 30 28 / 0.08);
+  --elev-popover: 0 8px 24px -10px rgb(31 30 28 / 0.14), 0 0 0 1px var(--border);
+}
+
+/* Dark mode: warm charcoal, cards one step lighter. */
+.dark {
+  --background: #262624;
+  --foreground: #ecebe6;
+  --surface: #302f2c;
+  --surface-muted: #2c2b28;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: #33322f;
+  --popover-foreground: var(--foreground);
+  --muted: #353431;
+  --muted-foreground: #a8a49c;
+  --subtle-foreground: #969289;
+  --border: #3a3935;
+  --border-strong: #4a4843;
+  --input: #46443f;
+  --primary: #ecebe6;
+  --primary-foreground: #1f1e1c;
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: #e08b6b;
+  --accent-foreground: #1f1e1c;
+  --accent-subtle: #3a2d27;
+  --destructive: #f08a78;
+  --success: #6fbf8c;
+  --warning: #d9a350;
+  --ring: #e08b6b;
+  --bubble: #353431;
+  --bubble-foreground: var(--foreground);
+  --code: #2a2927;
+  --sidebar: #1f1e1d;
+  --sidebar-foreground: #d6d3cc;
+  --sidebar-accent: #33322f;
+  --sidebar-border: #2f2e2b;
+
+  --elev-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --elev-sm: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 1px 4px -1px rgb(0 0 0 / 0.3);
+  --elev-md: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 6px 20px -8px rgb(0 0 0 / 0.45);
+  --elev-popover: 0 10px 28px -10px rgb(0 0 0 / 0.55), 0 0 0 1px var(--border);
+}
+
+/* Legacy focus "glow": now a plain soft elevation. */
+:root {
+  --glow-focus: var(--elev-md);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-ring: var(--ring);
+  --color-bubble: var(--bubble);
+  --color-bubble-foreground: var(--bubble-foreground);
+  --color-code: var(--code);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-brand-from: var(--brand-from);
+  --color-brand-to: var(--brand-to);
+  --color-on-brand: var(--on-brand);
+
+  /* Radius scale: controls 8px, cards 12-14px, composer and bubbles 18-24px. */
+  --radius-xs: calc(var(--radius) - 4px);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 16px);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  /*
+   * Type scale. UI text is 14px (text-sm); the user's words 15px/1.7 (text-prose); assistant
+   * answers 17px/1.65 in the serif (text-answer, or .prose-answer); page titles 24px.
+   */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-prose: 0.9375rem;
+  --text-prose--line-height: 1.7;
+  --text-answer: 1.0625rem;
+  --text-answer--line-height: 1.65;
+  --text-display: 2rem;
+  --text-display--line-height: 1.15;
+  --text-display--letter-spacing: -0.02em;
+
+  --shadow-xs: var(--elev-xs);
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-popover: var(--elev-popover);
+  --shadow-glow: var(--glow-focus);
+
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Legacy name; no overshoot any more. */
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /*
+   * Motion: fades only. Legacy names (rise, scale-in, pop, glow, aurora, shimmer, dot-wave,
+   * ring-out, check-draw) are kept so older markup works; they map to a fade, a gentle
+   * opacity pulse, or nothing at all.
+   */
+  --animate-fade: fade 160ms ease-out both;
+  --animate-rise: fade 160ms ease-out both;
+  --animate-fade-rise: fade 200ms ease-out both;
+  --animate-scale-in: fade 160ms ease-out both;
+  --animate-pop: fade 160ms ease-out both;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+  --animate-shimmer: pulse-soft 1.6s ease-in-out infinite;
+  --animate-dot-wave: pulse-soft 1.2s ease-in-out infinite;
+  --animate-glow: none;
+  --animate-aurora: none;
+  --animate-check-draw: none;
+  --animate-ring-out: none;
+  --animate-progress: progress 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-spin-slow: spin 2.4s linear infinite;
+  --animate-caret: caret 1s steps(2, start) infinite;
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+
+  @keyframes caret {
+    to {
+      visibility: hidden;
+    }
+  }
+}
+
+/*
+ * Legacy brand utilities, flattened. New code should not use them: use bg-primary,
+ * text-foreground and border-border-strong directly.
+ */
+@utility bg-brand-gradient {
+  background-color: var(--primary);
+}
+
+@utility text-brand-gradient {
+  color: inherit;
+}
+
+@utility border-brand-gradient {
+  border-color: var(--border-strong);
+}
+
+/* Muted status text ("Thinking…") that gently fades in and out. */
+@utility shimmer-text {
+  color: var(--muted-foreground);
+  animation: var(--animate-pulse-soft);
+}
+
+/* A placeholder or working bar that gently fades in and out. */
+@utility shimmer-surface {
+  background-color: color-mix(in oklch, var(--foreground) 5%, transparent);
+  animation: var(--animate-pulse-soft);
+}
+
+@layer components {
+  /* Legacy decorative backdrops: render nothing. */
+  .aurora,
+  .aurora-blob {
+    display: none;
+  }
+
+  .app-canvas {
+    background-color: var(--background);
+  }
+
+  /*
+   * Long-form assistant answers: the serif at a comfortable reading size. Code stays mono.
+   * Apply to the answer's text container, e.g. <div className="prose-answer">.
+   */
+  .prose-answer {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    color: var(--foreground);
+    font-feature-settings: normal;
+    font-optical-sizing: auto;
+    overflow-wrap: break-word;
+  }
+
+  .prose-answer :where(code, kbd, samp, pre) {
+    font-family: var(--font-mono);
+  }
+
+  .prose-answer :where(a) {
+    color: var(--accent);
+    text-underline-offset: 3px;
+  }
+
+  .prose-answer :where(h1, h2, h3, h4) {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: light;
+    scrollbar-color: var(--border-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    /* Inter alternate: single-storey "a" (cv11). */
+    font-feature-settings: "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklch, var(--accent) 20%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+
+    .animate-shimmer,
+    .animate-pulse-soft,
+    .animate-dot-wave,
+    .animate-progress,
+    .animate-spin-slow,
+    .shimmer-text,
+    .shimmer-surface {
+      animation: none !important;
+    }
+  }
+}

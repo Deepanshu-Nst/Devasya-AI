@@ -1,0 +1,19 @@
+{
+  "version": "0.1.0",
+  "name": "content-type-minilm",
+  "base_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "base_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "dataset_version": "1.0.0",
+  "seed": 1234,
+  "max_epochs": 6,
+  "patience": 2,
+  "batch_size": 16,
+  "learning_rate": 3e-05,
+  "head_learning_rate": 1e-03,
+  "warmup_ratio": 0.1,
+  "weight_decay": 0.01,
+  "max_length": 256,
+  "dropout": 0.1,
+  "pooling": "mean",
+  "device": "cpu"
+}

@@ -1,0 +1,234 @@
+{
+ "name": "grounding",
+ "version": "1.0.0",
+ "synthetic": true,
+ "corpus": "workspace-eval@1.0.0",
+ "description": "SYNTHETIC grounding set over the fictional Lumora corpus: questions (answerable, unanswerable, ambiguous, adversarial) for the Ask retrieval gate, labelled claim/evidence pairs, and synthetic answers with fabricated citations.",
+ "items": [
+  {
+   "id": "ga-001",
+   "evidence_keys": [
+    "pto-policy-2025.accrual"
+   ],
+   "answer": "Full-time staff accrue 21 days a year [S1]. Part-timers accrue less [S3].\nConfidence: high",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-002",
+   "evidence_keys": [
+    "pto-policy-2025.carryover",
+    "pto-policy-2023.carryover"
+   ],
+   "answer": "The current cap is 5 days [S1]; the old policy allowed 10 [S2]. See also [S5, S1].\nConfidence: medium",
+   "valid_cited": [
+    "S1",
+    "S2"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-003",
+   "evidence_keys": [
+    "security-policy.mfa"
+   ],
+   "answer": "MFA is mandatory [S1][S2][S3].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 2
+  },
+  {
+   "id": "ga-004",
+   "evidence_keys": [
+    "beacon-architecture.broker"
+   ],
+   "answer": "Beacon uses NATS JetStream 【S1】 and previously RabbitMQ 【S4†L2】.",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-005",
+   "evidence_keys": [
+    "runbook-deploy-beacon.freeze"
+   ],
+   "answer": "No deploys after 15:00 on Fridays [S9].",
+   "valid_cited": [],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-006",
+   "evidence_keys": [
+    "runbook-deploy-beacon.freeze",
+    "runbook-deploy-beacon.reviewers"
+   ],
+   "answer": "Deploys need two reviewers [S2] and stop at 15:00 Friday [S1].",
+   "valid_cited": [
+    "S2",
+    "S1"
+   ],
+   "fabricated_occurrences": 0
+  },
+  {
+   "id": "ga-007",
+   "evidence_keys": [
+    "api-commands.max-robots"
+   ],
+   "answer": "At most 50 robots [S1, S2, S3, S4].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 3
+  },
+  {
+   "id": "ga-008",
+   "evidence_keys": [
+    "incident-2025-03-stall.summary"
+   ],
+   "answer": "The stall lasted 38 minutes [S01] [S1].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-009",
+   "evidence_keys": [
+    "warranty-atlas.term",
+    "warranty-atlas-lite.term"
+   ],
+   "answer": "Atlas: 24 months [S1]. Atlas Lite: 12 months [S2]. Battery: unknown [S12].",
+   "valid_cited": [
+    "S1",
+    "S2"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-010",
+   "evidence_keys": [
+    "parental-leave.primary"
+   ],
+   "answer": "Primary caregivers get 16 weeks [S1]［S2］.",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-011",
+   "evidence_keys": [
+    "expense-policy-us.deadline"
+   ],
+   "answer": "Submit within 30 days [S1]. Late ones need a reason [S2]. Ledgerly is the tool [S1].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-012",
+   "evidence_keys": [
+    "oncall-guide.rotation"
+   ],
+   "answer": "The rotation changes on Mondays at 10:00 [S1].\nConfidence: high",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 0
+  },
+  {
+   "id": "ga-013",
+   "evidence_keys": [
+    "db-migration-guide.backfill"
+   ],
+   "answer": "Backfills run in batches of 10,000 rows 〔S3〕.",
+   "valid_cited": [],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-014",
+   "evidence_keys": [
+    "security-policy.password-length",
+    "security-policy.rotation"
+   ],
+   "answer": "Passwords need 14 characters [S1] and are not rotated on a schedule [S2; S3].",
+   "valid_cited": [
+    "S1",
+    "S2"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-015",
+   "evidence_keys": [
+    "pricing-2025.table"
+   ],
+   "answer": "Atlas leases for 2,400 dollars per month [S1][S1][S7].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-016",
+   "evidence_keys": [
+    "customer-brightmart.fleet"
+   ],
+   "answer": "Brightmart runs 35 Atlas Lite robots [S2].",
+   "valid_cited": [],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-017",
+   "evidence_keys": [
+    "coding-standards.reviews"
+   ],
+   "answer": "Production changes need two approvals [S1]. Docs need one [S1].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 0
+  },
+  {
+   "id": "ga-018",
+   "evidence_keys": [
+    "remote-work-2025.abroad",
+    "remote-work-2025.abroad-approval"
+   ],
+   "answer": "Up to 20 days abroad [S1], with manager and Legal approval [S2], per the travel page [S3] and HR FAQ [S4].",
+   "valid_cited": [
+    "S1",
+    "S2"
+   ],
+   "fabricated_occurrences": 2
+  },
+  {
+   "id": "ga-019",
+   "evidence_keys": [
+    "atlas-specs.performance"
+   ],
+   "answer": "Atlas carries 150 kg [S1], according to the brochure [S1000].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 1
+  },
+  {
+   "id": "ga-020",
+   "evidence_keys": [
+    "roadmap-2025-h1.slipped"
+   ],
+   "answer": "The Spanish console slipped [S1] 【S2】 [S3].",
+   "valid_cited": [
+    "S1"
+   ],
+   "fabricated_occurrences": 2
+  }
+ ],
+ "content_sha256": "8ac3622f047b4b086ce3e633d4b9ff8c7917164adb37527e3a4191df0c5ae26f"
+}

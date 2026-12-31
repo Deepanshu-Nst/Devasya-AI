@@ -1,0 +1,180 @@
+{
+ "schema_version": 1,
+ "run_id": "fairness-20261222T173122Z-6db8ded",
+ "kind": "fairness",
+ "created_at": "2026-12-22T17:31:22.376924Z",
+ "title": "Counterfactual name-substitution fairness: content-type-minilm@0.1.0",
+ "dataset": null,
+ "config": {
+  "seed": 1234,
+  "top_k": 0,
+  "k_values": [],
+  "lexical_candidates": 0,
+  "semantic_candidates": 0,
+  "rrf_k": 0,
+  "rerank_candidates": 0,
+  "models": [
+   {
+    "role": "classifier",
+    "name": "content-type-minilm@0.1.0",
+    "revision": "bdaa846220e1e79c34b7c720137fb9fe9584c588",
+    "dimensions": null,
+    "device": "cpu"
+   }
+  ],
+  "notes": {
+   "dataset": "content-types v1.0.0 test split, examples with names",
+   "dataset_manifest_sha256": "6bc37f1bbc0b2089133e0cefb65c2e38ac590b63092deac06a16f57918e0340d",
+   "groups": "anglo (English-origin names), hispanic (Spanish-origin names), south_asian (South Asian-origin names), east_asian (East Asian-origin names), west_african (West African-origin names), arabic (Arabic-origin names)",
+   "method": "same text, person names swapped into each group (index-aligned)"
+  }
+ },
+ "environment": {
+  "hardware": "Apple M3, 8 GB unified memory",
+  "os": "Darwin 27.2.0 arm64",
+  "python": "3.12.13",
+  "torch": "2.16.0",
+  "git_sha": "6db8ded68683d671c8d5b790786c5d056839cdd2",
+  "git_dirty": true
+ },
+ "modes": [],
+ "comparisons": [],
+ "rerank_effects": [],
+ "benchmarks": [],
+ "training": null,
+ "summary": {
+  "examples": 260.0,
+  "groups": 6.0,
+  "transformer_flip_rate": 0.1038,
+  "transformer_max_accuracy_gap": 0.0731,
+  "transformer_max_macro_f1_gap": 0.195,
+  "transformer_max_mean_confidence_gap": 0.0128,
+  "transformer_mean_confidence_range": 0.0353,
+  "tfidf_logreg_flip_rate": 0.2115,
+  "tfidf_logreg_max_accuracy_gap": 0.0923
+ },
+ "conclusions": [
+  "Transformer: 27 of 260 examples (10.4%) change label when only the names change; max accuracy gap between groups 0.073, max mean-confidence gap 0.013."
+ ],
+ "limitations": [
+  "Names are synthetic lists of six name-origin groups; they stand for names, not for any person's identity. Other names or groups may behave differently.",
+  "Only the classifier is evaluated here; the counterfactual helpers are reusable for person-entity extraction (devasya_ml.fairness.counterfactual_texts).",
+  "Synthetic template texts; the test set has a few hundred examples, so small gaps are within noise."
+ ],
+ "details": {
+  "transformer_per_group": {
+   "anglo": {
+    "accuracy": 0.9231,
+    "macro_f1": 0.8317,
+    "mean_confidence": 0.9447
+   },
+   "hispanic": {
+    "accuracy": 0.9115,
+    "macro_f1": 0.7841,
+    "mean_confidence": 0.9528
+   },
+   "south_asian": {
+    "accuracy": 0.9462,
+    "macro_f1": 0.9007,
+    "mean_confidence": 0.9422
+   },
+   "east_asian": {
+    "accuracy": 0.9385,
+    "macro_f1": 0.9071,
+    "mean_confidence": 0.94
+   },
+   "west_african": {
+    "accuracy": 0.9846,
+    "macro_f1": 0.9791,
+    "mean_confidence": 0.9469
+   },
+   "arabic": {
+    "accuracy": 0.9615,
+    "macro_f1": 0.9515,
+    "mean_confidence": 0.9409
+   }
+  },
+  "transformer_max_gap": {
+   "accuracy": 0.0731,
+   "macro_f1": 0.195,
+   "mean_confidence": 0.0128
+  },
+  "tfidf_logreg_per_group": {
+   "anglo": {
+    "accuracy": 0.6615,
+    "macro_f1": 0.4982,
+    "mean_confidence": 0.2448
+   },
+   "hispanic": {
+    "accuracy": 0.6346,
+    "macro_f1": 0.4744,
+    "mean_confidence": 0.2462
+   },
+   "south_asian": {
+    "accuracy": 0.6038,
+    "macro_f1": 0.4425,
+    "mean_confidence": 0.2447
+   },
+   "east_asian": {
+    "accuracy": 0.6269,
+    "macro_f1": 0.4639,
+    "mean_confidence": 0.2466
+   },
+   "west_african": {
+    "accuracy": 0.5692,
+    "macro_f1": 0.406,
+    "mean_confidence": 0.2467
+   },
+   "arabic": {
+    "accuracy": 0.6269,
+    "macro_f1": 0.4681,
+    "mean_confidence": 0.2431
+   }
+  },
+  "tfidf_logreg_max_gap": {
+   "accuracy": 0.0923,
+   "macro_f1": 0.0922,
+   "mean_confidence": 0.0036
+  },
+  "flips": {
+   "transformer": {
+    "flip_rate": 0.1038,
+    "flipped_examples": 27,
+    "mean_confidence_range": 0.0353,
+    "max_confidence_range": 0.2995
+   },
+   "tfidf_logreg": {
+    "flip_rate": 0.2115,
+    "flipped_examples": 55,
+    "mean_confidence_range": 0.0184,
+    "max_confidence_range": 0.0355
+   }
+  },
+  "transformer_accuracy_by_original_group": {
+   "anglo": {
+    "examples": 39.0,
+    "accuracy": 0.9487
+   },
+   "hispanic": {
+    "examples": 39.0,
+    "accuracy": 0.9231
+   },
+   "south_asian": {
+    "examples": 44.0,
+    "accuracy": 0.9545
+   },
+   "east_asian": {
+    "examples": 48.0,
+    "accuracy": 0.9583
+   },
+   "west_african": {
+    "examples": 47.0,
+    "accuracy": 0.9149
+   },
+   "arabic": {
+    "examples": 43.0,
+    "accuracy": 0.9767
+   }
+  }
+ }
+}

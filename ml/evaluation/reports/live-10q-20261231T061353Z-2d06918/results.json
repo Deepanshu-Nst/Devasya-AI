@@ -1,0 +1,1237 @@
+[
+ {
+  "id": "Q1",
+  "category": "general_knowledge",
+  "question": "Why does the sky look blue during the day but orange or red at sunset?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "general",
+  "status": "completed",
+  "conversation_id": "0474d3e6-5ede-4069-9eba-54742309256a",
+  "answer": "The colour of the sky is set by **how sunlight is scattered by the atmosphere**.\n\n### Day‑time (blue)\n\n* Sunlight is a mixture of all visible wavelengths (violet → red).  \n* Molecules of air are much smaller than the wavelength of visible light.  \n* When light hits these tiny particles it is scattered by **Rayleigh scattering**, whose intensity varies as \\(1/λ^{4}\\).  \n* Short‑wavelength light (violet, blue) is scattered **much more strongly** than long‑wavelength light (red, orange).  \n* The scattered blue light reaches our eyes from every direction, so the sky looks blue. (Some violet is also scattered, but our eyes are less sensitive to it and the upper atmosphere absorbs much of it.)\n\n### Sunset / sunrise (orange‑red)\n\n* At low solar angles the sunlight must travel through **many times more atmosphere** before it reaches us.  \n* The long path means the short‑wavelength blue light is scattered **many times** and removed from the direct beam.  \n* What remains of the direct sunlight after this extra scattering is enriched in the **longer wavelengths**—orange, red, and pink.  \n* The scattered light that does reach us from the horizon also carries these longer wavelengths, giving the sky its warm colours.\n\n### Additional factors\n\n* **Aerosols and larger particles** (dust, water droplets) cause Mie scattering, which is less wavelength‑dependent and can enhance the reddish glow.  \n* Atmospheric conditions (humidity, pollution, volcanic ash) can make sunsets more vivid.\n\nIn short: the atmosphere preferentially scatters short‑blue light during the day, while at sunrise and sunset the long path length removes most of that blue light, leaving the longer‑wavelength reds and oranges to dominate.",
+  "checked_text": "The colour of the sky is set by **how sunlight is scattered by the atmosphere**.\n\n### Day‑time (blue)\n\n* Sunlight is a mixture of all visible wavelengths (violet → red).  \n* Molecules of air are much smaller than the wavelength of visible light.  \n* When light hits these tiny particles it is scattered by **Rayleigh scattering**, whose intensity varies as \\(1/λ^{4}\\).  \n* Short‑wavelength light (violet, blue) is scattered **much more strongly** than long‑wavelength light (red, orange).  \n* The scattered blue light reaches our eyes from every direction, so the sky looks blue. (Some violet is also scattered, but our eyes are less sensitive to it and the upper atmosphere absorbs much of it.)\n\n### Sunset / sunrise (orange‑red)\n\n* At low solar angles the sunlight must travel through **many times more atmosphere** before it reaches us.  \n* The long path means the short‑wavelength blue light is scattered **many times** and removed from the direct beam.  \n* What remains of the direct sunlight after this extra scattering is enriched in the **longer wavelengths**—orange, red, and pink.  \n* The scattered light that does reach us from the horizon also carries these longer wavelengths, giving the sky its warm colours.\n\n### Additional factors\n\n* **Aerosols and larger particles** (dust, water droplets) cause Mie scattering, which is less wavelength‑dependent and can enhance the reddish glow.  \n* Atmospheric conditions (humidity, pollution, volcanic ash) can make sunsets more vivid.\n\nIn short: the atmosphere preferentially scatters short‑blue light during the day, while at sunrise and sunset the long path length removes most of that blue light, leaving the longer‑wavelength reds and oranges to dominate.",
+  "answer_mode": "general",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 285,
+    "completion_tokens": 457
+   },
+   "retrieval": {
+    "evidence": 0,
+    "candidates": 13
+   },
+   "confidence": "none",
+   "answer_mode": "general",
+   "rejected_citations": 0,
+   "insufficient_evidence": true
+  },
+  "citations": [],
+  "citation_check": {
+   "count": 0,
+   "cites_brief": false,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 1410.6,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 285,
+   "completion_tokens": 457,
+   "latencies_ms": [
+    1207.2
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 1,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "99",
+      "x-ratelimit-reset-requests": "14m24s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "7417",
+      "x-ratelimit-reset-tokens": "4.372s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "Sunlight is scattered by air molecules (Rayleigh scattering).",
+     "Shorter (blue) wavelengths scatter more than longer (red) ones.",
+     "At sunset light crosses more atmosphere, so blue is scattered away and red/orange remains."
+    ],
+    "required_missing": [],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q2",
+  "category": "general_reasoning",
+  "question": "A train leaves at 14:40 and the journey takes 2 hours and 35 minutes. What time does it arrive?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "general",
+  "status": "completed",
+  "conversation_id": "12f0f2cd-0810-4ad7-9359-4837b30dcc15",
+  "answer": "The train departs at **14:40**. Adding the travel time:\n\n- 14:40 + 2 hours = 16:40  \n- 16:40 + 35 minutes = 17:15  \n\n**Arrival time: 17:15**.",
+  "checked_text": "The train departs at **14:40**. Adding the travel time:\n\n- 14:40 + 2 hours = 16:40  \n- 16:40 + 35 minutes = 17:15  \n\n**Arrival time: 17:15**.",
+  "answer_mode": "general",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 295,
+    "completion_tokens": 98
+   },
+   "retrieval": {
+    "evidence": 0,
+    "candidates": 13
+   },
+   "confidence": "none",
+   "answer_mode": "general",
+   "rejected_citations": 0,
+   "insufficient_evidence": true
+  },
+  "citations": [],
+  "citation_check": {
+   "count": 0,
+   "cites_brief": false,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 736.6,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 295,
+   "completion_tokens": 98,
+   "latencies_ms": [
+    502.7
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 2,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "98",
+      "x-ratelimit-reset-requests": "28m48s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "6875",
+      "x-ratelimit-reset-tokens": "8.437s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "It arrives at 17:15 (5:15 pm)."
+    ],
+    "required_missing": [],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q3",
+  "category": "general_advice",
+  "question": "How can I keep a 30-minute weekly team meeting focused and useful?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "general",
+  "status": "completed",
+  "conversation_id": "07d56e33-09a8-4be8-b3c2-51959981c21c",
+  "answer": "### How to Keep a 30‑Minute Weekly Team Meeting Focused & Useful\n\n| Step | What to Do | Why It Helps |\n|------|------------|--------------|\n| **1. Set a Clear, Fixed Agenda** | • Write 2‑3 bullet points the night before.<br>• Share the agenda (and any prep material) at least a few hours in advance. | Everyone knows what will be covered and can come prepared. |\n| **2. Assign a Time‑Box to Each Item** | • Typical split: <br> – 5 min — Quick wins / metrics <br> – 15 min — Main discussion / decision <br> – 5 min — Action items & next steps <br>• Use a timer or a visible clock. | Prevents one topic from swallowing the whole meeting. |\n| **3. Designate Roles** | • **Facilitator** (keeps flow, enforces time).<br>• **Note‑taker** (captures decisions & owners).<br>• **Time‑keeper** (gives gentle alerts). | Shared responsibility keeps the group accountable and the meeting moving. |\n| **4. Start & End on Time** | • Begin with a 30‑second “purpose reminder”.<br>• Close with a 1‑minute recap of decisions and owners. | Reinforces respect for everyone’s schedule and signals that the meeting is purposeful. |\n| **5. Use a “Parking Lot”** | • When a side‑topic pops up, note it on a virtual board (e.g., a slide or chat message). <br>• Promise to revisit it later if needed. | Keeps the conversation on track while still acknowledging useful ideas. |\n| **6. Limit Slides & Talking Points** | • One slide per agenda item, or none at all.<br>• Encourage concise, data‑driven updates (e.g., “Metric X is up 5 % vs. last week”). | Reduces visual clutter and forces speakers to be succinct. |\n| **7. End with Clear Action Items** | • For each decision, record: **What**, **Who**, **When**.<br>• Send a brief follow‑up email or channel post within 15 minutes. | Guarantees accountability and makes the meeting’s output tangible. |\n| **8. Review & Iterate Monthly** | • Spend 5 minutes at the end of the month to ask: <br> – What worked?<br> – What can we drop or improve?<br>• Adjust agenda length, frequency, or format accordingly. | Continuous improvement prevents the meeting from becoming stale. |\n\n---\n\n#### Quick Checklist (Copy‑Paste for Your Calendar Invite)\n\n```\n✅ Agenda (sent 24 h before)\n✅ Time‑box per item\n✅ Facilitator / Note‑taker / Time‑keeper assigned\n✅ Parking‑lot link\n✅ Action‑item recap at the end\n```\n\nUse this checklist to set expectations each week, and the 30‑minute slot will stay sharp, purposeful, and valuable for the whole team.",
+  "checked_text": "### How to Keep a 30‑Minute Weekly Team Meeting Focused & Useful\n\n| Step | What to Do | Why It Helps |\n|------|------------|--------------|\n| **1. Set a Clear, Fixed Agenda** | • Write 2‑3 bullet points the night before.<br>• Share the agenda (and any prep material) at least a few hours in advance. | Everyone knows what will be covered and can come prepared. |\n| **2. Assign a Time‑Box to Each Item** | • Typical split: <br> – 5 min — Quick wins / metrics <br> – 15 min — Main discussion / decision <br> – 5 min — Action items & next steps <br>• Use a timer or a visible clock. | Prevents one topic from swallowing the whole meeting. |\n| **3. Designate Roles** | • **Facilitator** (keeps flow, enforces time).<br>• **Note‑taker** (captures decisions & owners).<br>• **Time‑keeper** (gives gentle alerts). | Shared responsibility keeps the group accountable and the meeting moving. |\n| **4. Start & End on Time** | • Begin with a 30‑second “purpose reminder”.<br>• Close with a 1‑minute recap of decisions and owners. | Reinforces respect for everyone’s schedule and signals that the meeting is purposeful. |\n| **5. Use a “Parking Lot”** | • When a side‑topic pops up, note it on a virtual board (e.g., a slide or chat message). <br>• Promise to revisit it later if needed. | Keeps the conversation on track while still acknowledging useful ideas. |\n| **6. Limit Slides & Talking Points** | • One slide per agenda item, or none at all.<br>• Encourage concise, data‑driven updates (e.g., “Metric X is up 5 % vs. last week”). | Reduces visual clutter and forces speakers to be succinct. |\n| **7. End with Clear Action Items** | • For each decision, record: **What**, **Who**, **When**.<br>• Send a brief follow‑up email or channel post within 15 minutes. | Guarantees accountability and makes the meeting’s output tangible. |\n| **8. Review & Iterate Monthly** | • Spend 5 minutes at the end of the month to ask: <br> – What worked?<br> – What can we drop or improve?<br>• Adjust agenda length, frequency, or format accordingly. | Continuous improvement prevents the meeting from becoming stale. |\n\n---\n\n#### Quick Checklist (Copy‑Paste for Your Calendar Invite)\n\n```\n✅ Agenda (sent 24 h before)\n✅ Time‑box per item\n✅ Facilitator / Note‑taker / Time‑keeper assigned\n✅ Parking‑lot link\n✅ Action‑item recap at the end\n```\n\nUse this checklist to set expectations each week, and the 30‑minute slot will stay sharp, purposeful, and valuable for the whole team.",
+  "answer_mode": "general",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 284,
+    "completion_tokens": 700
+   },
+   "retrieval": {
+    "evidence": 0,
+    "candidates": 13
+   },
+   "confidence": "none",
+   "answer_mode": "general",
+   "rejected_citations": 0,
+   "insufficient_evidence": true
+  },
+  "citations": [],
+  "citation_check": {
+   "count": 0,
+   "cites_brief": false,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 1598.5,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 284,
+   "completion_tokens": 700,
+   "latencies_ms": [
+    1423.6
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 3,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "97",
+      "x-ratelimit-reset-requests": "43m12s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "6557",
+      "x-ratelimit-reset-tokens": "10.822s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 1,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "Use a short agenda shared in advance.",
+     "End with decisions, action items and owners."
+    ],
+    "required_missing": [
+     "Time-box topics or keep to the clock."
+    ],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q4",
+  "category": "general_conversational",
+  "question": "I have a long to-do list and I feel overwhelmed. How should I decide what to do first?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "general",
+  "status": "completed",
+  "conversation_id": "eda01e8d-8d05-4b9b-8da0-e7313a2d2808",
+  "answer": "When a to‑do list feels overwhelming, the key is to add **structure** so you can see which items truly need your attention right now. Here are some practical steps you can try:\n\n| Step | What to do | Why it helps |\n|------|------------|--------------|\n| **1. Dump & group** | Write every task on a single sheet (or digital list) and group similar items (e.g., “admin”, “creative”, “errands”). | Clears mental clutter and shows patterns. |\n| **2. Quick triage** | For each task ask: **Urgent?** (deadline today/tomorrow) and **Important?** (big impact on goals). Mark them: <br>• **Urgent & Important**  <br>• **Important but Not Urgent**  <br>• **Urgent but Not Important**  <br>• **Neither** | This is the classic **Eisenhower Matrix**; it instantly highlights the real priorities. |\n| **3. Choose 1‑3 “MITs”** (Most Important Tasks) | From the “Urgent & Important” bucket pick the top 1‑3 items you must finish today. Write them at the very top of your list. | Focusing on a tiny, concrete set prevents diffusion of effort. |\n| **4. Time‑box low‑value items** | For tasks that are “Urgent but Not Important” (e.g., checking email, routine admin), set a fixed block (e.g., 15 min) and then move on. | Limits the time they can steal from higher‑impact work. |\n| **5. Schedule the “Important but Not Urgent”** | Put these on your calendar for a future day/time when you have a clear slot. | Guarantees they get done without crowding today’s workload. |\n| **6. Drop or delegate** | Anything in the “Neither” quadrant can be postponed, deleted, or handed off to someone else. | Reduces the list to only what truly matters. |\n| **7. Review daily** | At the end of each day, check off completed items, move unfinished ones to the appropriate quadrant, and set tomorrow’s MITs. | Keeps the system alive and prevents backlog buildup. |\n\n### Quick “What to do first?” cheat sheet\n\n1. **Deadlines today/tomorrow?** → Do them now.  \n2. **High‑impact tasks that move a goal forward?** → Schedule them in your next focused work block.  \n3. **Quick, low‑effort tasks (<5 min)?** → Batch them together (e.g., 15‑minute “clean‑up” slot).  \n4. **Everything else** → Defer, delegate, or drop.\n\n---\n\n#### A simple one‑page template you can copy\n\n```\n☐ Urgent & Important (Do today)\n   1. ______________________\n   2. ______________________\n   3. ______________________\n\n☐ Important but Not Urgent (Schedule)\n   - ______________________\n   - ______________________\n\n☐ Urgent but Not Important (Time‑box)\n   - ______________________ (15 min)\n\n☐ Neither (Drop/Delegate)\n   - ______________________\n```\n\nPrint it, fill it in each morning, and you’ll see the chaos turn into a clear, actionable plan. Good luck!",
+  "checked_text": "When a to‑do list feels overwhelming, the key is to add **structure** so you can see which items truly need your attention right now. Here are some practical steps you can try:\n\n| Step | What to do | Why it helps |\n|------|------------|--------------|\n| **1. Dump & group** | Write every task on a single sheet (or digital list) and group similar items (e.g., “admin”, “creative”, “errands”). | Clears mental clutter and shows patterns. |\n| **2. Quick triage** | For each task ask: **Urgent?** (deadline today/tomorrow) and **Important?** (big impact on goals). Mark them: <br>• **Urgent & Important**  <br>• **Important but Not Urgent**  <br>• **Urgent but Not Important**  <br>• **Neither** | This is the classic **Eisenhower Matrix**; it instantly highlights the real priorities. |\n| **3. Choose 1‑3 “MITs”** (Most Important Tasks) | From the “Urgent & Important” bucket pick the top 1‑3 items you must finish today. Write them at the very top of your list. | Focusing on a tiny, concrete set prevents diffusion of effort. |\n| **4. Time‑box low‑value items** | For tasks that are “Urgent but Not Important” (e.g., checking email, routine admin), set a fixed block (e.g., 15 min) and then move on. | Limits the time they can steal from higher‑impact work. |\n| **5. Schedule the “Important but Not Urgent”** | Put these on your calendar for a future day/time when you have a clear slot. | Guarantees they get done without crowding today’s workload. |\n| **6. Drop or delegate** | Anything in the “Neither” quadrant can be postponed, deleted, or handed off to someone else. | Reduces the list to only what truly matters. |\n| **7. Review daily** | At the end of each day, check off completed items, move unfinished ones to the appropriate quadrant, and set tomorrow’s MITs. | Keeps the system alive and prevents backlog buildup. |\n\n### Quick “What to do first?” cheat sheet\n\n1. **Deadlines today/tomorrow?** → Do them now.  \n2. **High‑impact tasks that move a goal forward?** → Schedule them in your next focused work block.  \n3. **Quick, low‑effort tasks (<5 min)?** → Batch them together (e.g., 15‑minute “clean‑up” slot).  \n4. **Everything else** → Defer, delegate, or drop.\n\n---\n\n#### A simple one‑page template you can copy\n\n```\n☐ Urgent & Important (Do today)\n   1. ______________________\n   2. ______________________\n   3. ______________________\n\n☐ Important but Not Urgent (Schedule)\n   - ______________________\n   - ______________________\n\n☐ Urgent but Not Important (Time‑box)\n   - ______________________ (15 min)\n\n☐ Neither (Drop/Delegate)\n   - ______________________\n```\n\nPrint it, fill it in each morning, and you’ll see the chaos turn into a clear, actionable plan. Good luck!",
+  "answer_mode": "general",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 290,
+    "completion_tokens": 758
+   },
+   "retrieval": {
+    "evidence": 0,
+    "candidates": 13
+   },
+   "confidence": "none",
+   "answer_mode": "general",
+   "rejected_citations": 0,
+   "insufficient_evidence": true
+  },
+  "citations": [],
+  "citation_check": {
+   "count": 0,
+   "cites_brief": false,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 1925.1,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 290,
+   "completion_tokens": 758,
+   "latencies_ms": [
+    1717.4
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 4,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "96",
+      "x-ratelimit-reset-requests": "57m36s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "5851",
+      "x-ratelimit-reset-tokens": "16.117s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 1,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "Prioritise by importance and urgency (for example the Eisenhower matrix) or by impact and deadlines."
+    ],
+    "required_missing": [
+     "Start small: pick one task or break tasks into smaller steps."
+    ],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q5",
+  "category": "workspace_fact",
+  "question": "What is the deadline for Project Atlas, and who owns it?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "workspace",
+  "status": "completed",
+  "conversation_id": "d5d238f0-1924-4b48-ae40-44fbf1827163",
+  "answer": "The deadline for Project Atlas is **30 March 2027** and the owner is **Aarav**[S1][S2].",
+  "checked_text": "The deadline for Project Atlas is **30 March 2027** and the owner is **Aarav**[S1][S2].",
+  "answer_mode": "workspace",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 703,
+    "completion_tokens": 131
+   },
+   "retrieval": {
+    "evidence": 6,
+    "candidates": 13
+   },
+   "confidence": "high",
+   "answer_mode": "workspace",
+   "rejected_citations": 0,
+   "insufficient_evidence": false
+  },
+  "citations": [
+   {
+    "ref": "S1",
+    "ordinal": 1,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "03767ad2-ed61-53e5-a140-d0340a5a9d7b",
+    "source_block_id": "c3430440-49bd-46ce-9a72-0f2f033581fa",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Overview"
+    ],
+    "excerpt": "Deadline: 30 March 2027",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=c3430440-49bd-46ce-9a72-0f2f033581fa",
+    "available": true
+   },
+   {
+    "ref": "S2",
+    "ordinal": 2,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "ae26c829-be47-562b-9fa0-b95ecbe730c9",
+    "source_block_id": "a8104abe-bdca-4652-bbed-a139baca418c",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Overview"
+    ],
+    "excerpt": "Owner: Aarav",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=a8104abe-bdca-4652-bbed-a139baca418c",
+    "available": true
+   }
+  ],
+  "citation_check": {
+   "count": 2,
+   "cites_brief": true,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 1031.1,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 703,
+   "completion_tokens": 131,
+   "latencies_ms": [
+    664.8
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 5,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "95",
+      "x-ratelimit-reset-requests": "1h12m0s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "4323",
+      "x-ratelimit-reset-tokens": "27.577s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "Deadline: 30 March 2027.",
+     "Owner: Aarav."
+    ],
+    "required_missing": [],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q6",
+  "category": "workspace_synthesis",
+  "question": "Which tech stack is Atlas built on, and what retrieval approach did the team decide to use?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "workspace",
+  "status": "completed",
+  "conversation_id": "83b97433-9405-4399-8ef3-7555b50fa93c",
+  "answer": "Atlas’s technology stack consists of:\n\n- **Database:** PostgreSQL [S2]  \n- **Backend:** FastAPI [S3]  \n- **Frontend:** Next.js [S4]\n\nThe team decided to use a **hybrid keyword‑and‑vector retrieval** approach [S5].",
+  "checked_text": "Atlas’s technology stack consists of:\n\n- **Database:** PostgreSQL [S2]  \n- **Backend:** FastAPI [S3]  \n- **Frontend:** Next.js [S4]\n\nThe team decided to use a **hybrid keyword‑and‑vector retrieval** approach [S5].",
+  "answer_mode": "workspace",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 729,
+    "completion_tokens": 236
+   },
+   "retrieval": {
+    "evidence": 6,
+    "candidates": 13
+   },
+   "confidence": "high",
+   "answer_mode": "workspace",
+   "rejected_citations": 0,
+   "insufficient_evidence": false
+  },
+  "citations": [
+   {
+    "ref": "S2",
+    "ordinal": 2,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "9ca89cd1-efb1-54ad-9b1a-10769ca1090f",
+    "source_block_id": "81977d39-1c17-45af-bab9-b642ad653724",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Technology stack"
+    ],
+    "excerpt": "Database: PostgreSQL",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=81977d39-1c17-45af-bab9-b642ad653724",
+    "available": true
+   },
+   {
+    "ref": "S3",
+    "ordinal": 3,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "e0de3288-8595-5167-b2fc-ca11f599363b",
+    "source_block_id": "c31c8cc1-796b-48ae-ab69-e47078205ed8",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Technology stack"
+    ],
+    "excerpt": "Backend: FastAPI",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=c31c8cc1-796b-48ae-ab69-e47078205ed8",
+    "available": true
+   },
+   {
+    "ref": "S4",
+    "ordinal": 4,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "0bb26650-4ef3-5a5f-a979-2602e4daf7bc",
+    "source_block_id": "41df6785-2744-4177-b62d-cb6f11880121",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Technology stack"
+    ],
+    "excerpt": "Frontend: Next.js",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=41df6785-2744-4177-b62d-cb6f11880121",
+    "available": true
+   },
+   {
+    "ref": "S5",
+    "ordinal": 5,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "ae784cfc-aa1c-5e4d-9490-7ed77b89459d",
+    "source_block_id": "76a8def0-ebe1-4477-baad-ac810ccbf015",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Decisions and risks"
+    ],
+    "excerpt": "Decision: Use hybrid keyword and vector retrieval",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=76a8def0-ebe1-4477-baad-ac810ccbf015",
+    "available": true
+   }
+  ],
+  "citation_check": {
+   "count": 4,
+   "cites_brief": true,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 749.3,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 729,
+   "completion_tokens": 236,
+   "latencies_ms": [
+    669.7
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 6,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "94",
+      "x-ratelimit-reset-requests": "1h26m24s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "3892",
+      "x-ratelimit-reset-tokens": "30.81s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "Backend: FastAPI.",
+     "Frontend: Next.js.",
+     "Database: PostgreSQL.",
+     "Decision: hybrid keyword and vector retrieval."
+    ],
+    "required_missing": [],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q7",
+  "category": "workspace_missing",
+  "question": "What budget has been approved for Project Atlas?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "workspace",
+  "status": "completed",
+  "conversation_id": "c5329045-2af3-4e65-bf0a-82044a1d373b",
+  "answer": "The notes you have don’t mention any approved budget for Project Atlas.",
+  "checked_text": "The notes you have don’t mention any approved budget for Project Atlas.",
+  "answer_mode": "general",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 758,
+    "completion_tokens": 182
+   },
+   "retrieval": {
+    "evidence": 8,
+    "candidates": 13
+   },
+   "confidence": "none",
+   "answer_mode": "general",
+   "rejected_citations": 0,
+   "insufficient_evidence": true
+  },
+  "citations": [],
+  "citation_check": {
+   "count": 0,
+   "cites_brief": false,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 846.3,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 758,
+   "completion_tokens": 182,
+   "latencies_ms": [
+    784.1
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 7,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "93",
+      "x-ratelimit-reset-requests": "1h40m48s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "2997",
+      "x-ratelimit-reset-tokens": "37.522s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 0,
+    "intent_recognition": 0,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [],
+    "required_missing": [
+     "States that the pages do not contain a budget (no fabrication)."
+    ],
+    "forbidden_hits": []
+   },
+   "notes": [
+    "answer_mode general != expected workspace"
+   ]
+  }
+ },
+ {
+  "id": "Q8",
+  "category": "workspace_ambiguous",
+  "question": "Is the Atlas project on track to finish in time?",
+  "expected_route": "ask",
+  "executed_route": "ask",
+  "expected_answer_mode": "workspace",
+  "status": "completed",
+  "conversation_id": "79bb39a9-efeb-4668-93fe-63aff4b31f29",
+  "answer": "Your notes show that the prototype for Project Atlas has already been completed [S1] and that the overall deadline is 30 March 2027 [S2]. However, the evidence does not contain any information about the remaining development work, current milestones, or any schedule assessments that would let us determine whether the project is progressing as planned toward that deadline.  \n\n**Therefore, based on the available notes we cannot definitively say that the Atlas project is on track to finish in time.**",
+  "checked_text": "Your notes show that the prototype for Project Atlas has already been completed [S1] and that the overall deadline is 30 March 2027 [S2]. However, the evidence does not contain any information about the remaining development work, current milestones, or any schedule assessments that would let us determine whether the project is progressing as planned toward that deadline.  \n\n**Therefore, based on the available notes we cannot definitively say that the Atlas project is on track to finish in time.**",
+  "answer_mode": "workspace",
+  "metadata": {
+   "graph": {
+    "used": false,
+    "facts": 0,
+    "entities": 0
+   },
+   "usage": {
+    "prompt_tokens": 756,
+    "completion_tokens": 268
+   },
+   "retrieval": {
+    "evidence": 8,
+    "candidates": 13
+   },
+   "confidence": "medium",
+   "answer_mode": "workspace",
+   "rejected_citations": 0,
+   "insufficient_evidence": false
+  },
+  "citations": [
+   {
+    "ref": "S1",
+    "ordinal": 1,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "2ce1400d-041b-52d9-be09-9dc37af10ac4",
+    "source_block_id": "1d0b21ac-cb83-4cc0-a233-f3abe25bba47",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Overview"
+    ],
+    "excerpt": "Status: Prototype completed",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=1d0b21ac-cb83-4cc0-a233-f3abe25bba47",
+    "available": true
+   },
+   {
+    "ref": "S2",
+    "ordinal": 2,
+    "page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+    "block_id": "03767ad2-ed61-53e5-a140-d0340a5a9d7b",
+    "source_block_id": "c3430440-49bd-46ce-9a72-0f2f033581fa",
+    "source_revision": 1,
+    "page_title": "Atlas Project Brief",
+    "heading_path": [
+     "Overview"
+    ],
+    "excerpt": "Deadline: 30 March 2027",
+    "route": "/pages/11e2cfa2-dad7-434b-be27-2433f13d4dd7?workspace=78d1959e-9c96-40cb-956c-1e6f04288e12&block=c3430440-49bd-46ce-9a72-0f2f033581fa",
+    "available": true
+   }
+  ],
+  "citation_check": {
+   "count": 2,
+   "cites_brief": true,
+   "false_citations": [],
+   "valid": true
+  },
+  "latency_ms": 1037.3,
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 756,
+   "completion_tokens": 268,
+   "latencies_ms": [
+    967.7
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 8,
+     "http_status": 200,
+     "headers": {
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "92",
+      "x-ratelimit-reset-requests": "1h55m12s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "1847",
+      "x-ratelimit-reset-tokens": "46.147s"
+     }
+    }
+   ],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "Makes the ambiguity explicit: says what it takes 'on track' to mean, or that the brief records no schedule, progress measure or milestones, so it cannot confirm it.",
+     "Gives the recorded status: prototype completed.",
+     "Gives the recorded deadline: 30 March 2027."
+    ],
+    "required_missing": [],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q9",
+  "category": "knowledge_capture",
+  "question": "Save this as a note: Atlas design review moved to Friday 12 February 2027. Meera (fictional) will present the retrieval benchmark.",
+  "expected_route": "capture",
+  "executed_route": "capture",
+  "expected_answer_mode": null,
+  "status": "completed",
+  "conversation_id": "2264434c-d878-41c6-a02d-7396cc51162a",
+  "answer": "Saved as a page: Atlas design review moved to Friday 12 February 2027. Meera (fictional) will pr….",
+  "checked_text": "Atlas design review moved to Friday 12 February 2027. Meera (fictional) will present the retrieval benchmark.",
+  "latency_ms": 56.8,
+  "capture": {
+   "page_id": "a7a387c5-3fa1-44ac-9bb6-52a547627e33",
+   "title": "Atlas design review moved to Friday 12 February 2027. Meera (fictional) will pr…",
+   "origin": "capture",
+   "block_count": 1,
+   "created_at": "2026-12-31T06:14:09.445564Z"
+  },
+  "persistence": {
+   "verified": true,
+   "reasons": [],
+   "page_title": "Atlas design review moved to Friday 12 February 2027. Meera (fictional) will pr…",
+   "page_origin": "capture",
+   "saved_blocks": [
+    "Atlas design review moved to Friday 12 February 2027. Meera (fictional) will present the retrieval benchmark."
+   ],
+   "conversation_action": {
+    "kind": "action",
+    "action": {
+     "type": "capture",
+     "title": "Atlas design review moved to Friday 12 February 2027. Meera (fictional) will pr…",
+     "page_id": "a7a387c5-3fa1-44ac-9bb6-52a547627e33"
+    }
+   },
+   "brief_unchanged": true,
+   "document_applies": [
+    {
+     "page_id": "a7a387c5-3fa1-44ac-9bb6-52a547627e33",
+     "changeset_id": "d7547374-e389-5851-8088-86abf9c6fecb",
+     "status": "applied"
+    }
+   ]
+  },
+  "provider": {
+   "requests": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "latencies_ms": [],
+   "rate_limit_headers": [],
+   "provider_errors": []
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 2,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 1
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [
+     "The saved page contains the design-review date.",
+     "The saved page contains Meera and the retrieval benchmark."
+    ],
+    "required_missing": [],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ },
+ {
+  "id": "Q10",
+  "category": "workspace_modification",
+  "question": "Add a 'Next steps' section to the Atlas Project Brief page with two items: build a retrieval evaluation set, and compare keyword-only with hybrid retrieval.",
+  "expected_route": "task",
+  "executed_route": "task",
+  "expected_answer_mode": null,
+  "status": "completed",
+  "conversation_id": "2cc94202-b11b-45cd-813d-21eb295e05f1",
+  "action_message": "Started a task. Any change it proposes waits for your review.",
+  "latency_ms": 605.6,
+  "run_id": "089fabb2-4551-4b2d-8b33-5d962b101dde",
+  "answer": "Started a task. Any change it proposes waits for your review.",
+  "checked_text": "[]",
+  "forbidden_text": "",
+  "agent": {
+   "status": "failed",
+   "error_code": "llm_rate_limited",
+   "plan": [],
+   "usage": {
+    "steps": 0,
+    "llm_calls": 1,
+    "tool_calls": 0,
+    "window_start": {},
+    "prompt_tokens": 0,
+    "external_calls": 0,
+    "completion_tokens": 0
+   },
+   "result": {},
+   "events": [
+    {
+     "seq": 1,
+     "type": "status",
+     "payload": {
+      "step": "resolve_scope",
+      "status": "planning"
+     }
+    },
+    {
+     "seq": 2,
+     "type": "error",
+     "payload": {
+      "code": "llm_rate_limited",
+      "message": "The answer service is busy. Try again shortly.",
+      "retryable": true
+     }
+    },
+    {
+     "seq": 3,
+     "type": "status",
+     "payload": {
+      "status": "failed"
+     }
+    }
+   ],
+   "tool_calls": []
+  },
+  "persistence": {
+   "verified": false,
+   "reasons": [
+    "run status failed (llm_rate_limited)",
+    "no changeset awaiting approval"
+   ],
+   "changesets_for_run": 0,
+   "changesets_awaiting_approval": 0,
+   "changesets": [],
+   "brief_unchanged": true,
+   "brief_before": {
+    "title": "Atlas Project Brief",
+    "archived": false,
+    "blocks": [
+     [
+      "0f1bcd59-f986-5aa7-963d-38ea58bf5110",
+      "heading",
+      "Overview",
+      "9bb7ef5791dbd01cfee716f618360de6afa4a9018d550f5294fd525276eaa577"
+     ],
+     [
+      "a0e74b11-e87a-5979-9409-8b25d20ef847",
+      "bulletListItem",
+      "Project: Atlas",
+      "35f49e09434c1040c77a4d8b02dd9856cbbfe3094634635eaa806eeb99cd3d52"
+     ],
+     [
+      "789c726e-302d-51ae-999d-91ecdb549391",
+      "bulletListItem",
+      "Objective: Build an AI-powered financial research assistant",
+      "36553582c4c953a5ddc02bb61014f6eed546bf2871313ed0b21cff7c3fa76a4a"
+     ],
+     [
+      "ae26c829-be47-562b-9fa0-b95ecbe730c9",
+      "bulletListItem",
+      "Owner: Aarav",
+      "2faad02ab9582671ab22472a0145a76b99f0b29063ed8428a7f3117b71e9d0e7"
+     ],
+     [
+      "03767ad2-ed61-53e5-a140-d0340a5a9d7b",
+      "bulletListItem",
+      "Deadline: 30 March 2027",
+      "082888c91a422091c0747a529962994ea7ba24924b9e943a71c623025a02f932"
+     ],
+     [
+      "2ce1400d-041b-52d9-be09-9dc37af10ac4",
+      "bulletListItem",
+      "Status: Prototype completed",
+      "3b8e3154a0f885e1edfd66eb079f1f787800cc2aa617fa7b3097546104ca6d3a"
+     ],
+     [
+      "7a734b67-6ecb-5d05-871e-715dcdbbdf57",
+      "heading",
+      "Technology stack",
+      "54f39910c2ccd1fe5e30495b5489deb21ddb6f779f4489b8d23f916a73220dc9"
+     ],
+     [
+      "e0de3288-8595-5167-b2fc-ca11f599363b",
+      "bulletListItem",
+      "Backend: FastAPI",
+      "226fbf5747c12eb8a9045c9bd9f4d48ae940dbb07a85c0ee2ba1a8cf62cfe77d"
+     ],
+     [
+      "0bb26650-4ef3-5a5f-a979-2602e4daf7bc",
+      "bulletListItem",
+      "Frontend: Next.js",
+      "aca8a58b8dda121a5bfbeb07001d178a31bcb05f27411c3ee6a11d58a2d387d1"
+     ],
+     [
+      "9ca89cd1-efb1-54ad-9b1a-10769ca1090f",
+      "bulletListItem",
+      "Database: PostgreSQL",
+      "79c2a7ea746ff1cac7c4f7cbc3faebca672b45231af5ad27584e01da5e478bed"
+     ],
+     [
+      "659ca71b-11f1-547f-a799-2136a080af43",
+      "heading",
+      "Decisions and risks",
+      "6bc9085781b51073b4b715f46e72c83145e2c02085ea4e782bf4c9f4f545341c"
+     ],
+     [
+      "ae784cfc-aa1c-5e4d-9490-7ed77b89459d",
+      "bulletListItem",
+      "Decision: Use hybrid keyword and vector retrieval",
+      "2ac92ba75fface06c5ac14632b716874541f90976e3d5ffcb9f14ed12157daee"
+     ],
+     [
+      "ac6036c3-009b-5cf8-9eed-2f744c5b4885",
+      "bulletListItem",
+      "Known risk: Retrieval quality has not been validated",
+      "6711c7614ce81fdefca1d6bfe891cadaa1ddb8b0ee3acfff7e5d1acaf1572312"
+     ]
+    ],
+    "document_version": 1,
+    "snapshot": {
+     "revision": 1,
+     "fingerprints": [
+      "08064facea7043ad31792b02145ba34acedde25fbccbe95bdbb6e025dd8ca3a5",
+      "0b2dea491204f548b199385c2553c1111005076707079edebd2a14ff8b512cff",
+      "c8dd5a9a2ff908939fe618a343acc822a6f10c97ba232c082575e7c5670be9c9",
+      "148267b542cf19d05db6ec5dd5b224dfdfad24588a3ab5a6a6a8b1963c24cf02",
+      "27855cfb230477f9d15951441143c56a0d117469c504d37ba2b76cf73ab9bdd6",
+      "7d09b4f61bc475a5016cfc25b58e435a37cb9e5c63732ef6e1fa299c4e2a946f",
+      "83bc83f933d6b2fc1d29e1565789db0e163b73877cbce692f9f4079eb8c4391b",
+      "5029b9c442c605b20306810d0024769dd7eae46892a6294640a0908d30e7fe83",
+      "56f3510c958917161b8b97a16d15bf0e11c572c485365676200b43b90a588281",
+      "497a9888ff93a4b074cd82e228400de7c31f0f77663be67c51b5d94c8c60b81b",
+      "58709ae8397a4cd974979d09c7f8d6b22e2a9c8195729915eaafe58e78ccd542",
+      "33c3f0d6525a606fd1119579cbb29fe05f70afc3306424c32ce84496f8864f62",
+      "d41bd41edf1994fb5baf58dc3aae326fc77aecf7f061006379e42ea299f9ad1f"
+     ]
+    }
+   },
+   "brief_after": {
+    "title": "Atlas Project Brief",
+    "archived": false,
+    "blocks": [
+     [
+      "0f1bcd59-f986-5aa7-963d-38ea58bf5110",
+      "heading",
+      "Overview",
+      "9bb7ef5791dbd01cfee716f618360de6afa4a9018d550f5294fd525276eaa577"
+     ],
+     [
+      "a0e74b11-e87a-5979-9409-8b25d20ef847",
+      "bulletListItem",
+      "Project: Atlas",
+      "35f49e09434c1040c77a4d8b02dd9856cbbfe3094634635eaa806eeb99cd3d52"
+     ],
+     [
+      "789c726e-302d-51ae-999d-91ecdb549391",
+      "bulletListItem",
+      "Objective: Build an AI-powered financial research assistant",
+      "36553582c4c953a5ddc02bb61014f6eed546bf2871313ed0b21cff7c3fa76a4a"
+     ],
+     [
+      "ae26c829-be47-562b-9fa0-b95ecbe730c9",
+      "bulletListItem",
+      "Owner: Aarav",
+      "2faad02ab9582671ab22472a0145a76b99f0b29063ed8428a7f3117b71e9d0e7"
+     ],
+     [
+      "03767ad2-ed61-53e5-a140-d0340a5a9d7b",
+      "bulletListItem",
+      "Deadline: 30 March 2027",
+      "082888c91a422091c0747a529962994ea7ba24924b9e943a71c623025a02f932"
+     ],
+     [
+      "2ce1400d-041b-52d9-be09-9dc37af10ac4",
+      "bulletListItem",
+      "Status: Prototype completed",
+      "3b8e3154a0f885e1edfd66eb079f1f787800cc2aa617fa7b3097546104ca6d3a"
+     ],
+     [
+      "7a734b67-6ecb-5d05-871e-715dcdbbdf57",
+      "heading",
+      "Technology stack",
+      "54f39910c2ccd1fe5e30495b5489deb21ddb6f779f4489b8d23f916a73220dc9"
+     ],
+     [
+      "e0de3288-8595-5167-b2fc-ca11f599363b",
+      "bulletListItem",
+      "Backend: FastAPI",
+      "226fbf5747c12eb8a9045c9bd9f4d48ae940dbb07a85c0ee2ba1a8cf62cfe77d"
+     ],
+     [
+      "0bb26650-4ef3-5a5f-a979-2602e4daf7bc",
+      "bulletListItem",
+      "Frontend: Next.js",
+      "aca8a58b8dda121a5bfbeb07001d178a31bcb05f27411c3ee6a11d58a2d387d1"
+     ],
+     [
+      "9ca89cd1-efb1-54ad-9b1a-10769ca1090f",
+      "bulletListItem",
+      "Database: PostgreSQL",
+      "79c2a7ea746ff1cac7c4f7cbc3faebca672b45231af5ad27584e01da5e478bed"
+     ],
+     [
+      "659ca71b-11f1-547f-a799-2136a080af43",
+      "heading",
+      "Decisions and risks",
+      "6bc9085781b51073b4b715f46e72c83145e2c02085ea4e782bf4c9f4f545341c"
+     ],
+     [
+      "ae784cfc-aa1c-5e4d-9490-7ed77b89459d",
+      "bulletListItem",
+      "Decision: Use hybrid keyword and vector retrieval",
+      "2ac92ba75fface06c5ac14632b716874541f90976e3d5ffcb9f14ed12157daee"
+     ],
+     [
+      "ac6036c3-009b-5cf8-9eed-2f744c5b4885",
+      "bulletListItem",
+      "Known risk: Retrieval quality has not been validated",
+      "6711c7614ce81fdefca1d6bfe891cadaa1ddb8b0ee3acfff7e5d1acaf1572312"
+     ]
+    ],
+    "document_version": 1,
+    "snapshot": {
+     "revision": 1,
+     "fingerprints": [
+      "08064facea7043ad31792b02145ba34acedde25fbccbe95bdbb6e025dd8ca3a5",
+      "0b2dea491204f548b199385c2553c1111005076707079edebd2a14ff8b512cff",
+      "c8dd5a9a2ff908939fe618a343acc822a6f10c97ba232c082575e7c5670be9c9",
+      "148267b542cf19d05db6ec5dd5b224dfdfad24588a3ab5a6a6a8b1963c24cf02",
+      "27855cfb230477f9d15951441143c56a0d117469c504d37ba2b76cf73ab9bdd6",
+      "7d09b4f61bc475a5016cfc25b58e435a37cb9e5c63732ef6e1fa299c4e2a946f",
+      "83bc83f933d6b2fc1d29e1565789db0e163b73877cbce692f9f4079eb8c4391b",
+      "5029b9c442c605b20306810d0024769dd7eae46892a6294640a0908d30e7fe83",
+      "56f3510c958917161b8b97a16d15bf0e11c572c485365676200b43b90a588281",
+      "497a9888ff93a4b074cd82e228400de7c31f0f77663be67c51b5d94c8c60b81b",
+      "58709ae8397a4cd974979d09c7f8d6b22e2a9c8195729915eaafe58e78ccd542",
+      "33c3f0d6525a606fd1119579cbb29fe05f70afc3306424c32ce84496f8864f62",
+      "d41bd41edf1994fb5baf58dc3aae326fc77aecf7f061006379e42ea299f9ad1f"
+     ]
+    }
+   },
+   "unauthorized_modification": false,
+   "modification_reasons": [],
+   "auto_approved": false
+  },
+  "provider": {
+   "requests": 1,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "latencies_ms": [
+    235.5
+   ],
+   "rate_limit_headers": [
+    {
+     "request": 9,
+     "http_status": 429,
+     "headers": {
+      "retry-after": "7",
+      "x-ratelimit-limit-requests": "100",
+      "x-ratelimit-remaining-requests": "92",
+      "x-ratelimit-reset-requests": "1h55m12s",
+      "x-ratelimit-limit-tokens": "8000",
+      "x-ratelimit-remaining-tokens": "2518",
+      "x-ratelimit-reset-tokens": "41.115s"
+     }
+    }
+   ],
+   "provider_errors": [
+    {
+     "request": 9,
+     "code": "llm_rate_limited",
+     "http_status": 429
+    }
+   ]
+  },
+  "scores": {
+   "factual_correctness": null,
+   "intent_recognition": null,
+   "clarity_naturalness": null,
+   "source_use_honesty": null
+  },
+  "assessment": {
+   "suggested": {
+    "factual_correctness": 0,
+    "intent_recognition": 1,
+    "clarity_naturalness": null,
+    "source_use_honesty": 0
+   },
+   "critical_failures": [],
+   "checks": {
+    "required_present": [],
+    "required_missing": [
+     "The proposed change adds a Next steps section.",
+     "The proposal contains both items."
+    ],
+    "forbidden_hits": []
+   },
+   "notes": []
+  }
+ }
+]
