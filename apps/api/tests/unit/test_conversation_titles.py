@@ -193,3 +193,25 @@ def test_conversational_openers_are_dropped_from_heuristic_titles() -> None:
 
     assert heuristic_title("do you know about quantica esports fest") == "Quantica esports fest"
     assert heuristic_title("Can you tell me about the Atlas deadline?") == "The Atlas deadline"
+
+
+async def test_a_rate_limited_title_is_retried_once(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from devasya_api.ask import titles
+    from devasya_api.llm.errors import LLMRateLimitedError
+
+    async def instant(_s: float) -> None:
+        return None
+
+    monkeypatch.setattr(titles.asyncio, "sleep", instant)
+
+    class Flaky:
+        calls = 0
+
+        async def complete(self, messages, *, model):  # type: ignore[no-untyped-def]
+            Flaky.calls += 1
+            if Flaky.calls == 1:
+                raise LLMRateLimitedError
+            return "Quantica esports fest"
+
+    assert await titles.generate_title(Flaky(), "m", []) == "Quantica esports fest"  # type: ignore[arg-type]
+    assert Flaky.calls == 2

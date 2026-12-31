@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from devasya_api.core.config import Settings
 from devasya_api.db.rls import set_request_context
+from devasya_api.llm.errors import LLMRateLimitedError
 from devasya_api.llm.openai_compatible import OpenAICompatibleProvider
 from devasya_api.llm.protocols import ChatMessage, LLMProvider
 from devasya_api.services import conversations
@@ -30,6 +31,7 @@ logger = logging.getLogger("devasya_api.ask.titles")
 TITLE_MAX_TOKENS = 200  # gpt-oss reasons first; low effort keeps this small
 GROQ_TITLE_MODEL = "openai/gpt-oss-20b"
 TITLE_TIMEOUT_SECONDS = 8.0
+TITLE_RATE_LIMIT_WAIT_SECONDS = 20.0
 _MAX_QUESTION_CHARS = 500
 _MAX_ANSWER_CHARS = 800
 _CITATION = re.compile(r"\s*\[S\d+\]")
@@ -99,8 +101,15 @@ async def generate_title(
 ) -> str | None:
     """One completion within ``TITLE_TIMEOUT_SECONDS``; ``None`` on any failure."""
     try:
-        async with asyncio.timeout(TITLE_TIMEOUT_SECONDS):
-            raw = await llm.complete(messages, model=model)
+        try:
+            async with asyncio.timeout(TITLE_TIMEOUT_SECONDS):
+                raw = await llm.complete(messages, model=model)
+        except LLMRateLimitedError:
+            # Free tiers limit tokens per minute; the title is in the background, so wait
+            # for the window to move once rather than keep the first-message title.
+            await asyncio.sleep(TITLE_RATE_LIMIT_WAIT_SECONDS)
+            async with asyncio.timeout(TITLE_TIMEOUT_SECONDS):
+                raw = await llm.complete(messages, model=model)
     except Exception as exc:  # noqa: BLE001 - provider errors must never surface
         logger.warning("conversation title failed", extra={"error_type": type(exc).__name__})
         return None
