@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 
 import { Badge } from "@devasya/ui/components/badge";
 import { Button } from "@devasya/ui/components/button";
+import { SuccessCheck } from "@devasya/ui/components/success-check";
 import {
   Dialog,
   DialogContent,
@@ -82,7 +83,12 @@ export function ChangesetReview({
   const query = useChangeset(changesetId);
   const decide = useDecideChangeset(changesetId);
   const [confirm, setConfirm] = useState<Decision | null>(null);
-  const [outcome, setOutcome] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [outcome, setOutcome] = useState<{
+    tone: "ok" | "error";
+    text: string;
+    /** The change was applied: shown with a small check. */
+    applied?: boolean;
+  } | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
 
   if (query.isPending) {
@@ -117,6 +123,7 @@ export function ChangesetReview({
       onSuccess: (result) =>
         setOutcome({
           tone: "ok",
+          applied: decision === "approve" && result.status === "applied",
           text:
             decision === "approve"
               ? result.status === "applied"
@@ -232,6 +239,7 @@ export function ChangesetReview({
       <div className="flex flex-wrap items-center gap-2">
         {canApprove(detail) ? (
           <Button
+            variant="brand"
             disabled={busy}
             onClick={(event) => request("approve", event.currentTarget)}
             data-testid="changeset-approve"
@@ -284,9 +292,12 @@ export function ChangesetReview({
         aria-live="polite"
         data-testid="changeset-outcome"
         className={
-          outcome?.tone === "error" ? "text-destructive text-sm" : "text-muted-foreground text-sm"
+          outcome?.tone === "error"
+            ? "text-destructive text-sm"
+            : "text-muted-foreground flex items-center gap-2 text-sm"
         }
       >
+        {outcome?.applied ? <SuccessCheck /> : null}
         {outcome?.text ?? ""}
       </p>
 

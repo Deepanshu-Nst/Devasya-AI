@@ -300,7 +300,7 @@ export function Composer({
 
       <div
         data-testid="composer-box"
-        className="bg-surface focus-within:border-ring/70 focus-within:ring-ring/15 flex flex-col gap-1 rounded-3xl border p-2 shadow-md transition-[border-color,box-shadow] duration-200 focus-within:ring-4"
+        className="bg-surface focus-within:border-brand-gradient focus-within:shadow-glow flex flex-col gap-1 rounded-3xl border p-2 shadow-md transition-[border-color,box-shadow] duration-200"
       >
         {voice.open ? (
           <VoiceBar voice={voice} />
@@ -376,7 +376,7 @@ export function Composer({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="rounded-full"
+                className="hover:border-accent/50 rounded-full"
                 onClick={onStop}
                 data-testid="ask-stop"
               >
@@ -386,7 +386,8 @@ export function Composer({
               <Button
                 type="submit"
                 size="icon"
-                className="disabled:bg-muted disabled:text-subtle-foreground size-8 rounded-full disabled:opacity-100 disabled:shadow-none"
+                variant="brand"
+                className="group/send disabled:bg-muted disabled:text-subtle-foreground size-8 rounded-full active:scale-90 disabled:bg-none disabled:opacity-100 disabled:shadow-none"
                 disabled={!canSend}
                 aria-label={busy ? "Working" : "Send"}
                 data-testid="ask-send"
@@ -394,7 +395,11 @@ export function Composer({
                 {busy ? (
                   <Spinner label="Working" />
                 ) : (
-                  <ArrowUp className="size-4" strokeWidth={2.25} aria-hidden="true" />
+                  <ArrowUp
+                    className="ease-spring size-4 transition-transform duration-200 group-hover/send:-translate-y-0.5"
+                    strokeWidth={2.4}
+                    aria-hidden="true"
+                  />
                 )}
               </Button>
             )}

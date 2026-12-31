@@ -17,16 +17,16 @@ export function Topbar() {
   const isApple = useIsApplePlatform();
 
   return (
-    <header className="bg-background/85 border-border/70 supports-[backdrop-filter]:bg-background/70 z-10 flex h-12 shrink-0 items-center gap-2 border-b px-3 backdrop-blur-md sm:px-4">
+    <header className="bg-background/80 border-border/60 supports-[backdrop-filter]:bg-background/55 z-10 flex h-12 shrink-0 items-center gap-2 border-b px-3 backdrop-blur-md sm:px-4">
       <MobileNav />
       <button
         type="button"
         aria-label="Search and commands"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => setPaletteOpen(true)}
-        className="bg-surface-muted text-muted-foreground hover:bg-surface hover:border-border hover:text-foreground focus-visible:ring-ring flex h-8 w-full max-w-xs items-center gap-2 rounded-lg border border-transparent px-2.5 text-sm transition-colors outline-none focus-visible:ring-2"
+        className="group bg-surface-muted/80 text-muted-foreground hover:bg-surface hover:border-border hover:text-foreground focus-visible:ring-ring flex h-8 w-full max-w-xs items-center gap-2 rounded-lg border border-transparent px-2.5 text-sm transition-colors outline-none hover:shadow-xs focus-visible:ring-2"
       >
-        <Search className="size-4" aria-hidden="true" />
+        <Search className="group-hover:text-accent size-4 transition-colors" aria-hidden="true" />
         <span className="flex-1 text-left">Search or jump to…</span>
         {/* Touch screens have no keyboard shortcut to show. */}
         <Kbd className="bg-surface hidden sm:inline-flex">{isApple ? "⌘K" : "Ctrl K"}</Kbd>

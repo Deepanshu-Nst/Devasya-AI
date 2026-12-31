@@ -10,6 +10,7 @@ import { cn } from "@devasya/ui/lib/utils";
 
 import { useConversationList } from "../ask/use-conversations";
 import { activeConversationIdFromPath } from "./nav-config";
+import { activeIndicator } from "./nav-styles";
 
 export const RECENT_CONVERSATION_LIMIT = 8;
 
@@ -29,7 +30,7 @@ export function NewConversationButton({
       className={
         collapsed
           ? "size-8 self-center"
-          : "h-9 justify-start gap-2.5 px-2.5 text-sm hover:shadow-sm"
+          : "group hover:border-brand-gradient hover:shadow-glow h-9 justify-start gap-2.5 px-2.5 text-sm"
       }
     >
       <Link
@@ -38,7 +39,10 @@ export function NewConversationButton({
         aria-label="New conversation"
         data-testid="sidebar-new-conversation"
       >
-        <MessageSquarePlus className="text-accent" aria-hidden="true" />
+        <MessageSquarePlus
+          className="text-accent transition-transform duration-200 group-hover:scale-110"
+          aria-hidden="true"
+        />
         {collapsed ? null : "New conversation"}
       </Link>
     </Button>
@@ -95,8 +99,9 @@ export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) 
       data-testid="recent-conversations"
       className="flex min-h-0 flex-1 flex-col gap-1.5"
     >
-      <h2 className="text-subtle-foreground text-2xs px-2.5 font-semibold tracking-wider uppercase">
+      <h2 className="text-subtle-foreground text-2xs flex items-center gap-2 px-2.5 font-semibold tracking-wider uppercase">
         Recent
+        <span aria-hidden="true" className="bg-sidebar-border h-px flex-1" />
       </h2>
       <ul className="flex min-h-0 flex-col gap-px overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-12px),transparent)] pb-2">
         {items.map((item) => {
@@ -111,9 +116,9 @@ export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) 
                 data-testid="recent-conversation"
                 title={title}
                 className={cn(
-                  "focus-visible:ring-ring block h-8 truncate rounded-lg px-2.5 text-sm leading-8 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset",
+                  "focus-visible:ring-ring relative block h-8 truncate rounded-lg px-2.5 text-sm leading-8 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset",
                   active
-                    ? "bg-sidebar-accent text-foreground font-medium"
+                    ? cn("bg-sidebar-accent text-foreground font-medium", activeIndicator("inset"))
                     : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-foreground",
                 )}
               >

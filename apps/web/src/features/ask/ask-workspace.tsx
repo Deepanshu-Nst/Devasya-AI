@@ -21,6 +21,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { Aurora } from "@devasya/ui/components/aurora";
+import { BrandMark } from "@devasya/ui/components/brand-mark";
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
@@ -49,12 +51,25 @@ export const STARTERS: readonly { label: string; text: string }[] = [
   { label: "Update a page", text: "Update the project page with " },
 ];
 
-const STARTER_ICONS: Record<string, LucideIcon> = {
-  "Explain a concept simply": Lightbulb,
-  "Save a note": NotebookPen,
-  "What's in my workspace?": Library,
-  "Update a page": FilePen,
+const STARTER_DETAILS: Record<string, { icon: LucideIcon; description: string }> = {
+  "Explain a concept simply": { icon: Lightbulb, description: "Plain words and an example" },
+  "Save a note": { icon: NotebookPen, description: "Keep a thought as a page" },
+  "What's in my workspace?": { icon: Library, description: "A quick tour of your pages" },
+  "Update a page": { icon: FilePen, description: "Propose an edit you approve" },
 };
+
+/** The greeting with the person's name in the brand gradient. Same text as `greeting()`. */
+function Greeting({ hour, name }: { hour: number | null; name: string | null }) {
+  const text = greeting(hour, name);
+  const suffix = name ? `, ${name}` : null;
+  if (!suffix || !text.endsWith(suffix)) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, -name!.length)}
+      <span className="text-brand-gradient">{name}</span>
+    </>
+  );
+}
 
 export function firstName(name: string | null | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0];
@@ -147,12 +162,18 @@ function PendingReview() {
     <Link
       href={"/review" as Route}
       data-testid="pending-review"
-      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit items-center justify-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors outline-none focus-visible:ring-2"
+      className="text-muted-foreground hover:text-foreground hover:bg-surface hover:border-border focus-visible:ring-ring group mx-auto flex w-fit items-center justify-center gap-2 rounded-full border border-transparent px-3 py-1 text-sm transition-colors outline-none hover:shadow-xs focus-visible:ring-2"
     >
-      <span aria-hidden="true" className="bg-accent size-1.5 rounded-full" />
+      <span aria-hidden="true" className="relative flex size-2">
+        <span className="bg-accent/40 absolute inset-0 animate-ping rounded-full motion-reduce:hidden" />
+        <span className="bg-brand-gradient relative size-2 rounded-full" />
+      </span>
       {count}
       {more} {count === 1 && !more ? "change" : "changes"} waiting for review
-      <ArrowRight className="size-3.5" aria-hidden="true" />
+      <ArrowRight
+        className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
     </Link>
   );
 }
@@ -334,26 +355,44 @@ function ChatSurface({
           data-testid="ask-landing"
           className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pt-8 pb-[max(2rem,10vh)] sm:px-6"
         >
-          <div className="animate-rise flex w-full max-w-[45rem] flex-col gap-6">
-            <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex w-full max-w-[45rem] flex-col gap-6">
+            <div className="relative flex flex-col items-center gap-2 pt-2 text-center">
+              <Aurora className="inset-x-0 -inset-y-16 [mask-image:radial-gradient(closest-side,black,transparent)] opacity-80" />
+              <span className="animate-scale-in relative mb-2 flex">
+                <span
+                  aria-hidden="true"
+                  className="bg-brand-gradient animate-glow absolute -inset-1.5 rounded-2xl opacity-50 blur-lg"
+                />
+                <BrandMark className="relative size-10 drop-shadow-md" />
+              </span>
               <h1
-                className="text-display font-semibold text-balance sm:text-[2.25rem]"
+                className="animate-fade-rise text-display relative font-semibold text-balance sm:text-[2.375rem]"
                 data-testid="ask-greeting"
               >
-                {greeting(hour, name)}
+                <Greeting hour={hour} name={name} />
               </h1>
-              <p className="text-muted-foreground text-base">What can I help with?</p>
+              <p className="animate-fade-rise text-muted-foreground relative text-base [animation-delay:60ms]">
+                What can I help with?
+              </p>
             </div>
             {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
-            {composer}
-            <ul aria-label="Suggestions" className="flex flex-wrap justify-center gap-2">
-              {STARTERS.map((starter) => {
-                const Icon = STARTER_ICONS[starter.label];
+            <div className="animate-fade-rise relative [animation-delay:120ms]">{composer}</div>
+            <ul aria-label="Suggestions" className="grid gap-2 sm:grid-cols-2">
+              {STARTERS.map((starter, index) => {
+                const detail = STARTER_DETAILS[starter.label];
+                const Icon = detail?.icon;
+                const descriptionId = `starter-${index}-description`;
                 return (
-                  <li key={starter.label}>
+                  <li
+                    key={starter.label}
+                    className="animate-fade-rise"
+                    style={{ animationDelay: `${180 + index * 50}ms` }}
+                  >
                     <button
                       type="button"
                       data-testid="starter-suggestion"
+                      aria-label={starter.label}
+                      aria-describedby={detail ? descriptionId : undefined}
                       onClick={() => {
                         setDraft(starter.text);
                         actions.clearError();
@@ -364,10 +403,28 @@ function ChatSurface({
                           el.setSelectionRange(el.value.length, el.value.length);
                         });
                       }}
-                      className="text-muted-foreground hover:text-foreground hover:border-border-strong bg-surface hover:bg-surface-muted focus-visible:ring-ring inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] shadow-xs transition-colors outline-none focus-visible:ring-2"
+                      className="group bg-surface/80 hover:border-brand-gradient focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-[transform,box-shadow,border-color] duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 active:translate-y-0 active:scale-[0.99]"
                     >
-                      {Icon ? <Icon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
-                      {starter.label}
+                      {Icon ? (
+                        <span className="bg-accent-subtle text-accent ease-spring flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                      ) : null}
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-foreground text-sm font-medium">{starter.label}</span>
+                        {detail ? (
+                          <span
+                            id={descriptionId}
+                            className="text-muted-foreground truncate text-xs"
+                          >
+                            {detail.description}
+                          </span>
+                        ) : null}
+                      </span>
+                      <ArrowRight
+                        className="text-subtle-foreground group-hover:text-accent size-4 shrink-0 -translate-x-1 opacity-0 transition-[opacity,transform,color] duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+                        aria-hidden="true"
+                      />
                     </button>
                   </li>
                 );

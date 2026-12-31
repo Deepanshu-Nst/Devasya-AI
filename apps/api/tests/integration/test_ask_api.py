@@ -53,7 +53,8 @@ async def test_json_happy_path_persists_messages_and_citations(ask_env: AskEnv) 
     assert 0 < len(citation["excerpt"]) <= 300
 
     detail = await _detail(ask_env, ask_env.owner, body["conversation_id"])
-    assert detail["conversation"]["title"] == QUESTION
+    # Automatic heuristic title (no LLM title provider here): first sentence, no "?".
+    assert detail["conversation"]["title"] == "How does reciprocal rank fusion work"
     assert [m["role"] for m in detail["messages"]] == ["user", "assistant"]
     assert detail["messages"][1] == assistant
 

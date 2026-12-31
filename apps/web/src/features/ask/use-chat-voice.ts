@@ -11,6 +11,7 @@ import { isSessionOpen, type TalkState } from "../talk/state";
 import { useTalkSession } from "../talk/use-talk-session";
 import { useWorkspaceScope } from "../workspace/use-workspace";
 import { interpretMessage, matchVoiceReply, type RoutedMessage } from "./route-message";
+import { useTitleRefresh } from "./use-title-refresh";
 
 export const MIC_BLOCKED = "Microphone access is blocked. Allow it in your browser settings.";
 
@@ -88,6 +89,7 @@ export function useChatVoice({
 }) {
   const scope = useWorkspaceScope();
   const queryClient = useQueryClient();
+  const scheduleTitleRefresh = useTitleRefresh();
   const { controller, state } = useTalkSession(workspaceId);
   const handled = useRef(new Set<number>());
   const routed = useRef(new Set<string>());
@@ -124,10 +126,14 @@ export function useChatVoice({
         void queryClient.invalidateQueries({
           queryKey: queryKeys.conversation(scope.userId, scope.workspaceId, id),
         });
-        if (routeConversation.current === null) onConversationRef.current(id);
+        if (routeConversation.current === null) {
+          onConversationRef.current(id);
+          // A voice turn started this conversation: its generated title lands shortly after.
+          if (turn.status === "done") scheduleTitleRefresh(id);
+        }
       }
     }
-  }, [state.turns, state.conversationId, queryClient, scope]);
+  }, [state.turns, state.conversationId, queryClient, scope, scheduleTitleRefresh]);
 
   /** Answers through the voice Ask pipeline; a spoken turn still running is stopped first. */
   const answer = useCallback(

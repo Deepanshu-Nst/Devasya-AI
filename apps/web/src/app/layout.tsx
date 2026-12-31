@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
+import { ACCENT_INIT_SCRIPT } from "@/features/settings/accent-theme";
 
 import "./globals.css";
 
@@ -22,8 +23,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfbfc" },
-    { media: "(prefers-color-scheme: dark)", color: "#14151b" },
+    { media: "(prefers-color-scheme: light)", color: "#fcfbfe" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0e17" },
   ],
 };
 
@@ -37,7 +38,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
-      <head>{nonce ? <meta name="csp-nonce" content={nonce} /> : null}</head>
+      <head>
+        {nonce ? <meta name="csp-nonce" content={nonce} /> : null}
+        {/* Applies the stored accent theme before first paint (see accent-theme.ts). */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: ACCENT_INIT_SCRIPT }}
+        />
+      </head>
       <body>
         <Providers nonce={nonce}>{children}</Providers>
       </body>

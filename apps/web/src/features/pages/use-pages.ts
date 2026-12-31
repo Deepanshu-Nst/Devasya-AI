@@ -102,6 +102,37 @@ export function useRenamePage() {
   });
 }
 
+/** Sets or clears (null) a page's emoji icon; optimistic like rename. */
+export function useSetPageIcon() {
+  const scope = useWorkspaceScope();
+  const queryClient = useQueryClient();
+  return useMutation<PageDetail, Error, { pageId: string; icon: string | null }, RenameContext>({
+    mutationFn: ({ pageId, icon }) => updatePage(requireScope(scope).workspaceId, pageId, { icon }),
+    onMutate: async ({ pageId, icon }) => {
+      const s = requireScope(scope);
+      const pagesKey = queryKeys.pages(s.userId, s.workspaceId);
+      await queryClient.cancelQueries({ queryKey: pagesKey });
+      const snapshot = queryClient.getQueriesData({ queryKey: pagesKey });
+      queryClient.setQueriesData<PageNode[]>(
+        { queryKey: queryKeys.pageTrees(s.userId, s.workspaceId) },
+        (old) => old?.map((node) => (node.id === pageId ? { ...node, icon } : node)),
+      );
+      queryClient.setQueryData<PageDetail>(
+        queryKeys.pageDetail(s.userId, s.workspaceId, pageId),
+        (old) => (old ? { ...old, icon } : old),
+      );
+      return { snapshot };
+    },
+    onError: (_error, _vars, context) => {
+      for (const [key, data] of context?.snapshot ?? []) queryClient.setQueryData(key, data);
+    },
+    onSettled: () => {
+      const s = requireScope(scope);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.pages(s.userId, s.workspaceId) });
+    },
+  });
+}
+
 export function useMovePage() {
   const scope = useWorkspaceScope();
   const queryClient = useQueryClient();

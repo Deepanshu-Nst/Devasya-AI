@@ -175,6 +175,27 @@ export function planFor(request: string): { title: string; tool: string | null }
   );
 }
 
+/** Conversation-title prompt (apps/api ask/titles.py): a short title from the question. */
+export function isTitleRequest(messages: ChatMessage[]): boolean {
+  const system = messages.find((m) => m.role === "system")?.content ?? "";
+  return system.startsWith("You name chat conversations");
+}
+
+export function buildTitle(messages: ChatMessage[]): string {
+  const user = messages.find((m) => m.role === "user")?.content ?? "";
+  const question = /<user_message>\n([\s\S]*?)\n<\/user_message>/.exec(user)?.[1] ?? "";
+  const words = question
+    .replace(/\[\[[^\]]*\]\]/g, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .split(/\s+/)
+    .filter(
+      (w) =>
+        w.length > 2 && !/^(what|when|where|who|why|how|does|the|and|for|about|tell)$/i.test(w),
+    )
+    .slice(0, 4);
+  return words.length > 0 ? `Simulated title: ${words.join(" ")}` : "Greeting";
+}
+
 export function isAgentRequest(messages: ChatMessage[]): boolean {
   const system = messages.find((m) => m.role === "system")?.content ?? "";
   return (
@@ -426,11 +447,13 @@ export async function startMockLlmServer(
     }
     stats.requests += 1;
     const messages = payload.messages ?? [];
-    const agent = isMultiAgentRequest(messages)
-      ? buildMultiAgentReply(messages)
-      : isAgentRequest(messages)
-        ? buildAgentReply(messages)
-        : null;
+    const agent = isTitleRequest(messages)
+      ? { text: buildTitle(messages), slow: false }
+      : isMultiAgentRequest(messages)
+        ? buildMultiAgentReply(messages)
+        : isAgentRequest(messages)
+          ? buildAgentReply(messages)
+          : null;
     if (agent?.slow) await sleep(1500);
     const { text, slow, error } = agent
       ? { text: agent.text, slow: false, error: false }

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileQuestion } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { Button } from "@devasya/ui/components/button";
 import { EmptyState } from "@devasya/ui/components/empty-state";
@@ -12,14 +12,20 @@ import { Spinner } from "@devasya/ui/components/spinner";
 
 import { env } from "@/lib/env";
 import { isApiError } from "@/lib/api/errors";
+import type { PageDetail } from "@/lib/api/schemas";
 import { queryKeys } from "@/lib/query-keys";
 import { getAccessToken } from "@/lib/supabase/access-token";
 
 import { focusBlock } from "../editor/focus-block";
 import { useSessionUser } from "../auth/session-provider";
 import { useWorkspaceState } from "../workspace/workspace-provider";
-import { PageTitleHeader } from "./page-header";
-import { usePage } from "./use-pages";
+import { PresenceAvatars } from "../editor/presence-avatars";
+import type { EditorStatus } from "../editor/types";
+import { IconPicker } from "./icon-picker";
+import { PageTitle, PageTopBar, SaveIndicator, usePageTitle } from "./page-header";
+import { PageMenu } from "./page-menu";
+import { pageStatus } from "./page-status";
+import { usePage, useSetPageIcon } from "./use-pages";
 
 // The editor is client-only (IndexedDB, WebSocket) and heavy: load it on demand, in one
 // step. Importing the editor root directly (not the `@/features/editor` wrapper, which has
@@ -38,6 +44,72 @@ const PageEditor = dynamic(
 
 function Centered({ children }: { children: React.ReactNode }) {
   return <div className="mx-auto w-full max-w-3xl">{children}</div>;
+}
+
+/**
+ * One open page, keyed by id so title and sync state never cross pages: a top bar
+ * (breadcrumb, the single save indicator, presence, page menu) above a centred
+ * document column with the icon, the title and the editor.
+ */
+function PageDocument({
+  page,
+  editorArea,
+  before,
+  renderEditor,
+}: {
+  page: PageDetail;
+  editorArea: RefObject<HTMLDivElement | null>;
+  before: React.ReactNode;
+  renderEditor: (onStatusChange: (status: EditorStatus) => void) => React.ReactNode;
+}) {
+  const title = usePageTitle(page);
+  const setIcon = useSetPageIcon();
+  const [editorStatus, setEditorStatus] = useState<EditorStatus | null>(null);
+  const status = pageStatus({ title: title.state, canEdit: page.can_edit, editor: editorStatus });
+  const focusDocument = () => {
+    editorArea.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus();
+  };
+  return (
+    <div className="flex w-full flex-col">
+      <PageTopBar page={page}>
+        <SaveIndicator status={status} titleState={title.state} />
+        {editorStatus && editorStatus.people.length > 0 ? (
+          <PresenceAvatars users={editorStatus.people} />
+        ) : null}
+        {page.can_edit ? <PageMenu page={page} /> : null}
+      </PageTopBar>
+      <article className="mx-auto flex w-full max-w-[828px] flex-col pt-8 pb-16 sm:px-[54px] sm:pt-14">
+        {before}
+        <header className="group/header flex flex-col gap-1 pb-3">
+          {page.can_edit ? (
+            <div className={page.icon ? "-ml-1.5" : "-ml-2 flex h-7 items-center"}>
+              <IconPicker
+                icon={page.icon}
+                onSelect={(icon) => setIcon.mutate({ pageId: page.id, icon })}
+              />
+            </div>
+          ) : page.icon ? (
+            <span aria-hidden="true" className="text-[3.25rem] leading-[4.5rem]">
+              {page.icon}
+            </span>
+          ) : null}
+          {setIcon.isError ? (
+            <p role="alert" className="text-destructive text-xs">
+              Could not change the icon.
+            </p>
+          ) : null}
+          <PageTitle
+            page={page}
+            title={title.title}
+            onChange={title.change}
+            onBlur={title.flush}
+            onEnter={focusDocument}
+          />
+        </header>
+        <div ref={editorArea}>{renderEditor(setEditorStatus)}</div>
+      </article>
+    </div>
+  );
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -143,23 +215,28 @@ export function PageView({ pageId, target = {} }: { pageId: string; target?: Pag
   const page = query.data;
   const name = workspace.profile.display_name ?? user.displayName ?? user.email ?? "Unknown user";
   return (
-    <Centered>
-      {conversationId ? (
-        <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
-          <Link href={`/ask/${conversationId}`} data-testid="back-to-conversation">
-            <ArrowLeft aria-hidden="true" /> Back to conversation
-          </Link>
-        </Button>
-      ) : null}
-      {blockMissing ? (
-        <p role="status" className="text-muted-foreground mb-2 text-xs">
-          The cited passage could not be found. The page may have changed since the answer.
-        </p>
-      ) : null}
-      <PageTitleHeader key={page.id} page={page} />
-      <div ref={editorArea}>
+    <PageDocument
+      key={page.id}
+      page={page}
+      editorArea={editorArea}
+      before={
+        <>
+          {conversationId ? (
+            <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2.5 self-start">
+              <Link href={`/ask/${conversationId}`} data-testid="back-to-conversation">
+                <ArrowLeft aria-hidden="true" /> Back to conversation
+              </Link>
+            </Button>
+          ) : null}
+          {blockMissing ? (
+            <p role="status" className="text-muted-foreground mb-4 text-xs">
+              The cited passage could not be found. The page may have changed since the answer.
+            </p>
+          ) : null}
+        </>
+      }
+      renderEditor={(onStatusChange) => (
         <PageEditor
-          key={page.id}
           workspaceId={page.workspace_id}
           pageId={page.id}
           documentName={page.document_name}
@@ -168,8 +245,9 @@ export function PageView({ pageId, target = {} }: { pageId: string; target?: Pag
           collabUrl={env.NEXT_PUBLIC_COLLAB_URL}
           getAccessToken={getAccessToken}
           onAccessChange={onAccessChange}
+          onStatusChange={onStatusChange}
         />
-      </div>
-    </Centered>
+      )}
+    />
   );
 }

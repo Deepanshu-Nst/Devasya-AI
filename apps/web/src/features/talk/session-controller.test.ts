@@ -244,6 +244,16 @@ describe("VoiceSessionController", () => {
     expect(contexts[0]!.close).toHaveBeenCalled();
   });
 
+  it("reports too many voice sessions as busy, not as a connection failure", async () => {
+    const { ApiError } = await import("@/lib/api/errors");
+    createSession.mockRejectedValueOnce(
+      new ApiError("x", "http", { status: 429, code: "too_many_sessions" }),
+    );
+    const controller = make();
+    await controller.start({ mode: "ask", voice: null });
+    expect(controller.getSnapshot().problem).toBe("busy");
+  });
+
   it("refuses a ws_url that is not the API origin", async () => {
     createSession.mockResolvedValueOnce({ ...ticket, ws_url: "ws://evil.test/ws" });
     const controller = make();

@@ -11,6 +11,9 @@ export const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/88",
         accent: "bg-accent text-accent-foreground shadow-xs hover:bg-accent/90",
+        /* The signature gradient: for the one primary action on a surface (send, sign in). */
+        brand:
+          "bg-brand-gradient text-on-brand shadow-sm hover:shadow-glow hover:brightness-[1.06]",
         outline:
           "border border-border-strong/70 bg-surface shadow-xs hover:border-border-strong hover:bg-surface-muted",
         secondary: "bg-secondary text-secondary-foreground hover:bg-muted",

@@ -67,6 +67,7 @@ function fatalProblem(error: unknown): SessionProblem | null {
   if (error instanceof FatalSessionError) return error.problem;
   if (error instanceof ApiError) {
     if (error.code === "voice_not_configured") return "not-configured";
+    if (error.code === "too_many_sessions" || error.code === "rate_limited") return "busy";
     if (error.kind !== "network" && (error.status ?? 500) < 500) return "connection-failed";
   }
   return null;

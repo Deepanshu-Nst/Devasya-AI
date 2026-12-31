@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertTriangle, ArrowUpRight, CheckCircle2, ListChecks } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, ListChecks } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
+import { SuccessCheck } from "@devasya/ui/components/success-check";
 import { cn } from "@devasya/ui/lib/utils";
 
 import type { AgentRun } from "@/lib/api/agents-schemas";
@@ -125,6 +126,70 @@ export function decidedChangesText(changesets: readonly ChangesetSummary[]): str
   return own.length === 1 ? `Change ${word}` : `All ${own.length} changes ${word}`;
 }
 
+const STEP_COUNT = 3;
+/** How many of the three steps (working, review, done) are reached in each phase. */
+const STEPS_REACHED: Record<TaskPhase, number> = {
+  working: 1,
+  review: 2,
+  done: 3,
+  failed: 3,
+  stopped: 1,
+};
+
+/** A thin bar along the top of the card: a sweep while working, filled as the task moves on. */
+function TaskProgressBar({ phase }: { phase: TaskPhase | null }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="task-progress"
+      data-phase={phase ?? "loading"}
+      className="bg-muted absolute inset-x-0 top-0 h-0.5 overflow-hidden"
+    >
+      {phase === "working" || phase === null ? (
+        <span className="bg-brand-gradient animate-progress absolute inset-y-0 left-0 w-2/5 rounded-full" />
+      ) : (
+        <span
+          className={cn(
+            "ease-soft absolute inset-y-0 left-0 transition-[width] duration-500",
+            phase === "review" && "bg-brand-gradient w-2/3",
+            phase === "done" && "bg-success w-full",
+            phase === "failed" && "bg-destructive/70 w-full",
+            phase === "stopped" && "bg-border-strong w-1/3",
+          )}
+        />
+      )}
+    </span>
+  );
+}
+
+/** Three step dots in the header; the current step pulses while it waits on someone. */
+function TaskSteps({ phase }: { phase: TaskPhase }) {
+  const reached = STEPS_REACHED[phase];
+  return (
+    <span aria-hidden="true" className="flex items-center gap-1">
+      {Array.from({ length: STEP_COUNT }, (_, index) => {
+        const done = index < reached;
+        const current = index === reached - 1 && (phase === "working" || phase === "review");
+        return (
+          <span
+            key={index}
+            className={cn(
+              "h-1.5 rounded-full transition-all duration-300",
+              current ? "w-3" : "w-1.5",
+              !done && "bg-border-strong",
+              done && phase === "failed" && "bg-destructive/70",
+              done && phase === "stopped" && "bg-muted-foreground/50",
+              done && phase === "done" && "bg-success",
+              done && (phase === "working" || phase === "review") && "bg-brand-gradient",
+              current && "animate-glow",
+            )}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
 /**
  * A task started from the chat: plain status, the result, and every change it proposes with
  * Approve / Reject (and Undo after applying), using the same changeset endpoints and cache
@@ -137,6 +202,7 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
   const readOnly = scope?.role != null && !canEditRole(scope.role);
 
   let body;
+  const phase = query.data ? taskPhase(query.data.run) : null;
   if (query.isPending) {
     body = (
       <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -173,7 +239,7 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
             phase === "failed" ? "text-destructive" : "text-muted-foreground",
           )}
         >
-          {phase === "working" ? <Spinner label="Working" /> : null}
+          {phase === "working" ? <Spinner label="Working" className="text-accent" /> : null}
           {phase === "review" ? (
             <span aria-hidden="true" className="relative flex size-2">
               <span className="bg-accent/40 absolute inset-0 animate-ping rounded-full" />
@@ -183,11 +249,9 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
           {phase === "stopped" ? (
             <span aria-hidden="true" className="bg-border-strong size-2 rounded-full" />
           ) : null}
-          {phase === "done" ? (
-            <CheckCircle2 className="text-success size-4" aria-hidden="true" />
-          ) : null}
+          {phase === "done" ? <SuccessCheck /> : null}
           {phase === "failed" ? <AlertTriangle className="size-4" aria-hidden="true" /> : null}
-          {taskStatusText(run)}
+          <span className={cn(phase === "working" && "shimmer-text")}>{taskStatusText(run)}</span>
           {decided ? (
             <span data-testid="task-decided" className="text-foreground">
               <span aria-hidden="true">· </span>
@@ -228,15 +292,20 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
       aria-label={request ? `Task: ${request}` : "Task"}
       data-testid="task-card"
       data-run-id={runId}
-      className="animate-rise bg-surface flex flex-col gap-3 overflow-hidden rounded-2xl border p-4 shadow-sm"
+      data-phase={phase ?? undefined}
+      className={cn(
+        "animate-scale-in bg-surface relative flex flex-col gap-3 overflow-hidden rounded-2xl border p-4 shadow-sm transition-shadow duration-300",
+        phase === "review" && "shadow-md",
+      )}
     >
+      <TaskProgressBar phase={query.isError ? "stopped" : phase} />
       <header className="flex items-center justify-between gap-3">
         <h3
           className="flex min-w-0 items-center gap-2.5 text-sm"
           title={request && request !== shortTitle ? request : undefined}
           data-testid="task-title"
         >
-          <span className="bg-accent-subtle text-accent flex size-6 shrink-0 items-center justify-center rounded-md">
+          <span className="bg-accent-subtle text-accent flex size-6 shrink-0 items-center justify-center rounded-lg">
             <ListChecks className="size-3.5" aria-hidden="true" />
           </span>
           <span className="shrink-0 font-semibold">Task</span>
@@ -247,13 +316,16 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
             </span>
           ) : null}
         </h3>
-        <Link
-          href={`/delegate/runs/${runId}` as Route}
-          data-testid="task-details"
-          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring -my-1 -mr-1.5 shrink-0 rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
-        >
-          Details
-        </Link>
+        <span className="flex shrink-0 items-center gap-2.5">
+          {phase ? <TaskSteps phase={phase} /> : null}
+          <Link
+            href={`/delegate/runs/${runId}` as Route}
+            data-testid="task-details"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring -my-1 -mr-1.5 shrink-0 rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
+          >
+            Details
+          </Link>
+        </span>
       </header>
       {body}
     </article>
@@ -335,8 +407,8 @@ export function InlineChange({ changesetId }: { changesetId: string }) {
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {detail.status === "applied" ? (
-          <span data-testid="task-applied" className="flex items-center gap-1.5">
-            <CheckCircle2 className="text-success size-4" aria-hidden="true" /> Applied
+          <span data-testid="task-applied" className="flex items-center gap-1.5 font-medium">
+            <SuccessCheck /> Applied
           </span>
         ) : (
           <span className="text-muted-foreground" data-testid="task-change-outcome">
@@ -364,6 +436,7 @@ export function InlineChange({ changesetId }: { changesetId: string }) {
             {canApprove(detail) ? (
               <Button
                 size="sm"
+                variant="brand"
                 disabled={busy}
                 data-testid="task-approve"
                 onClick={() => (isDestructive(detail) ? setConfirming(true) : run("approve"))}

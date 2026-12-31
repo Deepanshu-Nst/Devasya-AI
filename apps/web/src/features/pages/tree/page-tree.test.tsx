@@ -248,12 +248,26 @@ describe("PageTree", () => {
     );
   });
 
+  it("renames from the row's more-actions menu", async () => {
+    api.updatePage.mockResolvedValue(detail(node("b1", "Gamma")));
+    renderTree();
+    await screen.findByRole("tree");
+    await userEvent.click(screen.getByRole("button", { name: "More actions for Beta" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const input = await screen.findByRole("textbox", { name: "Page title" });
+    expect(input).toHaveFocus();
+    await userEvent.clear(input);
+    await userEvent.type(input, "Gamma{Enter}");
+    expect(api.updatePage).toHaveBeenCalledWith("ws-1", "b1", { title: "Gamma" });
+  });
+
   it("hides every editing affordance for viewers", async () => {
     workspace.role = "viewer";
     renderTree();
     const betaItem = await screen.findByRole("treeitem", { name: "Beta" });
     expect(screen.queryByRole("button", { name: "Create page" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Create a page inside/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /More actions for/ })).not.toBeInTheDocument();
     betaItem.focus();
     await userEvent.keyboard("{F2}{Delete}");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();

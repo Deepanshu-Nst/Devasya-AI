@@ -12,9 +12,21 @@ export const SYNC_LABELS: Record<SyncState, string> = {
   error: "No access",
 };
 
-export function SyncStatus({ state }: { state: SyncState }): JSX.Element {
+export function SyncStatus({
+  state,
+  announce = true,
+}: {
+  state: SyncState;
+  /** False when the host announces sync changes itself (one live region per status). */
+  announce?: boolean;
+}): JSX.Element {
   return (
-    <div className={styles.status} role="status" aria-live="polite" data-sync-state={state}>
+    <div
+      className={styles.status}
+      role="status"
+      aria-live={announce ? "polite" : "off"}
+      data-sync-state={state}
+    >
       <span className={styles.dot} aria-hidden="true" />
       <span>{SYNC_LABELS[state]}</span>
     </div>

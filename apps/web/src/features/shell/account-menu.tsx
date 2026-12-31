@@ -48,9 +48,9 @@ export function AccountMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Account menu for ${label}`}
-          className="focus-visible:ring-ring rounded-full outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring bg-brand-gradient hover:shadow-glow rounded-full p-[1.5px] shadow-xs transition-shadow outline-none focus-visible:ring-2"
         >
-          <Avatar>
+          <Avatar className="ring-background ring-[1.5px]">
             {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
             <AvatarFallback>{initialsOf(displayName, email)}</AvatarFallback>
           </Avatar>
@@ -73,6 +73,12 @@ export function AccountMenu() {
                 onSelect={() => ready.selectWorkspace(item.id)}
                 aria-current={item.id === ready.workspace.id ? "true" : undefined}
               >
+                <span
+                  aria-hidden="true"
+                  className="bg-accent-subtle text-accent text-2xs flex size-5 shrink-0 items-center justify-center rounded-[5px] font-semibold uppercase"
+                >
+                  {item.name.trim().charAt(0) || "W"}
+                </span>
                 <span className="flex-1 truncate">{item.name}</span>
                 {item.is_sample ? <Badge variant="accent">Sample</Badge> : null}
                 {item.id === ready.workspace.id ? <Check aria-hidden="true" /> : null}

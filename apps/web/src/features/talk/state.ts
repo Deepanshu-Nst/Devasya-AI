@@ -15,7 +15,8 @@ export type SessionProblem =
   | "not-configured"
   | "connection-failed"
   | "session-ended"
-  | "mic-failed";
+  | "mic-failed"
+  | "busy";
 
 export interface TurnView {
   turnId: number;

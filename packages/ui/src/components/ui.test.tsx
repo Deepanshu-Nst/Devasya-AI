@@ -1,10 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { Aurora } from "./aurora";
 import { Avatar, AvatarFallback } from "./avatar";
+import { BrandMark } from "./brand-mark";
 import { Button } from "./button";
 import { Spinner } from "./spinner";
 import { EmptyState } from "./empty-state";
+import { SuccessCheck } from "./success-check";
 import { Inbox } from "lucide-react";
 
 describe("Button", () => {
@@ -44,5 +47,36 @@ describe("Spinner and Avatar", () => {
       </Avatar>,
     );
     expect(screen.getByText("AB").textContent).toBe("AB");
+  });
+});
+
+describe("Brand components", () => {
+  it("renders the brand mark as decorative by default and as an image with a title", () => {
+    const { container, rerender } = render(<BrandMark />);
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    rerender(<BrandMark title="Devasya" />);
+    expect(screen.getByRole("img", { name: "Devasya" })).toBeInTheDocument();
+  });
+
+  it("gives each mark its own gradient id", () => {
+    const { container } = render(
+      <>
+        <BrandMark />
+        <BrandMark />
+      </>,
+    );
+    const ids = [...container.querySelectorAll("linearGradient")].map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[a-zA-Z0-9-]+$/);
+  });
+
+  it("keeps the aurora and the success check out of the accessibility tree", () => {
+    const { container } = render(
+      <>
+        <Aurora />
+        <SuccessCheck />
+      </>,
+    );
+    for (const node of container.children) expect(node).toHaveAttribute("aria-hidden", "true");
   });
 });

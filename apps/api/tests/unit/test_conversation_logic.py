@@ -10,7 +10,7 @@ from devasya_api.ask.validation import validate_question
 from devasya_api.core.errors import AppError
 from devasya_api.domain.ask import ConversationCreate
 from devasya_api.retrieval.types import RetrievalResult
-from devasya_api.services.conversations import title_from_question
+from devasya_api.services.conversation_titles import title_from_question
 
 from .ask_helpers import block
 

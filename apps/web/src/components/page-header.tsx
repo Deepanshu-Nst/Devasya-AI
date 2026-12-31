@@ -16,8 +16,10 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-2">
+    <header className="animate-fade-rise flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pb-2">
       <div className="flex min-w-0 flex-col gap-1.5">
+        {/* A short brand rule: the same gradient as the mark, once per page. */}
+        <span aria-hidden="true" className="bg-brand-gradient mb-1 h-1 w-7 rounded-full" />
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {description ? (
           <p className="text-muted-foreground max-w-prose text-sm text-pretty">{description}</p>

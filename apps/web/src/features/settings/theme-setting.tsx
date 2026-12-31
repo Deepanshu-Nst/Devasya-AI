@@ -18,14 +18,23 @@ export function ThemeSetting() {
   const mounted = useMounted();
 
   return (
-    <div role="group" aria-label="Theme" className="flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label="Theme"
+      className="bg-surface-muted inline-flex w-fit flex-wrap gap-1 rounded-xl border p-1"
+    >
       {OPTIONS.map((option) => {
         const selected = mounted && theme === option.value;
         return (
           <Button
             key={option.value}
-            variant={selected ? "accent" : "outline"}
+            variant={selected ? "outline" : "ghost"}
             size="sm"
+            className={
+              selected
+                ? "text-foreground [&_svg]:text-accent border-transparent shadow-sm"
+                : "text-muted-foreground hover:bg-surface/70"
+            }
             aria-pressed={selected}
             onClick={() => setTheme(option.value)}
           >

@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { ApiStatus } from "@/features/shell/api-status";
 
 import { useWorkspaceScope } from "../workspace/use-workspace";
+import { AccentSetting } from "./accent-setting";
 import { CapabilitiesList } from "./capabilities-section";
 import { ThemeSetting } from "./theme-setting";
 
@@ -56,7 +57,12 @@ export function SettingsView() {
         description="Appearance, people and connected apps for this workspace."
       />
       <Section title="General" description="Choose how Devasya looks. Saved in this browser.">
-        <ThemeSetting />
+        <Subsection title="Mode">
+          <ThemeSetting />
+        </Subsection>
+        <Subsection title="Accent">
+          <AccentSetting />
+        </Subsection>
       </Section>
       <Section
         title="Members and sharing"

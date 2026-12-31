@@ -82,6 +82,23 @@ class OpenAICompatibleProvider:
         # Ask streaming servers for a final usage chunk; dropped if a server rejects it.
         self._stream_usage = True
 
+    def with_limits(
+        self, *, temperature: float, max_tokens: int, timeout_seconds: float, max_retries: int
+    ) -> OpenAICompatibleProvider:
+        """A copy for small side requests (conversation titles): same endpoint and key."""
+        return OpenAICompatibleProvider(
+            name=self.name,
+            base_url=self._url.removesuffix("/chat/completions"),
+            api_key=self._api_key,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout_seconds=timeout_seconds,
+            max_retries=max_retries,
+            backoff_seconds=self._backoff,
+            transport=self._transport,
+            sleep=self._sleep,
+        )
+
     def __repr__(self) -> str:  # never include the key
         return f"OpenAICompatibleProvider(name={self.name!r})"
 

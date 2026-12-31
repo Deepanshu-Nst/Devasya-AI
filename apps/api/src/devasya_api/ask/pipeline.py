@@ -49,6 +49,7 @@ from devasya_api.ask.prompt import (
     build_hybrid_messages,
     build_messages,
 )
+from devasya_api.ask.titles import schedule_title, title_provider
 from devasya_api.core.config import Settings
 from devasya_api.core.errors import AppError
 from devasya_api.db.rls import set_request_context
@@ -101,6 +102,9 @@ class AskDeps:
     retriever: Retriever
     embedder: AsyncEmbedder | None = None
     reranker: AsyncReranker | None = None
+    # Explicit provider for conversation titles (``app.state.title_llm_provider``); by
+    # default the Ask provider is reused with title limits (see ``ask.titles``).
+    title_llm: LLMProvider | None = None
 
 
 @asynccontextmanager
@@ -273,6 +277,7 @@ async def run_ask(
                 },
             )
             outcome = "abstained"
+            _title_after_first_answer(deps, user_id, workspace_id, ids, question, message)
             yield DoneEvent(message)
             return
 
@@ -338,6 +343,7 @@ async def run_ask(
             citations=[to_new_citation(by_label[label]) for label in answer.cited],
         )
         outcome = "completed" if grounded or mode == "grounded" else "general"
+        _title_after_first_answer(deps, user_id, workspace_id, ids, question, message)
         yield DoneEvent(message)
     except (asyncio.CancelledError, GeneratorExit):
         # Cancelled after the final update (client left right after ``done``): nothing to undo.
@@ -389,6 +395,36 @@ async def run_ask(
         span.end()
         counts = {f"ask_{k}": v for k, v in retrieval_meta.items()}
         logger.info("ask finished", extra={"outcome": outcome, **counts})
+
+
+def _title_after_first_answer(
+    deps: AskDeps,
+    user_id: UUID,
+    workspace_id: UUID,
+    ids: TurnIds,
+    question: str,
+    message: Message,
+) -> None:
+    """After the first stored answer, title the conversation in the background.
+
+    Scheduled before ``done`` is yielded (a JSON caller stops iterating at ``done``); the
+    task has its own transaction and never delays or fails the answer.
+    """
+    if not ids.needs_title or message.status != "completed":
+        return
+    try:
+        schedule_title(
+            title_provider(deps.settings, deps.llm, deps.title_llm),
+            settings=deps.settings,
+            session_factory=deps.session_factory,
+            user_id=user_id,
+            workspace_id=workspace_id,
+            conversation_id=ids.conversation_id,
+            question=question,
+            answer=message.content,
+        )
+    except Exception as exc:  # noqa: BLE001 - a title must never break an answer
+        logger.warning("conversation title not scheduled", extra={"error_type": type(exc).__name__})
 
 
 async def _generate(

@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertCircle, Info } from "lucide-react";
+import { AlertCircle, Info, MessageCircle, Mic, Sparkles, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
+import { BrandMark } from "@devasya/ui/components/brand-mark";
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
@@ -38,6 +39,12 @@ function GoogleMark() {
   );
 }
 
+const PILLARS: readonly { icon: LucideIcon; label: string }[] = [
+  { icon: Mic, label: "Speak or type" },
+  { icon: MessageCircle, label: "Answers from your pages" },
+  { icon: Sparkles, label: "Changes you approve" },
+];
+
 export function SignInCard({
   nextPath,
   errorMessage,
@@ -66,22 +73,39 @@ export function SignInCard({
   }
 
   return (
-    <div className="bg-surface w-full max-w-sm rounded-xl border p-8 shadow-sm">
+    <div className="bg-surface/85 supports-[backdrop-filter]:bg-surface/70 relative w-full max-w-sm rounded-3xl border p-8 shadow-md backdrop-blur-xl">
       <div className="flex flex-col items-center gap-3 text-center">
-        <span
-          aria-hidden="true"
-          className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-lg text-lg font-bold"
-        >
-          D
+        <span className="relative mb-1 flex">
+          <span
+            aria-hidden="true"
+            className="bg-brand-gradient animate-glow absolute -inset-2 rounded-2xl opacity-60 blur-xl"
+          />
+          <BrandMark className="relative size-12 drop-shadow-md" />
         </span>
         <h1 className="text-2xl font-semibold tracking-tight">Devasya</h1>
         <p className="text-foreground text-sm font-medium">
           The workspace that keeps itself up to date.
         </p>
-        <p className="text-muted-foreground text-sm">Talk. Ask. Delegate.</p>
+        <p className="text-brand-gradient text-base font-semibold tracking-tight">
+          Talk. Ask. Delegate.
+        </p>
       </div>
 
-      <div className="mt-8 flex flex-col gap-3">
+      <ul className="mt-6 flex flex-col gap-2">
+        {PILLARS.map((pillar) => (
+          <li
+            key={pillar.label}
+            className="text-muted-foreground bg-surface-muted/70 flex items-center gap-3 rounded-xl px-3 py-2 text-sm"
+          >
+            <span className="bg-accent-subtle text-accent flex size-7 shrink-0 items-center justify-center rounded-lg">
+              <pillar.icon className="size-3.5" aria-hidden="true" />
+            </span>
+            {pillar.label}
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-6 flex flex-col gap-3">
         {noticeMessage ? (
           <p
             role="status"
@@ -104,7 +128,7 @@ export function SignInCard({
           type="button"
           variant="outline"
           size="lg"
-          className="w-full"
+          className="hover:shadow-glow h-11 w-full rounded-xl"
           disabled={loading || !configured}
           aria-busy={loading}
           onClick={() => void handleClick()}

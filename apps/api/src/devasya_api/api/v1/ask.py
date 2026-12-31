@@ -39,6 +39,7 @@ def _deps(request: Request, llm: LLMProvider) -> AskDeps:
         retriever=retriever,
         embedder=embedder,
         reranker=reranker,
+        title_llm=getattr(state, "title_llm_provider", None),
     )
 
 

@@ -320,7 +320,11 @@ def extract_pdf(data: bytes, max_chars: int) -> list[str]:
         for index, page in enumerate(reader.pages):
             if index >= MAX_PDF_PAGES or total > max_chars:
                 break
-            for paragraph in _pdf_paragraphs(page.extract_text() or ""):
+            text = page.extract_text() or ""
+            if not text.strip():
+                # Some generators position every glyph separately; layout mode recovers them.
+                text = page.extract_text(extraction_mode="layout") or ""
+            for paragraph in _pdf_paragraphs(text):
                 paragraphs.append(paragraph)
                 total += len(paragraph) + 2
     except Exception as exc:  # any parser failure means "unreadable PDF"

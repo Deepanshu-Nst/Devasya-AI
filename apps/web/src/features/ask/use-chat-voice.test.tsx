@@ -29,6 +29,7 @@ import {
   voiceProblemText,
   type VoiceActionHandler,
 } from "./use-chat-voice";
+import { TITLE_REFRESH_DELAYS_MS } from "./use-title-refresh";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
 const C2 = "22222222-2222-4222-8222-222222222222";
@@ -270,6 +271,28 @@ describe("useChatVoice", () => {
     hook.rerender({ id: C2 });
     expect(invalidate).not.toHaveBeenCalled();
     expect(onConversation).toHaveBeenCalledTimes(1);
+  });
+
+  it("re-reads the list again shortly after a voice turn started a conversation", () => {
+    vi.useFakeTimers();
+    try {
+      const { hook, invalidate } = setup(null);
+      talk.state = {
+        ...INITIAL_TALK_STATE,
+        status: "live",
+        conversationId: C2,
+        turns: [turn(1, "done", C2)],
+      };
+      hook.rerender({ id: null });
+      invalidate.mockClear();
+      act(() => vi.advanceTimersByTime(TITLE_REFRESH_DELAYS_MS[0]));
+      const keys = invalidate.mock.calls.map((call) => JSON.stringify(call[0]?.queryKey));
+      expect(keys).toContain(
+        JSON.stringify(["user", "u", "workspace", "w", "conversations", "list"]),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ends the session when the user opens a different conversation", () => {

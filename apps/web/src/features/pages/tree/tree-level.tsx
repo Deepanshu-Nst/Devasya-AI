@@ -38,7 +38,11 @@ export function TreeLevel({ parentId, level }: { parentId: string | null; level:
   }
   if (query.data.length === 0) {
     return parentId === null ? null : (
-      <li role="none" className="text-muted-foreground px-2 py-1 text-xs">
+      <li
+        role="none"
+        className="text-subtle-foreground py-1 text-xs"
+        style={{ paddingLeft: `${(level - 1) * 14 + 30}px` }}
+      >
         No pages inside
       </li>
     );

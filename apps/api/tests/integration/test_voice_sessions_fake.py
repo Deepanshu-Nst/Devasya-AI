@@ -301,3 +301,22 @@ async def test_member_removed_between_ticket_and_connect_is_refused(
             break
         await asyncio.sleep(0.05)
     assert await voice_env.slot_count() == 0
+
+
+async def test_unconnected_session_slot_expires_with_its_ticket(voice_env: VoiceEnv) -> None:
+    """A client that never opens the socket must not hold a slot for the whole session."""
+    import time
+
+    use_fakes(voice_env, FakeASR())
+    settings = voice_env.app.state.settings
+    redis = voice_env.app.state.redis
+    session = await voice_env.create_session(voice_env.ask.owner, voice_env.ask.ws)
+    score = await redis.zscore("devasya:voice:sessions", session["session_id"])
+    assert score is not None
+    assert score <= time.time() + settings.voice_ticket_ttl_seconds + 16
+    client = await voice_env.connect(session)
+    await client.until(lambda: bool(client.of("ready")))
+    extended = await redis.zscore("devasya:voice:sessions", session["session_id"])
+    assert extended is not None
+    assert extended >= time.time() + settings.voice_session_timeout_seconds
+    await client.close()

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,12 +20,21 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/pages/p1",
 }));
 vi.mock("@/lib/supabase/access-token", () => ({ getAccessToken: async () => "t" }));
+const editorStatus = vi.hoisted(() => ({ report: null as null | ((s: unknown) => void) }));
 vi.mock("@/features/editor/editor-root", () => ({
-  PageEditorImpl: (props: { canEdit: boolean; documentName: string; user: { name: string } }) => (
-    <div data-testid="editor" data-can-edit={String(props.canEdit)}>
-      {props.documentName} as {props.user.name}
-    </div>
-  ),
+  PageEditorImpl: (props: {
+    canEdit: boolean;
+    documentName: string;
+    user: { name: string };
+    onStatusChange?: (s: unknown) => void;
+  }) => {
+    editorStatus.report = props.onStatusChange ?? null;
+    return (
+      <div data-testid="editor" data-can-edit={String(props.canEdit)}>
+        {props.documentName} as {props.user.name}
+      </div>
+    );
+  },
 }));
 vi.mock("@/features/auth/session-provider", () => ({
   useSessionUser: () => ({
@@ -128,5 +137,49 @@ describe("PageView", () => {
       },
     );
     expect(await screen.findByText("Saved")).toBeInTheDocument();
+  });
+
+  it("merges title and document sync into one indicator", async () => {
+    api.getPage.mockResolvedValue(page());
+    renderView();
+    await screen.findByTestId("editor");
+    const status = screen.getByTestId("title-save-status");
+    expect(status).toHaveAttribute("data-state", "idle");
+    act(() => editorStatus.report?.({ sync: "connecting", readOnly: false, people: [] }));
+    expect(status).toHaveTextContent("Connecting…");
+    act(() => editorStatus.report?.({ sync: "synced", readOnly: false, people: [] }));
+    expect(status).toHaveTextContent(/^Saved$/);
+    expect(screen.getAllByText("Saved")).toHaveLength(1);
+    act(() => editorStatus.report?.({ sync: "offline", readOnly: false, people: [] }));
+    expect(status).toHaveTextContent("Offline");
+  });
+
+  it("changes the page icon from the picker", async () => {
+    api.getPage.mockResolvedValue(page());
+    api.updatePage.mockResolvedValue(page({ icon: "🚀" }));
+    renderView();
+    await userEvent.click(await screen.findByRole("button", { name: "Change page icon" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Use 🚀" }));
+    await vi.waitFor(() =>
+      expect(api.updatePage).toHaveBeenCalledWith("ws-1", "p1", { icon: "🚀" }),
+    );
+  });
+
+  it("offers Add icon for pages without one, and the page menu for editors", async () => {
+    api.getPage.mockResolvedValue(page({ icon: null }));
+    renderView();
+    expect(await screen.findByRole("button", { name: "Add icon" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Page actions" }));
+    expect(await screen.findByRole("menuitem", { name: "Move to…" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Archive" })).toBeInTheDocument();
+  });
+
+  it("shows no icon picker or page menu to viewers", async () => {
+    api.getPage.mockResolvedValue(page({ can_edit: false }));
+    renderView();
+    await screen.findByRole("heading", { level: 1, name: "Roadmap" });
+    expect(screen.queryByRole("button", { name: "Change page icon" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Page actions" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("title-save-status")).toHaveTextContent("View only");
   });
 });

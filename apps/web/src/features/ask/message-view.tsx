@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@devasya/ui/components/badge";
+import { BrandMark } from "@devasya/ui/components/brand-mark";
+import { SuccessCheck } from "@devasya/ui/components/success-check";
 import { cn } from "@devasya/ui/lib/utils";
 
 import type { AskStage, Message } from "@/lib/api/ask-schemas";
@@ -26,14 +28,33 @@ export const STAGE_LABEL: Record<AskStage, string> = {
 export const STARTING_LABEL = "Thinking…";
 export const GENERAL_ANSWER_LABEL = "General answer · not from your pages";
 
-const ANSWER_CLASS = "animate-rise flex flex-col gap-3";
+const ANSWER_CLASS = "animate-rise flex gap-3";
+/** The answer body beside the assistant mark. */
+const ANSWER_BODY_CLASS = "flex min-w-0 flex-1 flex-col gap-3";
+
+/** Devasya's mark beside an answer; it glows softly while Devasya is thinking. */
+export function AssistantAvatar({ thinking = false }: { thinking?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="assistant-avatar"
+      data-thinking={thinking || undefined}
+      className="relative mt-0.5 flex size-7 shrink-0"
+    >
+      {thinking ? (
+        <span className="bg-brand-gradient animate-glow absolute -inset-1 rounded-xl opacity-60 blur-md" />
+      ) : null}
+      <BrandMark className="relative size-7" />
+    </span>
+  );
+}
 
 const CONFIDENCE_LABEL = { high: "High", medium: "Medium", low: "Low", none: "None" } as const;
 
 export function UserBubble({ text }: { text: string }) {
   return (
     <div className="animate-rise flex justify-end" data-testid="user-message">
-      <p className="bg-bubble text-bubble-foreground text-prose max-w-[85%] rounded-3xl px-4 py-2.5 break-words whitespace-pre-wrap sm:max-w-[75%]">
+      <p className="bg-bubble text-bubble-foreground text-prose max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 break-words whitespace-pre-wrap shadow-xs sm:max-w-[75%]">
         {text}
       </p>
     </div>
@@ -81,7 +102,7 @@ export function AnswerActions({ content }: { content: string }) {
         className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
       >
         {copied === "copied" ? (
-          <Check className="text-success size-3.5" aria-hidden="true" />
+          <Check className="text-success animate-pop size-3.5" aria-hidden="true" />
         ) : (
           <Copy className="size-3.5" aria-hidden="true" />
         )}
@@ -149,10 +170,12 @@ export function CaptureActionRow({ pageId, title }: { pageId: string; title: str
   return (
     <div
       data-testid="action-capture"
-      className="animate-rise bg-surface-muted flex flex-wrap items-center gap-x-2.5 gap-y-1 self-start rounded-2xl py-2 pr-4 pl-2 text-sm"
+      className="animate-scale-in bg-surface flex flex-wrap items-center gap-x-2.5 gap-y-1 self-start rounded-2xl border py-2 pr-4 pl-2 text-sm shadow-xs"
     >
-      <span className="bg-surface text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-lg shadow-xs">
+      <span className="bg-accent-subtle text-accent relative flex size-7 shrink-0 items-center justify-center rounded-lg">
         <FileText className="size-3.5" aria-hidden="true" />
+        {/* The "saved" moment: a check pops onto the page icon. */}
+        <SuccessCheck className="ring-surface absolute -right-1.5 -bottom-1.5 size-3.5 rounded-full ring-2" />
       </span>
       <span>
         Saved as a page: <span className="font-medium">{title || "Untitled"}</span>
@@ -217,22 +240,25 @@ export function AssistantMessage({
         data-answer-mode={mode}
         className={ANSWER_CLASS}
       >
-        {body}
-        <StatusNotes message={message} />
-        {mode === "general" ? (
-          message.status === "completed" ? (
-            <p
-              data-testid="general-answer-label"
-              className="text-muted-foreground flex items-center gap-1.5 text-xs"
-            >
-              <Globe className="size-3.5 shrink-0" aria-hidden="true" />
-              {GENERAL_ANSWER_LABEL}
-            </p>
-          ) : null
-        ) : (
-          <SourcesRow citations={message.citations} conversationId={conversationId} />
-        )}
-        {copyable ? <AnswerActions content={message.content} /> : null}
+        <AssistantAvatar />
+        <div className={ANSWER_BODY_CLASS}>
+          {body}
+          <StatusNotes message={message} />
+          {mode === "general" ? (
+            message.status === "completed" ? (
+              <p
+                data-testid="general-answer-label"
+                className="text-muted-foreground flex items-center gap-1.5 text-xs"
+              >
+                <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+                {GENERAL_ANSWER_LABEL}
+              </p>
+            ) : null
+          ) : (
+            <SourcesRow citations={message.citations} conversationId={conversationId} />
+          )}
+          {copyable ? <AnswerActions content={message.content} /> : null}
+        </div>
       </article>
     );
   }
@@ -246,13 +272,16 @@ export function AssistantMessage({
       data-status={message.status}
       className={ANSWER_CLASS}
     >
-      {insufficient ? <ConfidenceNote message={message} /> : null}
-      {body}
-      {insufficient ? null : <ConfidenceNote message={message} />}
-      <StatusNotes message={message} />
-      <GraphContextPanel graph={graphContext} />
-      <SourceList citations={message.citations} conversationId={conversationId} />
-      {copyable ? <AnswerActions content={message.content} /> : null}
+      <AssistantAvatar />
+      <div className={ANSWER_BODY_CLASS}>
+        {insufficient ? <ConfidenceNote message={message} /> : null}
+        {body}
+        {insufficient ? null : <ConfidenceNote message={message} />}
+        <StatusNotes message={message} />
+        <GraphContextPanel graph={graphContext} />
+        <SourceList citations={message.citations} conversationId={conversationId} />
+        {copyable ? <AnswerActions content={message.content} /> : null}
+      </div>
     </article>
   );
 }
@@ -264,35 +293,40 @@ export function StreamingAnswer({ stage, text }: { stage: AskStage | null; text:
       aria-label="Answer"
       aria-busy="true"
       data-testid="streaming-answer"
-      className="animate-rise flex flex-col gap-3"
+      className="animate-rise flex gap-3"
     >
-      <p
-        role="status"
-        data-testid="ask-stage"
-        data-stage={stage ?? "starting"}
-        className="text-muted-foreground flex items-center gap-2 text-xs font-medium"
-      >
-        <ThinkingDots />
-        <span className={cn(!text && "animate-pulse")}>
-          {stage ? STAGE_LABEL[stage] : STARTING_LABEL}
-        </span>
-      </p>
-      {text ? (
-        <MarkdownView text={text} citations={new Map()} conversationId={null} streaming />
-      ) : null}
+      <AssistantAvatar thinking />
+      <div className={ANSWER_BODY_CLASS}>
+        <p
+          role="status"
+          data-testid="ask-stage"
+          data-stage={stage ?? "starting"}
+          className="flex h-7 items-center gap-2.5 text-xs font-medium"
+        >
+          <ThinkingDots />
+          <span className={cn(text ? "text-muted-foreground" : "shimmer-text")}>
+            {stage ? STAGE_LABEL[stage] : STARTING_LABEL}
+          </span>
+        </p>
+        {text ? (
+          <MarkdownView text={text} citations={new Map()} conversationId={null} streaming />
+        ) : null}
+      </div>
     </article>
   );
 }
 
-/** Three soft dots that breathe in turn while Devasya works. */
+const DOT_COLORS = ["bg-brand-from", "bg-accent", "bg-brand-to"] as const;
+
+/** Three dots in the brand colours, rising in turn like a small wave while Devasya works. */
 function ThinkingDots() {
   return (
     <span aria-hidden="true" className="flex items-center gap-1">
-      {[0, 160, 320].map((delay) => (
+      {DOT_COLORS.map((color, index) => (
         <span
-          key={delay}
-          className="bg-accent size-1.5 animate-pulse rounded-full"
-          style={{ animationDelay: `${delay}ms` }}
+          key={color}
+          className={cn("animate-dot-wave size-1.5 rounded-full", color)}
+          style={{ animationDelay: `${index * 150}ms` }}
         />
       ))}
     </span>

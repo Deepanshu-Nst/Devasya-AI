@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type JSX } from "react";
+import { useEffect, useRef, type JSX } from "react";
 import type { CollabSession } from "./collab-session";
 import { EditorSkeleton } from "./editor-skeleton";
 import { EditorSurface } from "./editor-surface";
@@ -31,6 +31,15 @@ function Connected({
   const people = usePresence(session);
   const state = deriveSyncState(snapshot);
   const editable = isEditable({ canEdit: props.canEdit, snapshot });
+  const readOnly = snapshot.readOnly || !props.canEdit;
+  const external = props.onStatusChange !== undefined;
+  const onStatusChange = useRef(props.onStatusChange);
+  useEffect(() => {
+    onStatusChange.current = props.onStatusChange;
+  });
+  useEffect(() => {
+    onStatusChange.current?.({ sync: state, readOnly, people });
+  }, [state, readOnly, people]);
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent): void => {
@@ -45,14 +54,18 @@ function Connected({
 
   return (
     <div className={styles.root} data-testid="page-editor" data-editable={editable}>
-      <div className={styles.toolbar}>
-        <SyncStatus state={state} />
-        {snapshot.readOnly || !props.canEdit ? (
-          <span className={styles.status} data-testid="read-only-note">
+      <div className={external ? styles.toolbarHidden : styles.toolbar}>
+        <SyncStatus state={state} announce={!external} />
+        {readOnly ? (
+          <span
+            className={styles.status}
+            data-testid="read-only-note"
+            aria-hidden={external || undefined}
+          >
             View only
           </span>
         ) : null}
-        <PresenceAvatars users={people} />
+        {external ? null : <PresenceAvatars users={people} />}
       </div>
       {state === "error" ? (
         <ErrorState

@@ -64,7 +64,10 @@ const STEP_LABEL: Record<PlanStep["status"], string> = {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section aria-label={title} className="bg-surface flex flex-col gap-3 rounded-lg border p-4">
+    <section
+      aria-label={title}
+      className="bg-surface animate-fade-rise flex flex-col gap-3 rounded-2xl border p-4 shadow-xs sm:p-5"
+    >
       <h2 className="text-sm font-semibold">{title}</h2>
       {children}
     </section>

@@ -29,6 +29,11 @@ export const PROBLEM_TEXT: Record<SessionProblem, { title: string; detail: strin
     title: "The voice session ended",
     detail: "The microphone has been turned off. Start a new session to continue.",
   },
+  busy: {
+    title: "Voice is busy right now",
+    detail:
+      "Too many voice sessions were started in a short time, or one is still open in another tab. Close other voice sessions and try again in a minute.",
+  },
   "mic-failed": {
     title: "The microphone stopped working",
     detail:

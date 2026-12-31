@@ -142,7 +142,10 @@ async def create_session(
     slots = SessionSlots(
         state.redis, settings.voice_max_sessions_per_user, settings.voice_max_sessions
     )
-    await slots.acquire(principal.user_id, session_id, settings.voice_session_timeout_seconds + 60)
+    # Until the socket redeems the ticket, the slot lives only as long as the ticket: a client
+    # that never connects (network, proxy, blocked upgrade) cannot hold slots for 15 minutes.
+    # The socket extends the slot to the full session lifetime once it is authenticated.
+    await slots.acquire(principal.user_id, session_id, settings.voice_ticket_ttl_seconds + 15)
     try:
         assert providers.asr is not None and providers.tts is not None  # noqa: PT018, S101
         await store.create_row(

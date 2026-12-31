@@ -84,6 +84,16 @@ class SessionSlots:
         if int(result) != 1:
             raise TooManySessionsError
 
+    async def extend(self, user_id: UUID, session_id: UUID, lifetime_seconds: int) -> None:
+        """Push an existing slot's expiry out (never creates one); best effort."""
+        until = time.time() + lifetime_seconds
+        try:
+            await self._redis.zadd(GLOBAL_KEY, {str(session_id): until}, xx=True)
+            await self._redis.zadd(f"{USER_KEY}{user_id}", {str(session_id): until}, xx=True)
+            await self._redis.expire(f"{USER_KEY}{user_id}", lifetime_seconds + 60)
+        except (RedisError, OSError, TimeoutError):
+            return
+
     async def release(self, user_id: UUID, session_id: UUID) -> None:
         try:
             await self._redis.zrem(GLOBAL_KEY, str(session_id))

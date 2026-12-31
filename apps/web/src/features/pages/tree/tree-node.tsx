@@ -1,8 +1,23 @@
 "use client";
 
-import { ChevronRight, FilePlus, FileText } from "lucide-react";
+import {
+  Archive,
+  ChevronRight,
+  FilePlus,
+  FileText,
+  FolderInput,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+} from "lucide-react";
 import Link from "next/link";
-import type { KeyboardEvent } from "react";
+import {
+  useRef,
+  type ComponentType,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import {
   ContextMenu,
@@ -11,6 +26,13 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@devasya/ui/components/context-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@devasya/ui/components/dropdown-menu";
 import { cn } from "@devasya/ui/lib/utils";
 
 import type { PageNode } from "@/lib/api/schemas";
@@ -19,8 +41,55 @@ import { displayTitle, usePageTree } from "./tree-context";
 import { RenameInput } from "./rename-input";
 import { TreeLevel } from "./tree-level";
 
+/** Indent per tree level, in px. */
+const INDENT = 14;
+
+const ROW_BUTTON =
+  "text-muted-foreground hover:bg-background hover:text-foreground data-[state=open]:bg-background data-[state=open]:text-foreground flex size-5 items-center justify-center rounded-sm transition-colors";
+
 function focusItem(item: Element | null | undefined): void {
   if (item instanceof HTMLElement) item.focus();
+}
+
+type MenuItemComponent = ComponentType<{
+  onSelect?: () => void;
+  destructive?: boolean;
+  children?: ReactNode;
+}>;
+
+/** The same actions in the right-click menu and the "…" menu. */
+function ActionItems({
+  onCreate,
+  onRename,
+  onMove,
+  onArchive,
+  Item,
+  Separator,
+}: {
+  onCreate: () => void;
+  onRename: () => void;
+  onMove: () => void;
+  onArchive: () => void;
+  Item: MenuItemComponent;
+  Separator: ComponentType;
+}) {
+  return (
+    <>
+      <Item onSelect={onCreate}>
+        <FilePlus aria-hidden="true" /> New page inside
+      </Item>
+      <Item onSelect={onRename}>
+        <Pencil aria-hidden="true" /> Rename
+      </Item>
+      <Item onSelect={onMove}>
+        <FolderInput aria-hidden="true" /> Move to…
+      </Item>
+      <Separator />
+      <Item destructive onSelect={onArchive}>
+        <Archive aria-hidden="true" /> Archive
+      </Item>
+    </>
+  );
 }
 
 export function TreeNode({
@@ -85,16 +154,21 @@ export function TreeNode({
     }
   }
 
+  const title = displayTitle(node.title);
+  // Radix returns focus to the "…" trigger on close; send it to the tree item instead,
+  // or leave it alone when the rename input took it.
+  const renameFromMenu = useRef(false);
+
   const row = (
     <div
       data-active={active || undefined}
       className={cn(
-        "tree-row group/row flex h-8 items-center gap-1 rounded-md pr-1 text-sm transition-colors",
+        "tree-row group/row relative flex h-7 items-center gap-1 rounded-md pr-1 text-sm transition-colors duration-150",
         active
-          ? "bg-accent-subtle text-accent"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          ? "bg-accent-subtle text-foreground font-medium"
+          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground",
       )}
-      style={{ paddingLeft: `${(level - 1) * 12 + 4}px` }}
+      style={{ paddingLeft: `${(level - 1) * INDENT + 4}px` }}
     >
       <button
         type="button"
@@ -102,19 +176,34 @@ export function TreeNode({
         aria-hidden="true"
         onClick={() => tree.toggle(node.id)}
         className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-sm",
+          "text-subtle-foreground hover:bg-muted hover:text-foreground flex size-5 shrink-0 items-center justify-center rounded-sm transition-colors",
           !node.has_children && "invisible",
         )}
       >
-        <ChevronRight className={cn("size-3.5 transition-transform", expanded && "rotate-90")} />
+        <ChevronRight
+          className={cn(
+            "size-3.5 transition-transform duration-200 ease-(--ease-soft) motion-reduce:transition-none",
+            expanded && "rotate-90",
+          )}
+        />
       </button>
-      <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center text-sm">
-        {node.icon ? node.icon : <FileText className="size-4" />}
+      <span
+        aria-hidden="true"
+        className="flex size-5 shrink-0 items-center justify-center text-[15px] leading-none"
+      >
+        {node.icon ? (
+          node.icon
+        ) : (
+          <FileText
+            className={cn("size-4", active ? "text-accent" : "text-subtle-foreground")}
+            strokeWidth={1.75}
+          />
+        )}
       </span>
       {renaming ? (
         <RenameInput
           initial={node.title}
-          onCommit={(title) => tree.commitRename(node, title)}
+          onCommit={(value) => tree.commitRename(node, value)}
           onCancel={() => tree.cancelRename(node.id)}
         />
       ) : (
@@ -122,27 +211,69 @@ export function TreeNode({
           href={`/pages/${node.id}`}
           tabIndex={-1}
           id={labelId}
-          title={displayTitle(node.title)}
-          className="min-w-0 flex-1 truncate"
+          title={title}
+          className="min-w-0 flex-1 truncate pl-0.5"
           onDoubleClick={(event) => {
             if (!tree.canEdit) return;
             event.preventDefault();
             tree.startRename(node.id);
           }}
         >
-          {displayTitle(node.title)}
+          {title}
         </Link>
       )}
       {tree.canEdit && !renaming ? (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-label={`Create a page inside ${displayTitle(node.title)}`}
-          onClick={() => tree.createChild(node.id)}
-          className="hover:bg-background flex size-5 shrink-0 items-center justify-center rounded-sm opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
-        >
-          <FilePlus className="size-3.5" aria-hidden="true" />
-        </button>
+        <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 has-focus-visible:opacity-100 has-[[data-state=open]]:opacity-100">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-label={`More actions for ${title}`}
+                className={ROW_BUTTON}
+              >
+                <MoreHorizontal className="size-3.5" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="start"
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                if (renameFromMenu.current) {
+                  renameFromMenu.current = false;
+                  return;
+                }
+                // Leave focus alone when a dialog (move, archive) already took it.
+                const item = document.querySelector(`[data-page-id="${node.id}"]`);
+                const current = document.activeElement;
+                if (!current || current === document.body || item?.contains(current)) {
+                  focusItem(item);
+                }
+              }}
+            >
+              <ActionItems
+                onCreate={() => tree.createChild(node.id)}
+                onRename={() => {
+                  renameFromMenu.current = true;
+                  tree.startRename(node.id);
+                }}
+                onMove={() => tree.requestMove(node)}
+                onArchive={() => tree.requestArchive(node)}
+                Item={DropdownMenuItem}
+                Separator={DropdownMenuSeparator}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`Create a page inside ${title}`}
+            onClick={() => tree.createChild(node.id)}
+            className={ROW_BUTTON}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+          </button>
+        </span>
       ) : null}
     </div>
   );
@@ -168,22 +299,26 @@ export function TreeNode({
         <ContextMenu>
           <ContextMenuTrigger asChild>{row}</ContextMenuTrigger>
           <ContextMenuContent>
-            <ContextMenuItem onSelect={() => tree.createChild(node.id)}>
-              New page inside
-            </ContextMenuItem>
-            <ContextMenuItem onSelect={() => tree.startRename(node.id)}>Rename</ContextMenuItem>
-            <ContextMenuItem onSelect={() => tree.requestMove(node)}>Move to…</ContextMenuItem>
-            <ContextMenuSeparator />
-            <ContextMenuItem destructive onSelect={() => tree.requestArchive(node)}>
-              Archive
-            </ContextMenuItem>
+            <ActionItems
+              onCreate={() => tree.createChild(node.id)}
+              onRename={() => tree.startRename(node.id)}
+              onMove={() => tree.requestMove(node)}
+              onArchive={() => tree.requestArchive(node)}
+              Item={ContextMenuItem}
+              Separator={ContextMenuSeparator}
+            />
           </ContextMenuContent>
         </ContextMenu>
       ) : (
         row
       )}
       {expanded ? (
-        <ul role="group">
+        <ul
+          role="group"
+          // Indentation guide under this item's chevron; shown while the tree is hovered.
+          style={{ "--guide": `${(level - 1) * INDENT + 13.5}px` } as CSSProperties}
+          className="animate-in fade-in-0 slide-in-from-top-1 before:bg-border relative flex flex-col gap-px pt-px duration-150 before:absolute before:inset-y-0.5 before:left-(--guide) before:w-px before:opacity-60 before:transition-opacity group-hover/tree:before:opacity-100 motion-reduce:animate-none"
+        >
           <TreeLevel parentId={node.id} level={level + 1} />
         </ul>
       ) : null}

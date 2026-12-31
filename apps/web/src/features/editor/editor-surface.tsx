@@ -47,6 +47,11 @@ export function EditorSurface({
         },
       }),
       _tiptapOptions: { injectNonce: styleNonce },
+      placeholders: {
+        default: "Type “/” for commands",
+        emptyDocument: "Start writing, or type “/” for headings, lists and more",
+        checkListItem: "To-do",
+      },
       // BlockNote gives the editable element role="textbox"; name it (axe aria-input-field-name).
       domAttributes: { editor: { "aria-label": EDITOR_LABEL } },
     },

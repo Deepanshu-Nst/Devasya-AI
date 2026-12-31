@@ -18,6 +18,7 @@ from devasya_api.agents.ratelimit import AgentRateLimiter
 from devasya_api.api.routes import health
 from devasya_api.api.v1.router import router as v1_router
 from devasya_api.ask.ratelimit import FixedWindowRateLimiter
+from devasya_api.ask.titles import cancel_titles
 from devasya_api.auth.dependencies import build_auth_verifier
 from devasya_api.core.config import Settings, get_settings
 from devasya_api.core.errors import register_exception_handlers
@@ -121,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     await stack.enter_async_context(mcp_runtime.run())
                 yield
         finally:
+            await cancel_titles()
             if warmup is not None and not warmup.done():
                 warmup.cancel()
                 with contextlib.suppress(asyncio.CancelledError):

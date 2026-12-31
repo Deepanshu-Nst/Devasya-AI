@@ -26,7 +26,6 @@ from devasya_api.db.models import (
     Page,
 )
 from devasya_api.domain.ask import (
-    MAX_TITLE_CHARS,
     Citation,
     ConversationDetail,
     ConversationSummary,
@@ -36,6 +35,10 @@ from devasya_api.domain.roles import Permission
 from devasya_api.domain.schemas import Paginated
 from devasya_api.domain.search import citation_route
 from devasya_api.services.access import require_permission
+from devasya_api.services.conversation_titles import (
+    heuristic_title,
+    is_automatic_title,
+)
 from devasya_api.services.pagination import decode_time_cursor, encode_cursor
 
 MAX_MESSAGES = 200
@@ -59,16 +62,15 @@ class TurnIds:
     conversation_id: UUID
     user_message_id: UUID
     assistant_message_id: UUID
+    # No completed answer existed yet and the title is still automatic: once this turn's
+    # answer is stored, a generated title may replace the heuristic one.
+    needs_title: bool = False
 
 
 def _summary(row: Any) -> ConversationSummary:
     return ConversationSummary(
         id=row.id, title=row.title, created_at=row.created_at, updated_at=row.updated_at
     )
-
-
-def title_from_question(question: str) -> str:
-    return " ".join(question.split())[:MAX_TITLE_CHARS]
 
 
 async def create_conversation(
@@ -237,8 +239,12 @@ async def start_turn(
     conversation_id: UUID | None,
     question: str,
 ) -> TurnIds:
-    """Create (or reuse) the conversation, the completed user message and a streaming reply."""
-    title = title_from_question(question)
+    """Create (or reuse) the conversation, the completed user message and a streaming reply.
+
+    A new or untitled conversation gets :func:`heuristic_title` of the question.
+    """
+    title = heuristic_title(question)
+    needs_title = True
     if conversation_id is None:
         conversation_id = (await create_conversation(session, user_id, workspace_id, title)).id
     else:
@@ -247,6 +253,11 @@ async def start_turn(
             await session.execute(
                 update(Conversation).where(Conversation.id == conversation_id).values(title=title)
             )
+        elif await _has_completed_answer(session, conversation_id):
+            needs_title = False
+        else:
+            first = await _first_user_message(session, conversation_id)
+            needs_title = is_automatic_title(existing.title, first or question)
     now = datetime.now(UTC)
     user_message_id, assistant_message_id = uuid4(), uuid4()
     common = {
@@ -270,7 +281,63 @@ async def start_turn(
         )
     )
     await _touch(session, conversation_id)
-    return TurnIds(conversation_id, user_message_id, assistant_message_id)
+    return TurnIds(conversation_id, user_message_id, assistant_message_id, needs_title)
+
+
+async def _has_completed_answer(session: AsyncSession, conversation_id: UUID) -> bool:
+    found = await session.execute(
+        select(Message.id)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Message.status == "completed",
+        )
+        .limit(1)
+    )
+    return found.first() is not None
+
+
+async def _first_user_message(session: AsyncSession, conversation_id: UUID) -> str | None:
+    content: str | None = (
+        await session.execute(
+            select(Message.content)
+            .where(Message.conversation_id == conversation_id, Message.role == "user")
+            .order_by(Message.created_at, Message.id)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    return content
+
+
+async def apply_generated_title(
+    session: AsyncSession,
+    user_id: UUID,
+    workspace_id: UUID,
+    conversation_id: UUID,
+    title: str,
+) -> bool:
+    """Replace the conversation title with a generated one while it is still automatic.
+
+    Same checks as every conversation read (membership, ownership, RLS). A title the user
+    chose is kept; the update is conditional on the title read here, so a concurrent change
+    wins. Returns whether the title changed.
+    """
+    try:
+        conversation = await _owned(session, user_id, workspace_id, conversation_id)
+    except AppError:  # not a member any more, or the conversation is gone
+        return False
+    current = conversation.title
+    if title == current:
+        return False
+    first = await _first_user_message(session, conversation_id)
+    if not is_automatic_title(current, first):
+        return False
+    result = await session.execute(
+        update(Conversation)
+        .where(Conversation.id == conversation_id, Conversation.title == current)
+        .values(title=title)
+    )
+    return int(result.rowcount) == 1  # type: ignore[attr-defined]
 
 
 async def _touch(session: AsyncSession, conversation_id: UUID) -> None:

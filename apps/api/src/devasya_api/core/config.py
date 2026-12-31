@@ -171,6 +171,9 @@ class Settings(BaseSettings):
     # knowledge (kept apart) when it has. "grounded" is the M3 behaviour: evidence only,
     # fixed abstention without evidence (the answer-quality evaluation uses it).
     ask_answer_mode: Literal["hybrid", "grounded"] = "hybrid"
+    # After the first answer of a conversation, ask the LLM for a short title (one tiny
+    # request, no retries, in the background). Off, or without an LLM: heuristic titles.
+    conversation_titles_llm: bool = True
 
     # --- M3 evaluation dashboard ---------------------------------------------------------
     # Disabled by default; never allowed in production. Only listed user ids may read it.

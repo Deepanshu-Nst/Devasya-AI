@@ -1,14 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { FilePlus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
-import { isApiError } from "@/lib/api/errors";
 import type { PageDetail, PageNode } from "@/lib/api/schemas";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -22,16 +21,10 @@ import {
   useRenamePage,
 } from "../use-pages";
 import { ArchivePageDialog } from "./archive-dialog";
+import { describePageError } from "./describe-error";
 import { MovePageDialog } from "./move-dialog";
 import { PageTreeProvider, type PageTreeController } from "./tree-context";
 import { TreeLevel } from "./tree-level";
-
-function describeError(error: unknown, fallback: string): string {
-  if (isApiError(error, "forbidden")) return "You do not have permission to change pages.";
-  if (isApiError(error, "conflict")) return "That change conflicts with the page hierarchy.";
-  if (isApiError(error, "not-found")) return "That page no longer exists.";
-  return fallback;
-}
 
 export interface PageTreeProps {
   /** Page currently open, highlighted in the tree. */
@@ -85,7 +78,8 @@ export function PageTree({ activePageId, onNavigate }: PageTreeProps) {
             router.push(`/pages/${page.id}`);
             onNavigate?.();
           },
-          onError: (error) => setActionError(describeError(error, "Could not create the page.")),
+          onError: (error) =>
+            setActionError(describePageError(error, "Could not create the page.")),
         },
       );
     },
@@ -113,7 +107,8 @@ export function PageTree({ activePageId, onNavigate }: PageTreeProps) {
         renamePage.mutate(
           { pageId: node.id, title: next },
           {
-            onError: (error) => setActionError(describeError(error, "Could not rename the page.")),
+            onError: (error) =>
+              setActionError(describePageError(error, "Could not rename the page.")),
           },
         );
       },
@@ -160,7 +155,7 @@ export function PageTree({ activePageId, onNavigate }: PageTreeProps) {
       },
       onError: (error) => {
         setArchiveTarget(null);
-        setActionError(describeError(error, "Could not archive the page."));
+        setActionError(describePageError(error, "Could not archive the page."));
       },
     });
   }
@@ -174,27 +169,31 @@ export function PageTree({ activePageId, onNavigate }: PageTreeProps) {
           setMoveTarget(null);
           if (parentId) toggle(parentId, true);
         },
-        onError: (error) => setMoveError(describeError(error, "Could not move the page.")),
+        onError: (error) => setMoveError(describePageError(error, "Could not move the page.")),
       },
     );
   }
 
   return (
     <section aria-labelledby={`${idPrefix}-heading`} className="flex min-h-0 flex-1 flex-col gap-1">
-      <div className="flex h-7 items-center justify-between px-2.5">
-        <h2 id={`${idPrefix}-heading`} className="text-muted-foreground text-xs font-medium">
+      <div className="flex h-8 items-center justify-between pr-1 pl-2.5">
+        <h2
+          id={`${idPrefix}-heading`}
+          className="text-subtle-foreground text-2xs font-semibold tracking-wider uppercase"
+        >
           Pages
         </h2>
         {canEdit ? (
           <Button
             variant="ghost"
             size="icon"
-            className="size-6"
+            title="New page"
+            className="text-muted-foreground hover:text-foreground size-6"
             aria-label="Create page"
             disabled={createPage.isPending}
             onClick={() => create(null)}
           >
-            <FilePlus aria-hidden="true" />
+            <Plus aria-hidden="true" />
           </Button>
         ) : null}
       </div>
@@ -237,14 +236,19 @@ export function PageTree({ activePageId, onNavigate }: PageTreeProps) {
             </Button>
           </div>
         ) : root.data.length === 0 ? (
-          <p className="text-muted-foreground px-2.5 text-xs">
+          <p className="text-muted-foreground px-2.5 py-1 text-xs text-pretty">
             {canEdit
               ? "No pages yet. Create your first page with the button above."
               : "No pages yet."}
           </p>
         ) : (
           <PageTreeProvider value={controller}>
-            <ul role="tree" aria-label="Pages" ref={treeRef} className="flex flex-col gap-0.5">
+            <ul
+              role="tree"
+              aria-label="Pages"
+              ref={treeRef}
+              className="group/tree flex flex-col gap-px pb-4"
+            >
               <TreeLevel parentId={null} level={1} />
             </ul>
           </PageTreeProvider>

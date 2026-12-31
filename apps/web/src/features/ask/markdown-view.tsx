@@ -219,7 +219,7 @@ const CARET = (
   <span
     aria-hidden="true"
     data-testid="stream-caret"
-    className="bg-accent animate-caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.18em] rounded-full"
+    className="bg-brand-gradient animate-caret ml-0.5 inline-block h-[1.05em] w-[3px] translate-y-[0.18em] rounded-full"
   />
 );
 

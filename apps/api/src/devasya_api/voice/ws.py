@@ -109,6 +109,9 @@ async def handle_voice_socket(websocket: WebSocket) -> None:
     slots = SessionSlots(
         app.state.redis, settings.voice_max_sessions_per_user, settings.voice_max_sessions
     )
+    await slots.extend(
+        claims.user_id, claims.session_id, settings.voice_session_timeout_seconds + 60
+    )
     meta: dict[str, Any] = await _load_session_meta(app, claims.session_id, claims.user_id)
     runtime = VoiceRuntime(
         transport=StarletteTransport(websocket),

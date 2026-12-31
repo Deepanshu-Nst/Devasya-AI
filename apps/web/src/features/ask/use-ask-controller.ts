@@ -12,6 +12,7 @@ import { useWorkspaceScope } from "../workspace/use-workspace";
 import { registerStream } from "./active-streams";
 import { askErrorMessage } from "./messages";
 import { IDLE, streamReducer } from "./stream-state";
+import { useTitleRefresh } from "./use-title-refresh";
 
 export const ASK_MAX_QUESTION_CHARS = 2000;
 
@@ -22,6 +23,7 @@ export const ASK_MAX_QUESTION_CHARS = 2000;
 export function useAskController(onConversation: (conversationId: string) => void) {
   const scope = useWorkspaceScope();
   const queryClient = useQueryClient();
+  const scheduleTitleRefresh = useTitleRefresh();
   const [state, dispatch] = useReducer(streamReducer, IDLE);
   // Graph context of answers streamed in this session, by assistant message id, so the
   // panel stays after the stored message replaces the stream.
@@ -57,6 +59,7 @@ export function useAskController(onConversation: (conversationId: string) => voi
       let knownId = conversationId;
       let assistantId: string | null = null;
       let finished = false;
+      let answered = false;
       try {
         for await (const event of streamAsk(
           scope.workspaceId,
@@ -74,6 +77,7 @@ export function useAskController(onConversation: (conversationId: string) => voi
           }
           dispatch({ type: "event", event });
           if (event.type === "done" || event.type === "error") finished = true;
+          if (event.type === "done") answered = true;
         }
         if (!finished) {
           // Aborting ends the reader quietly (no throw), so check the signal first.
@@ -98,11 +102,13 @@ export function useAskController(onConversation: (conversationId: string) => voi
         // The server records cancellation shortly after the disconnect.
         if (controller.signal.aborted) await new Promise((r) => setTimeout(r, 700));
         await refresh(knownId).catch(() => undefined);
+        // First answer of a new conversation: its generated title lands shortly after.
+        if (answered && !conversationId && knownId) scheduleTitleRefresh(knownId);
         // Keep the final answer / error on screen until the stored message replaces it.
         dispatch({ type: "settled" });
       }
     },
-    [scope, refresh],
+    [scope, refresh, scheduleTitleRefresh],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);

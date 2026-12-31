@@ -30,8 +30,14 @@ export function EmptyState({
       )}
       {...props}
     >
-      <span className="bg-surface text-muted-foreground flex size-12 items-center justify-center rounded-xl border shadow-sm">
-        <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+      <span className="relative flex">
+        <span
+          aria-hidden="true"
+          className="bg-brand-gradient absolute inset-1 rounded-xl opacity-30 blur-lg"
+        />
+        <span className="bg-surface text-accent relative flex size-12 items-center justify-center rounded-xl border shadow-sm">
+          <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+        </span>
       </span>
       <div className="flex max-w-sm flex-col gap-1.5">
         <Heading className="text-base font-semibold tracking-tight">{title}</Heading>
