@@ -10,6 +10,7 @@ import io
 import logging
 import wave
 from collections.abc import AsyncIterator
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -61,6 +62,21 @@ class OpenAIASRStream:
         self._buffer = bytearray()
 
 
+def _asr_key(settings: Settings, base: str) -> str | None:
+    """VOICE_ASR_API_KEY, or the LLM key when speech goes to the same host as the LLM (e.g.
+    Groq Whisper next to Groq chat). The LLM key is never sent to any other host."""
+    if settings.voice_asr_api_key is not None:
+        return settings.voice_asr_api_key.get_secret_value() or None
+    from devasya_api.llm.factory import resolve_base_url
+
+    llm_base = resolve_base_url(settings) if settings.llm_provider != "disabled" else None
+    if settings.llm_api_key is None or not llm_base or not base:
+        return None
+    if urlsplit(llm_base).netloc.lower() != urlsplit(base).netloc.lower():
+        return None
+    return settings.llm_api_key.get_secret_value() or None
+
+
 class OpenAICompatibleASR:
     name = "openai_compatible"
     streaming_partials = False
@@ -68,9 +84,7 @@ class OpenAICompatibleASR:
     def __init__(self, settings: Settings, client: httpx.AsyncClient | None = None) -> None:
         self.model = settings.voice_asr_model
         self._base = (settings.voice_asr_base_url or "").rstrip("/")
-        self._key = (
-            settings.voice_asr_api_key.get_secret_value() if settings.voice_asr_api_key else None
-        )
+        self._key = _asr_key(settings, self._base)
         self._language = settings.voice_asr_language
         self._client = client
         self.max_bytes = settings.voice_max_utterance_seconds * 32000 + 160000
