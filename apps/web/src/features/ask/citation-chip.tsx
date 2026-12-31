@@ -14,7 +14,7 @@ function Preview({ id, citation }: { id: string; citation: Citation }) {
     <span
       id={id}
       role="tooltip"
-      className="bg-popover text-popover-foreground pointer-events-none invisible absolute bottom-full left-0 z-20 mb-2 flex w-72 max-w-[80vw] flex-col gap-1 rounded-md border p-3 text-left text-xs opacity-0 shadow-md transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+      className="bg-popover text-popover-foreground pointer-events-none invisible absolute bottom-full left-0 z-20 mb-2 flex w-72 max-w-[80vw] translate-y-0.5 flex-col gap-1 rounded-xl border p-3.5 text-left text-xs leading-relaxed opacity-0 shadow-md transition-[opacity,transform] duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
     >
       <span className="text-sm font-medium">{citation.page_title || "Untitled"}</span>
       {citation.heading_path.length > 0 ? (
@@ -30,7 +30,7 @@ function Preview({ id, citation }: { id: string; citation: Citation }) {
 }
 
 const chipClass =
-  "inline-flex h-5 min-w-5 items-center justify-center rounded-md border px-1 align-baseline text-[11px] leading-none font-medium";
+  "inline-flex h-[1.125rem] min-w-[1.125rem] -translate-y-px items-center justify-center rounded-[5px] px-1 align-middle text-[10.5px] leading-none font-semibold tabular-nums transition-colors";
 
 /** A `[S1]` marker bound to a validated citation from the final message. */
 export function CitationChip({
@@ -53,7 +53,7 @@ export function CitationChip({
           data-citation-ref={citation.ref}
           className={cn(
             chipClass,
-            "border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 focus-visible:ring-ring no-underline outline-none focus-visible:ring-2",
+            "bg-accent-subtle text-accent hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring no-underline outline-none focus-visible:ring-2",
           )}
         >
           {citation.ref}
@@ -67,7 +67,7 @@ export function CitationChip({
           data-citation-ref={citation.ref}
           className={cn(
             chipClass,
-            "text-muted-foreground border-dashed line-through outline-none focus-visible:ring-2",
+            "text-muted-foreground border border-dashed line-through outline-none focus-visible:ring-2",
           )}
         >
           {citation.ref}

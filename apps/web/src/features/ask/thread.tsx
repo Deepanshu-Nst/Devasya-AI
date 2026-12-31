@@ -34,7 +34,7 @@ export function AskFailureNotice({
       data-testid="ask-error"
       data-error-kind={failure.kind}
       data-error-code={code ?? ""}
-      className="border-destructive/40 bg-destructive/5 flex flex-col items-start gap-2 rounded-md border p-3 text-sm"
+      className="animate-rise border-destructive/25 bg-destructive/5 flex flex-col items-start gap-2 rounded-2xl border px-4 py-3 text-sm"
     >
       <p className="text-destructive flex items-center gap-2 font-medium">
         <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
@@ -147,7 +147,7 @@ export function Thread({
       data-testid="ask-thread"
       className="min-h-0 flex-1 overflow-y-auto"
     >
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-(--chat-column) flex-col gap-8 px-4 pt-8 pb-10 sm:px-6">
         {loading ? (
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <Spinner label="Loading conversation" /> Loading conversation…

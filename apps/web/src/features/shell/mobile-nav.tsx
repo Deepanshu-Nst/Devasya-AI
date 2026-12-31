@@ -28,7 +28,7 @@ export function MobileNav() {
           <Menu aria-hidden="true" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="flex flex-col gap-3 p-2">
+      <SheetContent side="left" className="bg-sidebar flex flex-col gap-4 p-2.5">
         <SheetHeader className="p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <SheetDescription className="sr-only">Move between Devasya sections.</SheetDescription>
@@ -36,10 +36,12 @@ export function MobileNav() {
             <Brand />
           </div>
         </SheetHeader>
-        <NewConversationButton onNavigate={() => setOpen(false)} />
-        <NavList onNavigate={() => setOpen(false)} />
+        <div className="flex flex-col gap-2">
+          <NewConversationButton onNavigate={() => setOpen(false)} />
+          <NavList onNavigate={() => setOpen(false)} />
+        </div>
         <RecentConversations onNavigate={() => setOpen(false)} />
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="mt-auto flex flex-col gap-1">
           <ApiUnreachableAlert />
           <SettingsNavLink onNavigate={() => setOpen(false)} />
         </div>

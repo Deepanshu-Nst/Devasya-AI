@@ -80,12 +80,15 @@ export function PagesView() {
     );
   } else {
     body = (
-      <ul aria-label="Top-level pages" className="flex flex-col divide-y rounded-lg border">
+      <ul
+        aria-label="Top-level pages"
+        className="bg-surface flex flex-col divide-y overflow-hidden rounded-xl border shadow-xs"
+      >
         {root.data.map((page) => (
           <li key={page.id}>
             <Link
               href={`/pages/${page.id}`}
-              className="hover:bg-muted flex items-center gap-3 px-4 py-3 text-sm"
+              className="hover:bg-surface-muted focus-visible:ring-ring flex items-center gap-3 px-4 py-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
             >
               <span aria-hidden="true" className="flex size-5 items-center justify-center">
                 {page.icon ?? <FileText className="text-muted-foreground size-4" />}
@@ -101,7 +104,7 @@ export function PagesView() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHeader title="Pages" description="Your notes and documents.">
         {root.data && root.data.length > 0 && canEdit ? (
           <Button onClick={createRoot} disabled={create.isPending}>
@@ -111,7 +114,7 @@ export function PagesView() {
         ) : null}
       </PageHeader>
       {create.isError ? (
-        <p role="alert" className="text-destructive pb-3 text-sm">
+        <p role="alert" className="text-destructive text-sm">
           Could not create the page.
         </p>
       ) : null}

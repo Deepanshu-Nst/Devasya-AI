@@ -31,7 +31,12 @@ vi.mock("../changesets/use-changesets", () => ({
   useRefreshChangesetsOn: () => undefined,
 }));
 
-import { AssistantMessage, GENERAL_ANSWER_LABEL, StreamingAnswer } from "./message-view";
+import {
+  answerForClipboard,
+  AssistantMessage,
+  GENERAL_ANSWER_LABEL,
+  StreamingAnswer,
+} from "./message-view";
 import { cleanTaskRequest, decidedChangesText, shortTaskTitle, taskStatusText } from "./task-card";
 
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -493,5 +498,38 @@ describe("task card helpers", () => {
     );
     expect(decidedChangesText([cs("applied"), cs("applied")])).toBe("All 2 changes applied");
     expect(decidedChangesText([cs("applied"), cs("rejected")])).toBe("All changes reviewed");
+  });
+});
+
+describe("answer actions", () => {
+  it("copies a finished answer without source markers", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    render(
+      <AssistantMessage
+        message={message({
+          content: "Rewards shape behaviour [S1]. Agents learn by trial [S1, S2].",
+          metadata: { answer_mode: "general" },
+        })}
+        conversationId={ID}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy answer" }));
+    expect(writeText).toHaveBeenCalledWith("Rewards shape behaviour. Agents learn by trial.");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("offers no copy action for an unfinished answer or a stream", () => {
+    const { unmount } = render(
+      <AssistantMessage message={message({ status: "cancelled" })} conversationId={ID} />,
+    );
+    expect(screen.queryByTestId("answer-copy")).not.toBeInTheDocument();
+    unmount();
+    render(<StreamingAnswer stage="generating" text="Partial" />);
+    expect(screen.queryByTestId("answer-copy")).not.toBeInTheDocument();
+  });
+
+  it("strips every marker form", () => {
+    expect(answerForClipboard("A [S1]; b [ S2 ; S10 ].")).toBe("A; b.");
   });
 });

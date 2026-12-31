@@ -7,11 +7,11 @@ there is no new storage engine or AI component.
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -21,6 +21,7 @@ from devasya_api.auth.protocols import Principal
 from devasya_api.core.config import Settings
 from devasya_api.db.models import Page
 from devasya_api.documents.client import DocumentService, HttpDocumentClient
+from devasya_api.documents.extract import FileTooLargeError, kind_for_name, safe_file_name
 from devasya_api.domain.roles import Permission, can
 from devasya_api.domain.schemas import WorkspaceSummary
 from devasya_api.services import workspaces
@@ -29,7 +30,9 @@ from devasya_api.services.capture import (
     CaptureCreate,
     CaptureCreated,
     CaptureUnavailableError,
+    CaptureUploaded,
     create_capture,
+    create_upload_capture,
 )
 from devasya_api.services.sample_content import SAMPLE_PAGES
 from devasya_api.voice import service as voice_service
@@ -224,6 +227,64 @@ async def capture(
         raise CaptureUnavailableError(status.reason)
     return await create_capture(
         state.session_factory, document_client(state), principal, workspace_id, body
+    )
+
+
+async def _read_body(request: Request, max_bytes: int) -> bytes:
+    """The raw request body, refused (413) as soon as it exceeds ``max_bytes``."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > max_bytes:
+        raise FileTooLargeError(max_bytes)
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > max_bytes:
+            raise FileTooLargeError(max_bytes)
+    return bytes(body)
+
+
+@router.post(
+    "/workspaces/{workspace_id}/captures/upload",
+    response_model=CaptureUploaded,
+    status_code=201,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "description": "The file's raw bytes; Content-Type is the file's own type.",
+            "content": {"application/octet-stream": {"schema": {"type": "string"}}},
+        }
+    },
+)
+async def capture_upload(
+    workspace_id: UUID,
+    request: Request,
+    principal: PrincipalDep,
+    filename: Annotated[str, Query(min_length=1, max_length=255)],
+) -> CaptureUploaded:
+    """Save an uploaded PDF, Word, text, Markdown, CSV or HTML file as a new page.
+
+    The body is the file itself (not multipart). Text is extracted on the server; the file
+    is not stored.
+    """
+    state = request.app.state
+    settings: Settings = state.settings
+    async with tenant_transaction(state.session_factory, principal.user_id) as session:
+        await require_permission(session, principal.user_id, workspace_id, Permission.EDIT_PAGES)
+    file_name = safe_file_name(filename)
+    kind_for_name(file_name)  # unsupported extensions fail before the body is read
+    status = await document_service_status(state)
+    if not status.available:
+        raise CaptureUnavailableError(status.reason)
+    data = await _read_body(request, settings.capture_upload_max_bytes)
+    return await create_upload_capture(
+        state.session_factory,
+        document_client(state),
+        principal,
+        workspace_id,
+        file_name=file_name,
+        content_type=request.headers.get("content-type"),
+        data=data,
+        max_chars=settings.capture_upload_max_chars,
     )
 
 

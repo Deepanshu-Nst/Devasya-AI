@@ -12,8 +12,13 @@ import { queryKeys } from "@/lib/query-keys";
 
 import { delegateErrorMessage } from "../delegate/messages";
 import { useCreateRun } from "../delegate/use-delegate";
-import { captureErrorMessage, formatForText, readCaptureFile } from "../inbox/capture";
-import { useCapture } from "../inbox/use-capture";
+import {
+  captureErrorMessage,
+  captureFileRoute,
+  formatForText,
+  readCaptureFile,
+} from "../inbox/capture";
+import { useCapture, useUploadCapture } from "../inbox/use-capture";
 import { routeTask } from "../workflows/route-task";
 import { canEditRole, useWorkspaceScope } from "../workspace/use-workspace";
 
@@ -89,6 +94,7 @@ export function useChatActions({
   const scope = useWorkspaceScope();
   const queryClient = useQueryClient();
   const capture = useCapture();
+  const upload = useUploadCapture();
   const createRun = useCreateRun();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -131,8 +137,13 @@ export function useChatActions({
 
   const role = scope?.role ?? null;
 
-  const saveCapture = useCallback(
-    async (input: CaptureInput, text: string, originalText?: string): Promise<boolean> => {
+  /** Runs `save` (a capture or an upload) and records the new page in the conversation. */
+  const savePage = useCallback(
+    async (
+      save: () => Promise<{ page_id: string; truncated?: boolean }>,
+      text: string,
+      originalText?: string,
+    ): Promise<boolean> => {
       setError(null);
       const blocked = actionBlocker("capture", role, capabilities);
       if (blocked) {
@@ -141,10 +152,10 @@ export function useChatActions({
       }
       setPending(true);
       try {
-        const result = await capture.mutateAsync(input);
+        const result = await save();
         await record({
           conversationId,
-          text,
+          text: result.truncated ? `${text} (long file: only the first part was saved)` : text,
           action: "capture",
           pageId: result.page_id,
           ...(originalText ? { originalText } : {}),
@@ -157,7 +168,13 @@ export function useChatActions({
         setPending(false);
       }
     },
-    [role, capabilities, capture, record, conversationId],
+    [role, capabilities, record, conversationId],
+  );
+
+  const saveCapture = useCallback(
+    (input: CaptureInput, text: string, originalText?: string): Promise<boolean> =>
+      savePage(() => capture.mutateAsync(input), text, originalText),
+    [savePage, capture],
   );
 
   /**
@@ -170,11 +187,19 @@ export function useChatActions({
     [saveCapture],
   );
 
+  /**
+   * Text and Markdown files are read here and saved as text; PDF, Word, CSV and HTML files
+   * are uploaded and the server extracts their text. Either way the action is recorded as
+   * "Attached <name>".
+   */
   const attachFile = useCallback(
     async (file: File): Promise<boolean> => {
       setError(null);
       let read;
       try {
+        if (captureFileRoute(file) === "upload") {
+          return await savePage(() => upload.mutateAsync(file), `Attached ${file.name}`);
+        }
         read = await readCaptureFile(file);
       } catch (cause) {
         setError(captureErrorMessage(cause));
@@ -191,7 +216,7 @@ export function useChatActions({
         `Attached ${read.fileName}`,
       );
     },
-    [saveCapture],
+    [saveCapture, savePage, upload],
   );
 
   /**

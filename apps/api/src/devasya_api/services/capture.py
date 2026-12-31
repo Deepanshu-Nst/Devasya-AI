@@ -10,12 +10,16 @@ changeset review; that is for AI-proposed edits). It reuses the existing path en
 3. collab's projection then emits ``page.projection.updated`` and the outbox worker embeds
    and graph-indexes the blocks exactly like typed text.
 
+Uploaded documents (PDF, DOCX, CSV, HTML, text, Markdown) are converted to text on the
+server by :mod:`devasya_api.documents.extract` and then take the same path as an imported file.
+
 If the document service is unavailable the new (empty) page is archived again and the
 caller gets ``503 capture_unavailable``: nothing half-saved is left behind.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from datetime import datetime
@@ -31,6 +35,12 @@ from devasya_api.auth.protocols import Principal
 from devasya_api.core.errors import AppError
 from devasya_api.db.models import Page
 from devasya_api.documents.client import DocumentService, DocumentServiceUnavailableError
+from devasya_api.documents.extract import (
+    DocumentKind,
+    ExtractedDocument,
+    detect_kind,
+    extract_document,
+)
 from devasya_api.documents.markdown import (
     MarkdownError,
     _new,
@@ -85,6 +95,12 @@ class CaptureCreated(BaseModel):
     origin: Literal["capture", "import"]
     block_count: int
     created_at: datetime
+
+
+class CaptureUploaded(CaptureCreated):
+    file_type: DocumentKind
+    # True when the document was longer than the limits and only its first part was saved.
+    truncated: bool
 
 
 # Idempotency key for the document service: a capture's content is applied at most once.
@@ -217,3 +233,54 @@ async def _archive(
             )
     except Exception as exc:  # noqa: BLE001 - never mask the original failure
         logger.warning("capture cleanup failed", extra={"error_class": type(exc).__name__})
+
+
+def _extract_upload(
+    file_name: str, content_type: str | None, data: bytes, max_chars: int
+) -> tuple[DocumentKind, ExtractedDocument]:
+    kind = detect_kind(file_name, content_type, data)
+    return kind, extract_document(kind, data, file_name=file_name, max_chars=max_chars)
+
+
+async def create_upload_capture(
+    session_factory: async_sessionmaker[AsyncSession],
+    documents: DocumentService,
+    principal: Principal,
+    workspace_id: UUID,
+    *,
+    file_name: str,
+    content_type: str | None,
+    data: bytes,
+    max_chars: int,
+) -> CaptureUploaded:
+    """Validate and extract an uploaded document, then save it like an imported file.
+
+    Extraction is CPU-bound (PDF parsing), so it runs in a worker thread. The caller has
+    already checked EDIT_PAGES and the size limit. File content is never logged.
+    """
+    kind, extracted = await asyncio.to_thread(
+        _extract_upload, file_name, content_type, data, max_chars
+    )
+    logger.info(
+        "capture upload extracted",
+        extra={
+            "file_type": kind,
+            "bytes": len(data),
+            "chars": len(extracted.content),
+            "truncated": extracted.truncated,
+        },
+    )
+    created = await create_capture(
+        session_factory,
+        documents,
+        principal,
+        workspace_id,
+        CaptureCreate(
+            content=extracted.content,
+            title=extracted.title,
+            format=extracted.format,
+            source="file",
+            file_name=file_name,
+        ),
+    )
+    return CaptureUploaded(**created.model_dump(), file_type=kind, truncated=extracted.truncated)

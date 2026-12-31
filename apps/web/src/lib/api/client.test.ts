@@ -55,6 +55,20 @@ describe("api client", () => {
     expect(init.body).toBe('{"title":"t"}');
   });
 
+  it("sends a raw body with its own Content-Type", async () => {
+    const { client, fetchImpl } = setup([Response.json({ ok: true })]);
+    const file = new Blob(["%PDF-1.4"], { type: "application/pdf" });
+    await client.request({
+      method: "POST",
+      path: "/upload",
+      rawBody: { data: file, contentType: "application/pdf" },
+      schema,
+    });
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.body).toBe(file);
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/pdf");
+  });
+
   it.each([
     [403, "forbidden", "forbidden"],
     [404, "not_found", "not-found"],

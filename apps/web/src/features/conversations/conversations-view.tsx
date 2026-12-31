@@ -16,6 +16,7 @@ import { EmptyState } from "@devasya/ui/components/empty-state";
 import { Input } from "@devasya/ui/components/input";
 import { Spinner } from "@devasya/ui/components/spinner";
 
+import { PageHeader } from "@/components/page-header";
 import type { ConversationSummary } from "@/lib/api/ask-schemas";
 import { absoluteTime, relativeTime } from "@/lib/relative-time";
 
@@ -118,17 +119,17 @@ export function ConversationsView() {
           <ul
             aria-label="Conversations"
             data-testid="conversations-list"
-            className="bg-surface flex flex-col divide-y rounded-xl border"
+            className="bg-surface flex flex-col divide-y overflow-hidden rounded-xl border shadow-xs"
           >
             {visible.map((item) => (
               <li
                 key={item.id}
                 data-testid="conversation-row"
-                className="group flex items-center gap-2 pr-2"
+                className="group hover:bg-surface-muted flex items-center gap-2 pr-2 transition-colors"
               >
                 <Link
                   href={`/ask/${item.id}`}
-                  className="hover:bg-muted focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 rounded-l-xl px-4 py-3 text-sm outline-none focus-visible:ring-2"
+                  className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
                 >
                   <span className="flex-1 truncate font-medium">{conversationTitle(item)}</span>
                   <time
@@ -142,7 +143,7 @@ export function ConversationsView() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="text-muted-foreground hover:text-destructive size-8"
+                  className="text-muted-foreground hover:text-destructive size-8 focus-visible:opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                   aria-label={`Delete conversation ${conversationTitle(item)}`}
                   data-testid="conversation-delete"
                   onClick={() => {
@@ -174,8 +175,7 @@ export function ConversationsView() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Conversations</h1>
+      <PageHeader title="Conversations" description="Everything you've asked and delegated.">
         {items.length > 0 ? (
           <Button asChild variant="outline" size="sm">
             <Link href="/ask">
@@ -184,7 +184,7 @@ export function ConversationsView() {
             </Link>
           </Button>
         ) : null}
-      </header>
+      </PageHeader>
       {body}
       <Dialog
         open={target !== null}

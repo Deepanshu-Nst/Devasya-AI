@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, Paperclip, SendHorizontal, Square, X } from "lucide-react";
+import { ArrowUp, Mic, Paperclip, Square, X } from "lucide-react";
 import {
   useId,
   useLayoutEffect,
@@ -38,6 +38,8 @@ export const VOICE_CONFIRM = {
 } as const;
 
 const MAX_TEXTAREA_PX = 224;
+/** Attach and mic: quiet round icon buttons that sit with the send button as one group. */
+const TOOL_BUTTON = "text-muted-foreground hover:text-foreground size-8 rounded-full";
 /** Length counters appear only from this share of the limit. */
 const NEAR_LIMIT = 0.9;
 
@@ -243,7 +245,7 @@ export function Composer({
           role="group"
           aria-label="Confirm task"
           data-testid="composer-confirm"
-          className="bg-surface-muted flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm"
+          className="animate-rise bg-surface-muted flex flex-col gap-2 rounded-2xl px-4 py-3 text-sm"
         >
           <p className="font-medium">{CONFIRM_TASK}</p>
           <p
@@ -279,7 +281,7 @@ export function Composer({
           id={hintId}
           data-testid="composer-hint"
           data-route={detected?.kind}
-          className="text-muted-foreground px-3 text-xs"
+          className="animate-rise text-muted-foreground px-4 text-xs"
         >
           {hint} ·{" "}
           <button
@@ -296,7 +298,10 @@ export function Composer({
         </p>
       ) : null}
 
-      <div className="bg-surface focus-within:ring-ring flex flex-col gap-1 rounded-2xl border p-2 shadow-xs focus-within:ring-2">
+      <div
+        data-testid="composer-box"
+        className="bg-surface focus-within:border-ring/70 focus-within:ring-ring/15 flex flex-col gap-1 rounded-3xl border p-2 shadow-md transition-[border-color,box-shadow] duration-200 focus-within:ring-4"
+      >
         {voice.open ? (
           <VoiceBar voice={voice} />
         ) : (
@@ -311,11 +316,11 @@ export function Composer({
             onKeyDown={onKeyDown}
             rows={1}
             placeholder={placeholder}
-            className="placeholder:text-muted-foreground max-h-56 min-h-10 w-full resize-none bg-transparent px-2 py-2 text-sm outline-none"
+            className="placeholder:text-muted-foreground text-prose max-h-56 min-h-11 w-full resize-none bg-transparent px-2.5 pt-2 pb-1 outline-none focus-visible:outline-none"
           />
         )}
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <input
               ref={fileRef}
               type="file"
@@ -330,10 +335,12 @@ export function Composer({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={
-                attachBlocked ? `Attach a file: ${attachBlocked}` : "Attach a text or Markdown file"
+              className={TOOL_BUTTON}
+              aria-label={attachBlocked ? `Attach a file: ${attachBlocked}` : "Attach a document"}
+              title={
+                attachBlocked ??
+                "Attach a document: PDF, Word, text, Markdown, CSV or HTML (up to 10 MB)"
               }
-              title={attachBlocked ?? "Attach a text or Markdown file (up to 1 MB)"}
               disabled={attachBlocked !== null || busy || voice.open}
               data-testid="composer-attach"
               onClick={() => fileRef.current?.click()}
@@ -342,7 +349,17 @@ export function Composer({
             </Button>
             {voice.open ? null : <MicButton voice={voice} disabled={streaming || busy} />}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            {trimmed && !streaming && !voice.open && !nearLimit ? (
+              <span
+                aria-hidden="true"
+                data-testid="composer-keys"
+                className="text-subtle-foreground text-2xs hidden select-none sm:inline"
+              >
+                <kbd className="font-sans font-medium">Enter</kbd> to send ·{" "}
+                <kbd className="font-sans font-medium">Shift + Enter</kbd> for a new line
+              </span>
+            ) : null}
             {nearLimit && !voice.open ? (
               <span
                 id={counterId}
@@ -359,6 +376,7 @@ export function Composer({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="rounded-full"
                 onClick={onStop}
                 data-testid="ask-stop"
               >
@@ -368,11 +386,16 @@ export function Composer({
               <Button
                 type="submit"
                 size="icon"
+                className="disabled:bg-muted disabled:text-subtle-foreground size-8 rounded-full disabled:opacity-100 disabled:shadow-none"
                 disabled={!canSend}
                 aria-label={busy ? "Working" : "Send"}
                 data-testid="ask-send"
               >
-                {busy ? <Spinner label="Working" /> : <SendHorizontal aria-hidden="true" />}
+                {busy ? (
+                  <Spinner label="Working" />
+                ) : (
+                  <ArrowUp className="size-4" strokeWidth={2.25} aria-hidden="true" />
+                )}
               </Button>
             )}
           </div>
@@ -384,13 +407,13 @@ export function Composer({
           id={errorId}
           role="alert"
           data-testid="composer-error"
-          className="text-destructive px-3 text-sm"
+          className="text-destructive px-4 text-sm"
         >
           {error}
         </p>
       ) : null}
       {voice.problem && !voice.open ? (
-        <p role="alert" data-testid="voice-problem" className="text-destructive px-3 text-sm">
+        <p role="alert" data-testid="voice-problem" className="text-destructive px-4 text-sm">
           {voice.problem}
         </p>
       ) : null}
@@ -405,6 +428,7 @@ function MicButton({ voice, disabled }: { voice: ComposerVoice; disabled: boolea
         type="button"
         variant="ghost"
         size="icon"
+        className={TOOL_BUTTON}
         aria-label="Talk to Devasya"
         title="Talk to Devasya"
         data-testid="composer-mic"
@@ -428,12 +452,13 @@ function MicButton({ voice, disabled }: { voice: ComposerVoice; disabled: boolea
           aria-label={label}
           data-testid="composer-mic"
           data-available="false"
-          className="focus-visible:ring-ring inline-flex rounded-md outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring inline-flex rounded-full outline-none focus-visible:ring-2"
         >
           <Button
             type="button"
             variant="ghost"
             size="icon"
+            className={TOOL_BUTTON}
             disabled
             aria-hidden="true"
             tabIndex={-1}
@@ -557,7 +582,7 @@ function VoiceConfirm({
       aria-label="Confirm what Devasya heard"
       data-testid="voice-confirm"
       data-route={kind}
-      className="bg-surface-muted flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm"
+      className="animate-rise bg-surface-muted flex flex-col gap-2 rounded-2xl px-4 py-3 text-sm"
     >
       <p className="font-medium" data-testid="voice-confirm-question">
         {VOICE_CONFIRM[kind]}
@@ -580,7 +605,7 @@ function VoiceConfirm({
             run();
           }
         }}
-        className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm outline-none focus-visible:ring-2"
+        className="bg-surface focus-visible:border-ring focus-visible:ring-ring/20 h-9 rounded-lg border px-3 text-sm outline-none focus-visible:ring-3 focus-visible:outline-none"
       />
       <div className="flex flex-wrap gap-2">
         {kind !== "ask" ? (

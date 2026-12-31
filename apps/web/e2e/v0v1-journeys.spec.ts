@@ -428,6 +428,53 @@ test("attaching a Markdown file in the composer saves it as a page", async ({ br
   await context.close();
 });
 
+/** A one-page PDF with real text objects (Helvetica), xref offsets computed. */
+function textPdf(lines: string[]): Buffer {
+  const content = `BT /F1 14 Tf 72 720 Td ${lines
+    .map((l, i) => `${i ? "0 -20 Td " : ""}(${l.replace(/[()\\]/g, "")}) Tj`)
+    .join(" ")} ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) out += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
+test("attaching a PDF in the composer saves its text as a page", async ({ browser }) => {
+  const { context, page } = await newSignedInSession(browser, "b", "/ask");
+  const word = uniqueWord("pdf");
+  await expect(page.getByTestId("composer-attach")).toBeEnabled();
+  await page.getByTestId("composer-file").setInputFiles({
+    name: `report-${word}.pdf`,
+    mimeType: "application/pdf",
+    buffer: textPdf([`Quarterly report ${word}`, "Revenue grew in the north region."]),
+  });
+  const saved = page.getByTestId("action-capture").filter({ hasText: `report-${word}` });
+  await expect(saved).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("user-message").last()).toContainText(
+    `Attached report-${word}.pdf`,
+  );
+  await saved.getByTestId("action-open-page").click();
+  await expect(page).toHaveURL(/\/pages\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("page-editor")).toContainText("Revenue grew in the north region", {
+    timeout: 30_000,
+  });
+  await context.close();
+});
+
 test("the sample workspace is separate, labelled and removable", async ({ browser }) => {
   // V0/V1 has no onboarding panel; the sample workspace is created through its API and
   // then selected like any other workspace.

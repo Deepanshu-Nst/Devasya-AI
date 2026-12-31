@@ -4,7 +4,7 @@ import type * as React from "react";
 import { cn } from "../lib/utils";
 
 export const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap",
   {
     variants: {
       variant: {
@@ -12,7 +12,7 @@ export const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground",
         outline: "text-muted-foreground",
         accent: "border-transparent bg-accent-subtle text-accent",
-        success: "border-transparent bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+        success: "border-transparent bg-success/12 text-success",
         destructive: "border-transparent bg-destructive/15 text-destructive",
       },
     },

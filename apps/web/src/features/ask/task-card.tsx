@@ -1,12 +1,13 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, ListChecks } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CheckCircle2, ListChecks } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
+import { cn } from "@devasya/ui/lib/utils";
 
 import type { AgentRun } from "@/lib/api/agents-schemas";
 import type { ChangesetDetail, ChangesetSummary } from "@/lib/api/changesets-schemas";
@@ -167,15 +168,23 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
           data-testid="task-status"
           data-phase={phase}
           data-run-status={run.status}
-          className={
-            phase === "failed"
-              ? "text-destructive flex items-center gap-2 text-sm"
-              : "text-muted-foreground flex items-center gap-2 text-sm"
-          }
+          className={cn(
+            "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm",
+            phase === "failed" ? "text-destructive" : "text-muted-foreground",
+          )}
         >
           {phase === "working" ? <Spinner label="Working" /> : null}
+          {phase === "review" ? (
+            <span aria-hidden="true" className="relative flex size-2">
+              <span className="bg-accent/40 absolute inset-0 animate-ping rounded-full" />
+              <span className="bg-accent relative size-2 rounded-full" />
+            </span>
+          ) : null}
+          {phase === "stopped" ? (
+            <span aria-hidden="true" className="bg-border-strong size-2 rounded-full" />
+          ) : null}
           {phase === "done" ? (
-            <CheckCircle2 className="size-4 text-emerald-600" aria-hidden="true" />
+            <CheckCircle2 className="text-success size-4" aria-hidden="true" />
           ) : null}
           {phase === "failed" ? <AlertTriangle className="size-4" aria-hidden="true" /> : null}
           {taskStatusText(run)}
@@ -200,9 +209,9 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
           </p>
         ) : null}
         {changesets.length > 0 ? (
-          <ul className="flex flex-col gap-3">
+          <ul className="-mx-4 -mb-4 flex flex-col">
             {changesets.map((changeset) => (
-              <li key={changeset.id}>
+              <li key={changeset.id} className="border-t px-4 py-4">
                 <InlineChange changesetId={changeset.id} />
               </li>
             ))}
@@ -219,16 +228,18 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
       aria-label={request ? `Task: ${request}` : "Task"}
       data-testid="task-card"
       data-run-id={runId}
-      className="bg-surface flex flex-col gap-3 rounded-xl border p-4 shadow-xs"
+      className="animate-rise bg-surface flex flex-col gap-3 overflow-hidden rounded-2xl border p-4 shadow-sm"
     >
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex items-center justify-between gap-3">
         <h3
-          className="flex min-w-0 items-center gap-2 text-sm"
+          className="flex min-w-0 items-center gap-2.5 text-sm"
           title={request && request !== shortTitle ? request : undefined}
           data-testid="task-title"
         >
-          <ListChecks className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-          <span className="shrink-0 font-medium">Task</span>
+          <span className="bg-accent-subtle text-accent flex size-6 shrink-0 items-center justify-center rounded-md">
+            <ListChecks className="size-3.5" aria-hidden="true" />
+          </span>
+          <span className="shrink-0 font-semibold">Task</span>
           {shortTitle ? (
             <span className="text-muted-foreground min-w-0 truncate">
               <span aria-hidden="true">· </span>
@@ -239,7 +250,7 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
         <Link
           href={`/delegate/runs/${runId}` as Route}
           data-testid="task-details"
-          className="text-muted-foreground shrink-0 text-xs underline-offset-4 hover:underline"
+          className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring -my-1 -mr-1.5 shrink-0 rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
         >
           Details
         </Link>
@@ -311,7 +322,7 @@ export function InlineChange({ changesetId }: { changesetId: string }) {
       aria-label={`Proposed change: ${detail.summary || pageTitle}`}
       data-testid="task-change"
       data-changeset-status={detail.status}
-      className="flex flex-col gap-2 rounded-lg border p-3"
+      className="flex flex-col gap-3"
     >
       <p className="text-sm">
         <span className="font-medium">{detail.summary || "Proposed change"}</span>
@@ -325,7 +336,7 @@ export function InlineChange({ changesetId }: { changesetId: string }) {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {detail.status === "applied" ? (
           <span data-testid="task-applied" className="flex items-center gap-1.5">
-            <CheckCircle2 className="size-4 text-emerald-600" aria-hidden="true" /> Applied
+            <CheckCircle2 className="text-success size-4" aria-hidden="true" /> Applied
           </span>
         ) : (
           <span className="text-muted-foreground" data-testid="task-change-outcome">
@@ -393,9 +404,10 @@ export function InlineChange({ changesetId }: { changesetId: string }) {
           <Link
             href={`/pages/${pageId}` as Route}
             data-testid="task-open-page"
-            className="text-accent font-medium underline-offset-4 hover:underline"
+            className="text-accent hover:bg-accent-subtle focus-visible:ring-ring ml-auto inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[0.8125rem] font-medium transition-colors outline-none focus-visible:ring-2"
           >
             Open page
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
           </Link>
         ) : null}
       </div>

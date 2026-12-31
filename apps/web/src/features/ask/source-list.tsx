@@ -43,7 +43,7 @@ export function SourcesRow({
       data-testid="answer-sources"
       className="flex flex-wrap items-center gap-1.5 text-xs"
     >
-      <h4 className="text-muted-foreground font-medium">From your pages</h4>
+      <h4 className="text-muted-foreground mr-0.5 font-medium">From your pages</h4>
       {sorted.map((citation) => {
         const href = citationHref(citation, conversationId);
         const section = citation.heading_path.join(" › ");
@@ -57,13 +57,15 @@ export function SourcesRow({
             data-testid="source-item"
             data-citation-ref={citation.ref}
             title={tooltip}
-            className="bg-surface-muted inline-flex max-w-60 items-center gap-1 rounded-full border px-2 py-0.5"
+            className="bg-surface-muted hover:bg-muted inline-flex h-6 max-w-60 items-center gap-1.5 rounded-full pr-2.5 pl-1 transition-colors"
           >
-            <span className="text-muted-foreground">{citation.ref}</span>
+            <span className="bg-surface text-muted-foreground inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums">
+              {citation.ref}
+            </span>
             {href ? (
               <Link
                 href={href as Route}
-                className="text-accent truncate font-medium underline-offset-2 hover:underline"
+                className="text-foreground/85 hover:text-accent truncate font-medium transition-colors"
               >
                 {title}
               </Link>
@@ -89,7 +91,7 @@ export function SourceList({
   const sorted = [...citations].sort((a, b) => a.ordinal - b.ordinal);
   return (
     <section aria-label="Sources" className="flex flex-col gap-1.5">
-      <h4 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Sources</h4>
+      <h4 className="text-muted-foreground text-xs font-medium">Sources</h4>
       <ol className="flex flex-col gap-1.5">
         {sorted.map((citation) => {
           const href = citationHref(citation, conversationId);
@@ -102,9 +104,11 @@ export function SourceList({
               data-citation-ref={citation.ref}
               // Retrieval details (channel, rank, score) stay out of the visible text.
               title={why ? `Why this source: ${why}` : undefined}
-              className="bg-surface-muted flex gap-2 rounded-md border p-2 text-xs"
+              className="bg-surface-muted flex gap-2.5 rounded-xl px-3 py-2.5 text-xs"
             >
-              <span className="text-muted-foreground font-medium">{citation.ref}</span>
+              <span className="text-muted-foreground font-semibold tabular-nums">
+                {citation.ref}
+              </span>
               <div className="flex min-w-0 flex-col gap-0.5">
                 {href ? (
                   <Link

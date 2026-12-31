@@ -14,6 +14,8 @@ export interface ApiRequest<S extends z.ZodType | null> {
   path: string;
   query?: Record<string, string | number | null | undefined>;
   body?: unknown;
+  /** Non-JSON body (e.g. an uploaded file), sent as-is with its own Content-Type. */
+  rawBody?: { data: Blob; contentType: string };
   /** Response schema. `null` means "expect no body" (204). */
   schema: S;
   signal?: AbortSignal | undefined;
@@ -71,12 +73,19 @@ export function createApiClient(deps: ApiClientDeps): ApiClient {
   async function send(req: ApiRequest<z.ZodType | null>, token: string | null): Promise<Response> {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (req.body !== undefined) headers["Content-Type"] = "application/json";
+    let body: BodyInit | undefined;
+    if (req.rawBody) {
+      headers["Content-Type"] = req.rawBody.contentType;
+      body = req.rawBody.data;
+    } else if (req.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      body = JSON.stringify(req.body);
+    }
     try {
       return await doFetch(apiUrl(deps.baseUrl, req.path, req.query), {
         method: req.method ?? "GET",
         headers,
-        body: req.body === undefined ? undefined : JSON.stringify(req.body),
+        body,
         cache: "no-store",
         signal: req.signal,
       });

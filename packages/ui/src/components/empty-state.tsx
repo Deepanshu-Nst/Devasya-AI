@@ -25,16 +25,16 @@ export function EmptyState({
   return (
     <section
       className={cn(
-        "bg-surface mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center",
+        "animate-rise mx-auto flex w-full max-w-lg flex-col items-center gap-5 rounded-2xl px-6 py-14 text-center",
         className,
       )}
       {...props}
     >
-      <span className="bg-accent-subtle text-accent flex size-11 items-center justify-center rounded-lg">
-        <Icon className="size-5" aria-hidden="true" />
+      <span className="bg-surface text-muted-foreground flex size-12 items-center justify-center rounded-xl border shadow-sm">
+        <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
       </span>
-      <div className="flex flex-col gap-1.5">
-        <Heading className="text-lg font-semibold tracking-tight">{title}</Heading>
+      <div className="flex max-w-sm flex-col gap-1.5">
+        <Heading className="text-base font-semibold tracking-tight">{title}</Heading>
         <p className="text-muted-foreground text-sm text-balance">{description}</p>
       </div>
       {children}

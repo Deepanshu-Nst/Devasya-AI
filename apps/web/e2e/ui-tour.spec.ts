@@ -40,14 +40,16 @@ async function visit(page: Page, path: string): Promise<void> {
 }
 
 for (const viewport of [
-  { label: "desktop", width: 1280, height: 800 },
-  { label: "phone", width: 390, height: 844 },
+  { label: "desktop", width: 1280, height: 800, scheme: "light" },
+  { label: "phone", width: 390, height: 844, scheme: "light" },
+  { label: "dark", width: 1280, height: 800, scheme: "dark" },
 ] as const) {
   test(`ui tour (${viewport.label})`, async ({ browser }) => {
     test.setTimeout(240_000);
     mkdirSync(dir ?? ".", { recursive: true });
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
+      colorScheme: viewport.scheme,
     });
     const page = await context.newPage();
     await page.goto("/");

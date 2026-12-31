@@ -27,7 +27,7 @@ function Section({
 }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="flex items-center gap-2 text-sm font-medium">
+      <h2 id={id} className="flex items-center gap-2 text-sm font-semibold tracking-tight">
         {title}
         {count !== undefined && count > 0 ? <Badge variant="accent">{count}</Badge> : null}
       </h2>

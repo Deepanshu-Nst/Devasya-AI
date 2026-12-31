@@ -25,7 +25,10 @@ export function WorkspaceName() {
   }
   return (
     <span className="hidden items-center gap-2 sm:flex">
-      <span data-testid="workspace-name" className="max-w-48 truncate text-sm font-medium">
+      <span
+        data-testid="workspace-name"
+        className="text-muted-foreground mr-1 max-w-48 truncate text-sm font-medium"
+      >
         {state.workspace.name}
       </span>
       {state.workspace.is_sample ? (

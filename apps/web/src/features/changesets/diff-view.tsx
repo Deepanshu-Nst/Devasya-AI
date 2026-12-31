@@ -15,11 +15,14 @@ import {
 } from "./diff";
 
 const KIND_STYLES: Record<DiffEntry["kind"], string> = {
-  added: "border-emerald-500/50 bg-emerald-500/10",
-  removed: "border-destructive/50 bg-destructive/10",
-  changed: "border-amber-500/50 bg-amber-500/10",
-  unchanged: "bg-surface-muted",
+  added: "border-l-success bg-success/8",
+  removed: "border-l-destructive bg-destructive/6",
+  changed: "border-l-warning bg-warning/10",
+  unchanged: "border-l-border-strong bg-surface-muted",
 };
+
+const INS_CLASS = "bg-success/18 rounded-xs no-underline";
+const DEL_CLASS = "bg-destructive/12 decoration-destructive/50 rounded-xs";
 
 function BlockText({ block }: { block: BlockView }) {
   return (
@@ -42,11 +45,11 @@ function ChangedText({ before, after }: { before: BlockView; after: BlockView })
     <p className="text-sm break-words whitespace-pre-wrap" data-testid="diff-inline">
       {parts.map((part, index) =>
         part.kind === "added" ? (
-          <ins key={index} className="bg-emerald-500/25 no-underline">
+          <ins key={index} className={INS_CLASS}>
             {part.text}
           </ins>
         ) : part.kind === "removed" ? (
-          <del key={index} className="bg-destructive/25">
+          <del key={index} className={DEL_CLASS}>
             {part.text}
           </del>
         ) : (
@@ -63,7 +66,10 @@ function Entry({ entry }: { entry: DiffEntry }) {
     <li
       data-testid="diff-entry"
       data-diff-kind={entry.kind}
-      className={cn("flex flex-col gap-1 rounded-md border p-2", KIND_STYLES[entry.kind])}
+      className={cn(
+        "flex flex-col gap-1 rounded-l-xs rounded-r-lg border-l-2 py-2 pr-3 pl-3",
+        KIND_STYLES[entry.kind],
+      )}
     >
       <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
         <span>{DIFF_KIND_LABELS[entry.kind]}</span>
@@ -72,13 +78,13 @@ function Entry({ entry }: { entry: DiffEntry }) {
       {entry.kind === "changed" && entry.before && entry.after ? (
         <div className="grid gap-2 md:grid-cols-2">
           <div className="flex flex-col gap-0.5">
-            <span className="text-muted-foreground text-[11px] uppercase">Before</span>
+            <span className="text-muted-foreground text-2xs font-medium">Before</span>
             <p data-testid="diff-before" className="text-sm break-words whitespace-pre-wrap">
               {entry.before.text}
             </p>
           </div>
           <div className="flex flex-col gap-0.5">
-            <span className="text-muted-foreground text-[11px] uppercase">After</span>
+            <span className="text-muted-foreground text-2xs font-medium">After</span>
             <p data-testid="diff-after" className="text-sm break-words whitespace-pre-wrap">
               {entry.after.text}
             </p>
@@ -110,19 +116,22 @@ export function DiffView({ preview }: { preview: ChangesetPreview }) {
   return (
     <section aria-label="Changes" className="flex flex-col gap-2" data-testid="diff-view">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium">Changes</h3>
+        <h3 className="text-muted-foreground text-xs font-medium">Changes</h3>
         <p className="text-muted-foreground text-xs" data-testid="diff-stats">
           {describeStats(stats)}
         </p>
       </div>
       {preview.title_change ? (
-        <p className="rounded-md border p-2 text-sm" data-testid="diff-title-change">
-          Title: <del className="bg-destructive/25">{preview.title_change.from}</del>{" "}
-          <ins className="bg-emerald-500/25 no-underline">{preview.title_change.to}</ins>
+        <p
+          className="bg-surface-muted rounded-lg px-3 py-2 text-sm"
+          data-testid="diff-title-change"
+        >
+          Title: <del className={DEL_CLASS}>{preview.title_change.from}</del>{" "}
+          <ins className={INS_CLASS}>{preview.title_change.to}</ins>
         </p>
       ) : null}
       {preview.move ? (
-        <p className="rounded-md border p-2 text-sm" data-testid="diff-move">
+        <p className="bg-surface-muted rounded-lg px-3 py-2 text-sm" data-testid="diff-move">
           Moves from {parentLabel(preview.move.from_parent)} to{" "}
           {parentLabel(preview.move.to_parent)}
         </p>

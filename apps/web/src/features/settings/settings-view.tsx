@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { PageHeader } from "@/components/page-header";
 import { ApiStatus } from "@/features/shell/api-status";
 
 import { useWorkspaceScope } from "../workspace/use-workspace";
@@ -20,9 +21,12 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="bg-surface flex flex-col gap-3 rounded-xl border p-5">
-      <div>
-        <h2 className="font-medium">{title}</h2>
+    <section
+      aria-label={title}
+      className="bg-surface flex flex-col gap-4 rounded-2xl border p-5 shadow-xs sm:p-6"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[0.9375rem] font-semibold tracking-tight">{title}</h2>
         <p className="text-muted-foreground text-sm">{description}</p>
       </div>
       {children}
@@ -46,8 +50,11 @@ export function SettingsView() {
   const isOwner = scope?.role === "owner";
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <h1 className="pb-2 text-2xl font-semibold tracking-tight">Settings</h1>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+      <PageHeader
+        title="Settings"
+        description="Appearance, people and connected apps for this workspace."
+      />
       <Section title="General" description="Choose how Devasya looks. Saved in this browser.">
         <ThemeSetting />
       </Section>
@@ -69,16 +76,16 @@ export function SettingsView() {
       </Section>
       <details
         data-testid="settings-advanced"
-        className="group bg-surface rounded-xl border [&_summary::-webkit-details-marker]:hidden"
+        className="group bg-surface rounded-2xl border shadow-xs [&_summary::-webkit-details-marker]:hidden"
       >
-        <summary className="focus-visible:ring-ring flex cursor-pointer list-none items-center gap-2 rounded-xl p-5 font-medium outline-none focus-visible:ring-2">
+        <summary className="focus-visible:ring-ring flex cursor-pointer list-none items-center gap-2 rounded-2xl p-5 text-[0.9375rem] font-semibold tracking-tight outline-none focus-visible:ring-2 sm:px-6">
           <ChevronRight
             aria-hidden="true"
             className="text-muted-foreground size-4 transition-transform group-open:rotate-90"
           />
           Advanced
         </summary>
-        <div className="flex flex-col gap-6 px-5 pb-5">
+        <div className="flex flex-col gap-6 px-5 pb-5 sm:px-6 sm:pb-6">
           <Subsection title="What this server can do">
             <p className="text-muted-foreground text-xs">
               Anything unavailable shows why, with a setup hint for whoever runs this server.

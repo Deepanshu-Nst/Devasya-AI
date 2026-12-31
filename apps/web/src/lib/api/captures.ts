@@ -44,3 +44,27 @@ export function createCapture(workspaceId: string, input: CaptureInput): Promise
     schema: captureResultSchema,
   });
 }
+
+/** Largest file the upload endpoint accepts (server default CAPTURE_UPLOAD_MAX_BYTES). */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+export const captureUploadResultSchema = captureResultSchema.extend({
+  file_type: z.enum(["pdf", "docx", "markdown", "text", "csv", "html"]),
+  /** True when only the first part of a long document was saved. */
+  truncated: z.boolean(),
+});
+export type CaptureUploadResult = z.infer<typeof captureUploadResultSchema>;
+
+/**
+ * POST /workspaces/{ws}/captures/upload: the file's bytes as the body (not multipart). The
+ * server extracts the text (PDF, Word, CSV, HTML, text, Markdown) and saves it as a page.
+ */
+export function uploadCaptureFile(workspaceId: string, file: File): Promise<CaptureUploadResult> {
+  return api.request({
+    method: "POST",
+    path: `/workspaces/${workspaceId}/captures/upload`,
+    query: { filename: file.name },
+    rawBody: { data: file, contentType: file.type || "application/octet-stream" },
+    schema: captureUploadResultSchema,
+  });
+}

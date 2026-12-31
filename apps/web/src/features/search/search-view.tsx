@@ -96,7 +96,7 @@ export function SearchView() {
             <label
               key={m.value}
               title={m.hint}
-              className="has-[:checked]:bg-accent-subtle has-[:checked]:text-accent has-[:focus-visible]:ring-ring cursor-pointer rounded-full border px-3 py-1 text-xs font-medium has-[:focus-visible]:ring-2"
+              className="text-muted-foreground hover:text-foreground has-[:checked]:border-accent/30 has-[:checked]:bg-accent-subtle has-[:checked]:text-accent has-[:focus-visible]:ring-ring bg-surface inline-flex h-7 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors has-[:focus-visible]:ring-2"
             >
               <input
                 type="radio"
@@ -143,14 +143,14 @@ export function SearchView() {
           />
         ) : (
           <>
-            <ol aria-label="Search results" className="flex flex-col gap-3">
+            <ol aria-label="Search results" className="flex flex-col gap-2.5">
               {query.data.results.map((hit) => {
                 const href = pageRoute(hit.citation.route);
                 return (
                   <li
                     key={hit.block_id}
                     data-testid="search-result"
-                    className="bg-surface flex flex-col gap-1 rounded-lg border p-4"
+                    className="bg-surface hover:border-border-strong flex flex-col gap-1.5 rounded-xl border px-4 py-3.5 shadow-xs transition-colors"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       {href ? (
@@ -170,7 +170,9 @@ export function SearchView() {
                         {hit.heading_path.join(" › ")}
                       </p>
                     ) : null}
-                    <p className="text-sm break-words">{hit.excerpt}</p>
+                    <p className="text-foreground/85 text-sm leading-relaxed break-words">
+                      {hit.excerpt}
+                    </p>
                   </li>
                 );
               })}

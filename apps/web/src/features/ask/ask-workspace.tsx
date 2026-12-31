@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  FilePen,
+  Library,
+  Lightbulb,
+  NotebookPen,
+  type LucideIcon,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
@@ -41,6 +48,13 @@ export const STARTERS: readonly { label: string; text: string }[] = [
   { label: "What's in my workspace?", text: "What's in my workspace?" },
   { label: "Update a page", text: "Update the project page with " },
 ];
+
+const STARTER_ICONS: Record<string, LucideIcon> = {
+  "Explain a concept simply": Lightbulb,
+  "Save a note": NotebookPen,
+  "What's in my workspace?": Library,
+  "Update a page": FilePen,
+};
 
 export function firstName(name: string | null | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0];
@@ -116,7 +130,7 @@ function AskUnavailable({ reason }: { reason: string | null }) {
     <p
       role="status"
       data-testid="ask-unavailable"
-      className="text-muted-foreground bg-surface-muted rounded-lg border px-3 py-2 text-sm"
+      className="text-muted-foreground bg-surface-muted rounded-2xl px-4 py-3 text-sm"
     >
       Devasya can&apos;t answer questions right now.{" "}
       {reason ?? "This server can't answer questions at the moment."}
@@ -133,8 +147,9 @@ function PendingReview() {
     <Link
       href={"/review" as Route}
       data-testid="pending-review"
-      className="text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 text-sm underline-offset-4 hover:underline"
+      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring mx-auto flex w-fit items-center justify-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors outline-none focus-visible:ring-2"
     >
+      <span aria-hidden="true" className="bg-accent size-1.5 rounded-full" />
       {count}
       {more} {count === 1 && !more ? "change" : "changes"} waiting for review
       <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -317,39 +332,46 @@ function ChatSurface({
         <section
           aria-label="New conversation"
           data-testid="ask-landing"
-          className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8"
+          className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pt-8 pb-[max(2rem,10vh)] sm:px-6"
         >
-          <div className="flex w-full max-w-2xl flex-col gap-6">
-            <div className="text-center">
-              <h1 className="text-2xl font-semibold tracking-tight" data-testid="ask-greeting">
+          <div className="animate-rise flex w-full max-w-[45rem] flex-col gap-6">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <h1
+                className="text-display font-semibold text-balance sm:text-[2.25rem]"
+                data-testid="ask-greeting"
+              >
                 {greeting(hour, name)}
               </h1>
-              <p className="text-muted-foreground mt-1">What can I help with?</p>
+              <p className="text-muted-foreground text-base">What can I help with?</p>
             </div>
             {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
             {composer}
             <ul aria-label="Suggestions" className="flex flex-wrap justify-center gap-2">
-              {STARTERS.map((starter) => (
-                <li key={starter.label}>
-                  <button
-                    type="button"
-                    data-testid="starter-suggestion"
-                    onClick={() => {
-                      setDraft(starter.text);
-                      actions.clearError();
-                      requestAnimationFrame(() => {
-                        const el = textareaRef.current;
-                        if (!el) return;
-                        el.focus();
-                        el.setSelectionRange(el.value.length, el.value.length);
-                      });
-                    }}
-                    className="text-muted-foreground hover:text-foreground hover:bg-surface-muted focus-visible:ring-ring rounded-full border px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-2"
-                  >
-                    {starter.label}
-                  </button>
-                </li>
-              ))}
+              {STARTERS.map((starter) => {
+                const Icon = STARTER_ICONS[starter.label];
+                return (
+                  <li key={starter.label}>
+                    <button
+                      type="button"
+                      data-testid="starter-suggestion"
+                      onClick={() => {
+                        setDraft(starter.text);
+                        actions.clearError();
+                        requestAnimationFrame(() => {
+                          const el = textareaRef.current;
+                          if (!el) return;
+                          el.focus();
+                          el.setSelectionRange(el.value.length, el.value.length);
+                        });
+                      }}
+                      className="text-muted-foreground hover:text-foreground hover:border-border-strong bg-surface hover:bg-surface-muted focus-visible:ring-ring inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[0.8125rem] shadow-xs transition-colors outline-none focus-visible:ring-2"
+                    >
+                      {Icon ? <Icon className="size-3.5 shrink-0" aria-hidden="true" /> : null}
+                      {starter.label}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
             <PendingReview />
           </div>
@@ -364,7 +386,7 @@ function ChatSurface({
               if (state.question) void send(state.question, state.conversationId ?? conversationId);
             }}
           />
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-2 px-4 pt-2 pb-4">
+          <div className="before:from-background relative mx-auto flex w-full max-w-(--chat-column) flex-col gap-2 px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-linear-to-t before:to-transparent sm:px-6 sm:pb-6">
             {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
             {composer}
           </div>

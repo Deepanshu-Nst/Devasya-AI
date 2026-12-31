@@ -8,6 +8,7 @@ import { ApiError } from "@/lib/api/errors";
 
 const api = vi.hoisted(() => ({
   createCapture: vi.fn(),
+  uploadCaptureFile: vi.fn(),
   createAgentRun: vi.fn(),
   recordConversationAction: vi.fn(),
   role: "editor" as "owner" | "editor" | "viewer",
@@ -15,6 +16,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/captures", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/captures")>()),
   createCapture: api.createCapture,
+  uploadCaptureFile: api.uploadCaptureFile,
 }));
 vi.mock("@/lib/api/agents", () => ({
   createAgentRun: api.createAgentRun,
@@ -63,6 +65,15 @@ beforeEach(() => {
     origin: "capture",
     block_count: 1,
     created_at: "",
+  });
+  api.uploadCaptureFile.mockResolvedValue({
+    page_id: PAGE,
+    title: "Report",
+    origin: "import",
+    block_count: 3,
+    created_at: "",
+    file_type: "pdf",
+    truncated: false,
   });
   api.createAgentRun.mockResolvedValue({ id: RUN });
   api.recordConversationAction.mockResolvedValue({ conversation_id: NEW_CONVERSATION });
@@ -184,7 +195,94 @@ describe("useChatActions", () => {
       await hook.result.current.attachFile(new File(["x"], "photo.png"));
     });
     expect(api.createCapture).not.toHaveBeenCalled();
-    expect(hook.result.current.error).toMatch(/Only text and Markdown files/);
+    expect(api.uploadCaptureFile).not.toHaveBeenCalled();
+    expect(hook.result.current.error).toMatch(/This file type can't be imported\. Use PDF/);
+  });
+
+  it.each(["report.pdf", "memo.docx", "data.csv", "page.html", "page.htm"])(
+    "uploads %s to the server and records it as 'Attached <name>'",
+    async (name) => {
+      const { hook } = setup(null);
+      const file = new File(["%PDF-1.4 bytes"], name);
+      let result = false;
+      await act(async () => {
+        result = await hook.result.current.attachFile(file);
+      });
+      expect(result).toBe(true);
+      expect(api.uploadCaptureFile).toHaveBeenCalledWith("w", file);
+      expect(api.createCapture).not.toHaveBeenCalled();
+      expect(api.recordConversationAction).toHaveBeenCalledWith(
+        "w",
+        expect.objectContaining({ text: `Attached ${name}`, action: "capture", pageId: PAGE }),
+      );
+    },
+  );
+
+  it("notes in the conversation when a long document was shortened", async () => {
+    api.uploadCaptureFile.mockResolvedValueOnce({
+      page_id: PAGE,
+      title: "Big",
+      origin: "import",
+      block_count: 500,
+      created_at: "",
+      file_type: "pdf",
+      truncated: true,
+    });
+    const { hook } = setup(null);
+    await act(async () => {
+      await hook.result.current.attachFile(new File(["%PDF-"], "big.pdf"));
+    });
+    expect(api.recordConversationAction).toHaveBeenCalledWith(
+      "w",
+      expect.objectContaining({
+        text: "Attached big.pdf (long file: only the first part was saved)",
+      }),
+    );
+  });
+
+  it.each([
+    [413, "file_too_large", "This file is larger than 10 MB. Split it into smaller files."],
+    [
+      422,
+      "no_text_found",
+      "This PDF has no selectable text, so there is nothing to import. It may be a scanned image; scanned PDFs aren't supported yet.",
+    ],
+    [415, "unsupported_file_type", "This file type can't be imported. Use PDF, Word."],
+  ])("shows the server's plain reason for a failed upload (%s %s)", async (status, code, msg) => {
+    api.uploadCaptureFile.mockRejectedValueOnce(
+      new ApiError(msg, status === 422 ? "validation" : "http", { status, code }),
+    );
+    const { hook } = setup(null);
+    let result = true;
+    await act(async () => {
+      result = await hook.result.current.attachFile(new File(["%PDF-"], "scan.pdf"));
+    });
+    expect(result).toBe(false);
+    expect(hook.result.current.error).toBe(msg);
+    expect(api.recordConversationAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a document over 10 MB before uploading it", async () => {
+    const { hook } = setup(null);
+    const big = new File(["x"], "huge.pdf");
+    Object.defineProperty(big, "size", { value: 10 * 1024 * 1024 + 1 });
+    await act(async () => {
+      await hook.result.current.attachFile(big);
+    });
+    expect(api.uploadCaptureFile).not.toHaveBeenCalled();
+    expect(hook.result.current.error).toBe(
+      "That file is larger than 10 MB. Split it into smaller files.",
+    );
+  });
+
+  it("blocks viewers from uploading documents", async () => {
+    api.role = "viewer";
+    const { hook } = setup(null);
+    await act(async () => {
+      await hook.result.current.attachFile(new File(["%PDF-"], "report.pdf"));
+    });
+    expect(hook.result.current.error).toBe(VIEWER_REASON);
+    expect(api.uploadCaptureFile).not.toHaveBeenCalled();
   });
 
   it("blocks viewers and unavailable capabilities with a plain reason", async () => {

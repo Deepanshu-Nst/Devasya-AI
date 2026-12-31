@@ -43,11 +43,16 @@ function SummaryChips({ summary }: { summary: Report["summary"] }) {
   const entries = Object.entries(summary);
   if (entries.length === 0) return null;
   return (
-    <dl className="flex flex-wrap gap-2">
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
       {entries.map(([key, value]) => (
-        <div key={key} className="bg-surface-muted rounded-md border px-3 py-1.5 text-xs">
-          <dt className="text-muted-foreground">{key.replaceAll("_", " ")}</dt>
-          <dd className="font-medium break-all tabular-nums">
+        <div
+          key={key}
+          className="bg-surface flex flex-col gap-1 rounded-xl border px-4 py-3 shadow-xs"
+        >
+          <dt className="text-muted-foreground text-xs first-letter:uppercase">
+            {key.replaceAll("_", " ")}
+          </dt>
+          <dd className="text-base font-semibold tracking-tight break-all tabular-nums">
             {typeof value === "number" ? fmtMetric(value, value >= 100 ? 0 : 3) : value}
           </dd>
         </div>
@@ -60,7 +65,7 @@ function Bullets({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <Section title={title}>
-      <ul className="text-muted-foreground list-disc pl-5 text-sm">
+      <ul className="text-muted-foreground marker:text-subtle-foreground flex list-disc flex-col gap-1 pl-5 text-sm leading-relaxed">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}
@@ -75,13 +80,13 @@ export function ReportDetail({ report }: { report: Report }) {
       ? `${report.dataset.name} ${report.dataset.version} (${report.dataset.split}): ${report.dataset.num_queries} queries, ${report.dataset.num_pages} pages, ${report.dataset.num_blocks} blocks${report.dataset.synthetic ? ", synthetic" : ""}`
       : (report.dataset ?? null);
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
+    <div className="flex flex-col gap-10">
+      <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold">{report.title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{report.title}</h2>
           <Badge variant="accent">{KIND_LABEL[report.kind] ?? report.kind}</Badge>
         </div>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-muted-foreground text-xs leading-relaxed">
           {new Date(report.created_at).toLocaleString()}
           {dataset ? ` · ${dataset}` : ""}
           {report.environment
@@ -196,9 +201,9 @@ export function EvaluationView() {
           description="Run the evaluation harness to publish a report."
         />
       ) : (
-        <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
+        <div className="grid gap-8 md:grid-cols-[15rem_1fr]">
           <nav aria-label="Reports">
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col gap-0.5 md:sticky md:top-0">
               {reports.map((r) => (
                 <li key={r.run_id}>
                   <button
@@ -206,7 +211,7 @@ export function EvaluationView() {
                     aria-current={r.run_id === selected ? "true" : undefined}
                     onClick={() => setPicked(r.run_id)}
                     className={cn(
-                      "hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm",
+                      "hover:bg-muted focus-visible:ring-ring w-full rounded-lg px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2",
                       r.run_id === selected && "bg-muted font-medium",
                     )}
                   >

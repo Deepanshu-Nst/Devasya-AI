@@ -23,7 +23,7 @@ export interface NavListProps {
 }
 
 const ITEM_CLASS =
-  "flex h-9 w-full items-center gap-3 rounded-md px-2.5 text-sm font-medium transition-colors focus-visible:ring-ring outline-none focus-visible:ring-2";
+  "group flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:ring-ring outline-none focus-visible:ring-2";
 
 /** Pending review count, from the same query the Review page uses. */
 export function useReviewBadge(): string | null {
@@ -61,12 +61,19 @@ function NavEntry({
         ITEM_CLASS,
         collapsed && "justify-center px-0",
         active
-          ? "bg-accent-subtle text-accent"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          ? "bg-sidebar-accent text-foreground"
+          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-foreground",
       )}
     >
       <span className="relative flex shrink-0">
-        <Icon className="size-4" aria-hidden="true" />
+        <Icon
+          className={cn(
+            "size-4 transition-colors",
+            active ? "text-accent" : "text-muted-foreground group-hover:text-foreground",
+          )}
+          strokeWidth={active ? 2.1 : 1.85}
+          aria-hidden="true"
+        />
         {badge && collapsed ? (
           <span
             aria-hidden="true"
@@ -79,7 +86,7 @@ function NavEntry({
         <span
           aria-hidden="true"
           data-testid={`nav-badge-${item.id}`}
-          className="bg-accent text-accent-foreground rounded-full px-1.5 text-[11px] leading-5 font-semibold"
+          className="bg-accent text-accent-foreground text-2xs min-w-5 rounded-full px-1.5 text-center leading-5 font-semibold tabular-nums"
         >
           {badge}
         </span>

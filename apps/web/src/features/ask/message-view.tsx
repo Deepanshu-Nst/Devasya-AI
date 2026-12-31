@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangle, Ban, FileText, Globe, SearchX } from "lucide-react";
+import { AlertTriangle, Ban, Check, Copy, FileText, Globe, SearchX } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 import { Badge } from "@devasya/ui/components/badge";
-import { Spinner } from "@devasya/ui/components/spinner";
+import { cn } from "@devasya/ui/lib/utils";
 
 import type { AskStage, Message } from "@/lib/api/ask-schemas";
 import type { AskGraph } from "@/lib/api/graph-schemas";
@@ -25,14 +26,69 @@ export const STAGE_LABEL: Record<AskStage, string> = {
 export const STARTING_LABEL = "Thinking…";
 export const GENERAL_ANSWER_LABEL = "General answer · not from your pages";
 
+const ANSWER_CLASS = "animate-rise flex flex-col gap-3";
+
 const CONFIDENCE_LABEL = { high: "High", medium: "Medium", low: "Low", none: "None" } as const;
 
 export function UserBubble({ text }: { text: string }) {
   return (
-    <div className="flex justify-end" data-testid="user-message">
-      <p className="bg-primary text-primary-foreground max-w-[85%] rounded-2xl rounded-br-sm px-4 py-2 text-sm break-words whitespace-pre-wrap">
+    <div className="animate-rise flex justify-end" data-testid="user-message">
+      <p className="bg-bubble text-bubble-foreground text-prose max-w-[85%] rounded-3xl px-4 py-2.5 break-words whitespace-pre-wrap sm:max-w-[75%]">
         {text}
       </p>
+    </div>
+  );
+}
+
+const CITE_MARKER = /\s?\[\s*S\d{1,4}(?:\s*[,;]\s*S\d{1,4})*\s*\]/g;
+
+/** The answer as plain Markdown for the clipboard, without `[S1]` source markers. */
+export function answerForClipboard(content: string): string {
+  return content.replace(CITE_MARKER, "").trim();
+}
+
+const COPIED_MS = 1600;
+
+/** Quiet actions under a finished answer. */
+export function AnswerActions({ content }: { content: string }) {
+  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (copied === "idle") return;
+    const timer = window.setTimeout(() => setCopied("idle"), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(answerForClipboard(content));
+      setCopied("copied");
+    } catch {
+      setCopied("failed");
+    }
+  }
+
+  const label =
+    copied === "copied" ? "Copied" : copied === "failed" ? "Couldn't copy" : "Copy answer";
+  return (
+    <div data-testid="answer-actions" className="-ml-1.5 flex items-center gap-0.5">
+      <button
+        type="button"
+        onClick={() => void copy()}
+        aria-label={label}
+        title={label}
+        data-testid="answer-copy"
+        data-state={copied}
+        className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+      >
+        {copied === "copied" ? (
+          <Check className="text-success size-3.5" aria-hidden="true" />
+        ) : (
+          <Copy className="size-3.5" aria-hidden="true" />
+        )}
+      </button>
+      <span aria-live="polite" className="sr-only">
+        {copied === "idle" ? "" : label}
+      </span>
     </div>
   );
 }
@@ -44,7 +100,7 @@ function ConfidenceNote({ message }: { message: Message }) {
     return (
       <p
         data-testid="insufficient-evidence"
-        className="text-muted-foreground bg-surface-muted flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-xs"
+        className="text-muted-foreground bg-surface-muted flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs"
       >
         <SearchX className="size-4 shrink-0" aria-hidden="true" />
         Not enough information in this workspace to answer. Nothing below is cited.
@@ -93,9 +149,11 @@ export function CaptureActionRow({ pageId, title }: { pageId: string; title: str
   return (
     <div
       data-testid="action-capture"
-      className="bg-surface-muted flex flex-wrap items-center gap-2 self-start rounded-xl border px-3 py-2 text-sm"
+      className="animate-rise bg-surface-muted flex flex-wrap items-center gap-x-2.5 gap-y-1 self-start rounded-2xl py-2 pr-4 pl-2 text-sm"
     >
-      <FileText className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+      <span className="bg-surface text-muted-foreground flex size-7 shrink-0 items-center justify-center rounded-lg shadow-xs">
+        <FileText className="size-3.5" aria-hidden="true" />
+      </span>
       <span>
         Saved as a page: <span className="font-medium">{title || "Untitled"}</span>
       </span>
@@ -140,6 +198,7 @@ export function AssistantMessage({
   if (message.metadata.kind === "action") return <ActionMessage message={message} />;
 
   const graphContext = graph ?? message.metadata.graph ?? null;
+  const copyable = message.status === "completed" && message.content.trim() !== "";
   const mode = message.metadata.answer_mode;
   const body = message.content ? (
     <MarkdownView
@@ -156,7 +215,7 @@ export function AssistantMessage({
         data-testid="assistant-message"
         data-status={message.status}
         data-answer-mode={mode}
-        className="flex flex-col gap-3"
+        className={ANSWER_CLASS}
       >
         {body}
         <StatusNotes message={message} />
@@ -173,6 +232,7 @@ export function AssistantMessage({
         ) : (
           <SourcesRow citations={message.citations} conversationId={conversationId} />
         )}
+        {copyable ? <AnswerActions content={message.content} /> : null}
       </article>
     );
   }
@@ -184,7 +244,7 @@ export function AssistantMessage({
       aria-label="Answer"
       data-testid="assistant-message"
       data-status={message.status}
-      className="flex flex-col gap-3"
+      className={ANSWER_CLASS}
     >
       {insufficient ? <ConfidenceNote message={message} /> : null}
       {body}
@@ -192,6 +252,7 @@ export function AssistantMessage({
       <StatusNotes message={message} />
       <GraphContextPanel graph={graphContext} />
       <SourceList citations={message.citations} conversationId={conversationId} />
+      {copyable ? <AnswerActions content={message.content} /> : null}
     </article>
   );
 }
@@ -203,18 +264,37 @@ export function StreamingAnswer({ stage, text }: { stage: AskStage | null; text:
       aria-label="Answer"
       aria-busy="true"
       data-testid="streaming-answer"
-      className="flex flex-col gap-3"
+      className="animate-rise flex flex-col gap-3"
     >
       <p
         role="status"
         data-testid="ask-stage"
         data-stage={stage ?? "starting"}
-        className="text-muted-foreground flex items-center gap-2 text-xs"
+        className="text-muted-foreground flex items-center gap-2 text-xs font-medium"
       >
-        <Spinner label="Working" />
-        {stage ? STAGE_LABEL[stage] : STARTING_LABEL}
+        <ThinkingDots />
+        <span className={cn(!text && "animate-pulse")}>
+          {stage ? STAGE_LABEL[stage] : STARTING_LABEL}
+        </span>
       </p>
-      {text ? <MarkdownView text={text} citations={new Map()} conversationId={null} /> : null}
+      {text ? (
+        <MarkdownView text={text} citations={new Map()} conversationId={null} streaming />
+      ) : null}
     </article>
+  );
+}
+
+/** Three soft dots that breathe in turn while Devasya works. */
+function ThinkingDots() {
+  return (
+    <span aria-hidden="true" className="flex items-center gap-1">
+      {[0, 160, 320].map((delay) => (
+        <span
+          key={delay}
+          className="bg-accent size-1.5 animate-pulse rounded-full"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </span>
   );
 }

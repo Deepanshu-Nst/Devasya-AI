@@ -320,6 +320,13 @@ class Settings(BaseSettings):
     # are additionally gated by the M3 EVAL_DASHBOARD_* settings.
     responsible_ai_enabled: bool = True
 
+    # --- M9 document upload (POST /captures/upload) --------------------------------------
+    # Largest accepted file (bytes). Larger requests get 413 file_too_large.
+    capture_upload_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
+    # Extracted text kept per file; longer documents are truncated with a visible note. The
+    # upper bound is the capture content limit.
+    capture_upload_max_chars: int = Field(default=100_000, ge=1000, le=100_000)
+
     @field_validator(
         "sentry_dsn",
         "llm_api_key",

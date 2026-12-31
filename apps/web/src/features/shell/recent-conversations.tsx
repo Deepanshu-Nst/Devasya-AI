@@ -26,7 +26,11 @@ export function NewConversationButton({
       asChild
       variant="outline"
       size={collapsed ? "icon" : "sm"}
-      className={collapsed ? "self-center" : "justify-start"}
+      className={
+        collapsed
+          ? "size-8 self-center"
+          : "h-9 justify-start gap-2.5 px-2.5 text-sm hover:shadow-sm"
+      }
     >
       <Link
         href="/ask"
@@ -34,7 +38,7 @@ export function NewConversationButton({
         aria-label="New conversation"
         data-testid="sidebar-new-conversation"
       >
-        <MessageSquarePlus aria-hidden="true" />
+        <MessageSquarePlus className="text-accent" aria-hidden="true" />
         {collapsed ? null : "New conversation"}
       </Link>
     </Button>
@@ -89,10 +93,12 @@ export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) 
     <nav
       aria-label="Recent conversations"
       data-testid="recent-conversations"
-      className="flex min-h-0 flex-1 flex-col gap-1"
+      className="flex min-h-0 flex-1 flex-col gap-1.5"
     >
-      <h2 className="text-muted-foreground px-2.5 text-xs font-medium">Recent</h2>
-      <ul className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
+      <h2 className="text-subtle-foreground text-2xs px-2.5 font-semibold tracking-wider uppercase">
+        Recent
+      </h2>
+      <ul className="flex min-h-0 flex-col gap-px overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%-12px),transparent)] pb-2">
         {items.map((item) => {
           const active = item.id === activeId;
           const title = item.title.trim() || "Untitled conversation";
@@ -105,10 +111,10 @@ export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) 
                 data-testid="recent-conversation"
                 title={title}
                 className={cn(
-                  "focus-visible:ring-ring block truncate rounded-md px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2",
+                  "focus-visible:ring-ring block h-8 truncate rounded-lg px-2.5 text-sm leading-8 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset",
                   active
-                    ? "bg-accent-subtle text-accent font-medium"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "bg-sidebar-accent text-foreground font-medium"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-foreground",
                 )}
               >
                 {title}
