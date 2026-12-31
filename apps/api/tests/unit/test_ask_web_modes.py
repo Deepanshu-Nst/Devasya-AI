@@ -251,3 +251,29 @@ def test_web_results_are_escaped_and_cannot_forge_blocks() -> None:
     assert '<evidence id="S1"' in user.content
     assert "[S1]" in user.content.rsplit("</question>", 1)[1]
     assert "When is &lt;it&gt;?" in user.content
+
+
+async def test_rate_limited_answer_falls_back_to_the_smaller_model() -> None:
+    from collections.abc import AsyncIterator, Sequence
+
+    from devasya_api.ask.pipeline import _generate
+    from devasya_api.llm.errors import LLMRateLimitedError
+    from devasya_api.llm.protocols import ChatMessage  # noqa: F401 - used in hints
+
+    class Limited:
+        def __init__(self) -> None:
+            self.models: list[str] = []
+
+        async def complete(self, messages: Sequence[ChatMessage], *, model: str) -> str:
+            self.models.append(model)
+            if model == "big":
+                raise LLMRateLimitedError
+            return "answer from small"
+
+        def stream(self, messages: Sequence[ChatMessage], *, model: str) -> AsyncIterator[str]:
+            raise NotImplementedError
+
+    llm = Limited()
+    chunks = [c async for c in _generate(llm, "big", [], False, "small")]  # type: ignore[arg-type]
+    assert chunks == ["answer from small"]
+    assert llm.models == ["big", "small"]

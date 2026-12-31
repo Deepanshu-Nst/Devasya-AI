@@ -41,6 +41,14 @@ from tests.ocr_support import FakeVisionClient, make_scanned_pdf, scan_image, wi
 MAX = 100_000
 
 
+@pytest.fixture(autouse=True)
+def _no_real_waits(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def instant(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr("devasya_api.documents.ocr._sleep", instant)
+
+
 async def _ocr(client: FakeVisionClient, pdf: bytes, max_pages: int = 10) -> Any:
     return await _ocr_pdf(client, pdf, file_name="scan.pdf", max_chars=MAX, max_pages=max_pages)
 
@@ -120,9 +128,17 @@ async def test_page_cap_stops_after_max_pages_with_a_note() -> None:
 
 
 async def test_rate_limit_keeps_the_pages_done_so_far() -> None:
-    client = FakeVisionClient(["Page one.", "Page two.", OcrRateLimitedError("rate_limited")])
+    # A 429 is waited out once per page; a second 429 on the same page stops the run.
+    client = FakeVisionClient(
+        [
+            "Page one.",
+            "Page two.",
+            OcrRateLimitedError("rate_limited"),
+            OcrRateLimitedError("rate_limited"),
+        ]
+    )
     doc, _ = await _ocr(client, make_scanned_pdf(5))
-    assert len(client.calls) == 3  # stops at the 429, no retry
+    assert len(client.calls) == 4
     assert "Page one." in doc.content
     assert "Page two." in doc.content
     assert "Pages from 3 on were not transcribed because the text recognition service was busy" in (
@@ -132,12 +148,14 @@ async def test_rate_limit_keeps_the_pages_done_so_far() -> None:
 
 
 async def test_rate_limit_on_the_first_page_is_a_plain_busy_error() -> None:
-    client = FakeVisionClient([OcrRateLimitedError("rate_limited")])
+    client = FakeVisionClient(
+        [OcrRateLimitedError("rate_limited"), OcrRateLimitedError("rate_limited")]
+    )
     with pytest.raises(OcrBusyError) as caught:
         await _ocr(client, make_scanned_pdf(3))
     assert caught.value.message == BUSY_MESSAGE == "OCR is busy, try again in a minute"
     assert caught.value.status_code == 503
-    assert len(client.calls) == 1
+    assert len(client.calls) == 2  # one wait, then a second 429 stops it
 
 
 async def test_other_failure_on_the_first_page_is_unavailable() -> None:
@@ -170,7 +188,13 @@ async def test_nothing_recognised_is_a_no_text_error() -> None:
 
 async def test_logs_never_contain_recognised_text(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)
-    client = FakeVisionClient(["SECRET-PAYROLL-4242", OcrRateLimitedError("rate_limited")])
+    client = FakeVisionClient(
+        [
+            "SECRET-PAYROLL-4242",
+            OcrRateLimitedError("rate_limited"),
+            OcrRateLimitedError("rate_limited"),
+        ]
+    )
     await _ocr(client, make_scanned_pdf(2))
     records = [r for r in caplog.records if r.name == "devasya_api.ocr"]
     assert records
@@ -298,3 +322,19 @@ async def test_http_client_timeout_is_an_ocr_error() -> None:
 
     with pytest.raises(OcrError, match="timeout"):
         await _client(handler).transcribe(b"img", "image/jpeg")
+
+
+async def test_a_single_rate_limit_is_waited_out_and_the_run_continues(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr("devasya_api.documents.ocr._sleep", fake_sleep)
+    client = FakeVisionClient(["Page one.", OcrRateLimitedError("rate_limited", 3.0), "Page two."])
+    doc, _ = await _ocr(client, make_scanned_pdf(2))
+    assert "Page one." in doc.content
+    assert "Page two." in doc.content
+    assert waits == [3.0]

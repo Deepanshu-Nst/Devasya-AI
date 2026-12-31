@@ -46,6 +46,11 @@ from devasya_api.ask.events import (
 )
 from devasya_api.ask.history import Turn, history_messages, retrieval_query, select_turns
 from devasya_api.ask.modes import plan_generation, provider_for
+from devasya_api.ask.overview import (
+    add_overview_section,
+    is_overview_question,
+    recent_page_titles,
+)
 from devasya_api.ask.prompt import (
     build_general_messages,
     build_hybrid_messages,
@@ -61,13 +66,14 @@ from devasya_api.domain.search import excerpt_of
 from devasya_api.graph.ask import add_graph_section, graph_enabled_for, retrieve_with_graph
 from devasya_api.graph.retrieval import GraphFact
 from devasya_api.knowledge.providers import AsyncEmbedder, AsyncReranker
-from devasya_api.llm.errors import LLMEmptyResponseError
+from devasya_api.llm.errors import LLMEmptyResponseError, LLMRateLimitedError
 from devasya_api.llm.protocols import ChatMessage, LLMProvider, TokenUsage, UsageAwareProvider
 from devasya_api.retrieval.service import StageCallback
 from devasya_api.retrieval.types import RetrievalResult, RetrievedBlock
 from devasya_api.safety.hooks import record_ask_screening
 from devasya_api.services import conversations
 from devasya_api.services.conversations import NewCitation, TurnIds
+from devasya_api.web.lookup import evidence_covers, is_lookup_question
 from devasya_api.web.safety import screen_web_sources
 from devasya_api.web.service import WebSearch, WebSearchOutcome, WebSource
 
@@ -310,8 +316,9 @@ async def run_ask(
         auto_web = (
             not web_requested
             and mode == "hybrid"
-            and not evidence
             and settings.web_search_auto
+            and is_lookup_question(question)
+            and (not evidence or not evidence_covers(question, [item.text for item in evidence]))
             and deps.web_search is not None
         )
         if web_requested or auto_web:
@@ -348,12 +355,19 @@ async def run_ask(
         if graph_facts and evidence:
             # Untrusted, labelled section in the user message; the system prompt is unchanged.
             prompt = add_graph_section(prompt, graph_facts)
+        if mode == "hybrid" and is_overview_question(question):
+            async with tenant_transaction(deps.session_factory, user_id) as overview_session:
+                titles = await recent_page_titles(overview_session, workspace_id)
+            prompt = add_overview_section(prompt, titles)
         started = time.perf_counter()
         raw = ""
         usage: TokenUsage | None = None
         plan = plan_generation(settings, speed)
         llm = provider_for(deps.llm, plan)
-        async with aclosing(_generate(llm, plan.model, prompt, stream)) as chunks:
+        fallback = plan_generation(settings, "fast").model
+        async with aclosing(
+            _generate(llm, plan.model, prompt, stream, fallback if fallback != plan.model else None)
+        ) as chunks:
             async for chunk in chunks:
                 if isinstance(chunk, TokenUsage):
                     usage = chunk
@@ -521,6 +535,29 @@ def _web_source_out(source: WebSource, *, cited: bool) -> WebSourceOut:
 
 
 async def _generate(
+    llm: LLMProvider,
+    model: str,
+    prompt: Sequence[ChatMessage],
+    stream: bool,
+    fallback_model: str | None = None,
+) -> AsyncGenerator[str | TokenUsage, None]:
+    """One answer. When the model is rate limited before anything was produced and a
+    different (smaller) model is available, the answer comes from that model instead: free
+    tiers limit tokens per minute per model, so the user gets an answer, not an error."""
+    produced = False
+    try:
+        async for chunk in _generate_once(llm, model, prompt, stream):
+            produced = True
+            yield chunk
+    except LLMRateLimitedError:
+        if produced or fallback_model is None:
+            raise
+        logger.info("answer model rate limited, using the fallback model")
+        async for chunk in _generate_once(llm, fallback_model, prompt, stream):
+            yield chunk
+
+
+async def _generate_once(
     llm: LLMProvider, model: str, prompt: Sequence[ChatMessage], stream: bool
 ) -> AsyncGenerator[str | TokenUsage, None]:
     if not stream:

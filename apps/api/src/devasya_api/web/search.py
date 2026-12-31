@@ -315,7 +315,7 @@ class GroqBrowserSearchProvider:
                 "POST",
                 f"{base}/chat/completions",
                 settings=self._settings,
-                timeout=max(self._settings.web_search_timeout_seconds, 12.0),
+                timeout=search_timeout(self._settings),
                 max_bytes=4_000_000,
                 resolver=self._resolver,
                 headers={
@@ -377,6 +377,15 @@ def parse_groq_browser_search(body: object, max_results: int) -> list[SearchResu
 
 
 # --------------------------------------------------------------------------- configuration
+GROQ_SEARCH_TIMEOUT_S = 15.0  # the hosted browser tool searches and reads: ~4-8 s typical
+
+
+def search_timeout(settings: Settings) -> float:
+    if effective_provider(settings) == "groq":
+        return max(settings.web_search_timeout_seconds, GROQ_SEARCH_TIMEOUT_S)
+    return settings.web_search_timeout_seconds
+
+
 def effective_provider(settings: Settings) -> str:
     if settings.web_search_provider != "auto":
         return settings.web_search_provider

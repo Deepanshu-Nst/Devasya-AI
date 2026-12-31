@@ -5,8 +5,9 @@ largest embedded image of each page (nothing is rendered: vector-only pages are 
 reported), downscales it to :data:`MAX_IMAGE_SIDE` px and re-encodes it as JPEG.
 :func:`transcribe_pages` sends the pages one at a time to an OpenAI-compatible chat
 completions endpoint (``image_url`` content parts with ``data:`` URLs; Groq's free tier by
-default) with zero retries. A 429 stops the run: the pages transcribed so far are kept with a
-note, or :class:`OcrBusyError` is raised when there are none.
+default) with one bounded wait per page on a 429 and no other retries. A failure stops
+the run: the pages transcribed so far are kept with a note, or :class:`OcrBusyError` is
+raised when there are none.
 
 Privacy: image bytes and recognised text are never logged; only page counts, durations and
 error classes. The API key travels only in the ``Authorization`` header.
@@ -14,12 +15,13 @@ error classes. The API key travels only in the ``Authorization`` header.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import logging
 import re
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -66,7 +68,26 @@ class OcrError(Exception):
 
 
 class OcrRateLimitedError(OcrError):
-    """The provider answered 429."""
+    """The provider answered 429. ``retry_after`` is the provider's hint in seconds."""
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+# A 429 on the free tier is a tokens-per-minute window: waiting it out once per page is far
+# better than dropping the rest of the document. The whole run is still bounded.
+MAX_RATE_LIMIT_WAIT_S = 20.0
+MAX_TOTAL_WAIT_S = 90.0
+_sleep = asyncio.sleep  # replaced in tests
+
+
+def _retry_after(headers: Any) -> float | None:
+    try:
+        value = float(headers.get("retry-after", ""))
+    except (TypeError, ValueError):
+        return None
+    return value if value >= 0 else None
 
 
 class OcrBusyError(AppError):
@@ -169,7 +190,7 @@ class HttpVisionClient:
         except httpx.HTTPError:
             raise OcrError("connection") from None
         if response.status_code == 429:
-            raise OcrRateLimitedError("rate_limited")
+            raise OcrRateLimitedError("rate_limited", _retry_after(response.headers))
         if response.status_code != 200:
             raise OcrError(f"http_{response.status_code}")
         try:
@@ -322,9 +343,15 @@ class OcrOutcome:
     rate_limited: bool = False
 
 
-async def transcribe_pages(client: VisionClient, scan: ScannedPdf) -> OcrOutcome:
-    """Sequential, zero retries. Stops at the first failure (a 429 or any other error)."""
+async def transcribe_pages(
+    client: VisionClient,
+    scan: ScannedPdf,
+    sleep: Callable[[float], Awaitable[None]] | None = None,
+) -> OcrOutcome:
+    """Sequential. A 429 waits for the provider's retry-after once per page (bounded in
+    total); any other failure, or a second 429 on the same page, stops the run."""
     outcome = OcrOutcome()
+    waited = 0.0
     started = time.monotonic()
     error_class: str | None = None
     for page in scan.pages:
@@ -335,7 +362,15 @@ async def transcribe_pages(client: VisionClient, scan: ScannedPdf) -> OcrOutcome
                 outcome.skipped_pages.append(page.number)
             continue
         try:
-            text = await client.transcribe(page.image, "image/jpeg")
+            try:
+                text = await client.transcribe(page.image, "image/jpeg")
+            except OcrRateLimitedError as exc:
+                wait = min(exc.retry_after or 8.0, MAX_RATE_LIMIT_WAIT_S)
+                if waited + wait > MAX_TOTAL_WAIT_S:
+                    raise
+                waited += wait
+                await (sleep or _sleep)(wait)
+                text = await client.transcribe(page.image, "image/jpeg")
         except OcrError as exc:
             outcome.stopped_at = page.number
             outcome.rate_limited = isinstance(exc, OcrRateLimitedError)

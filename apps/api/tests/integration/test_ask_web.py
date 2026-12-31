@@ -61,7 +61,10 @@ class FakeWebSearch:
 @pytest.fixture
 def web(ask_env: AskEnv) -> AskEnv:
     settings = ask_env.app.state.settings
-    ask_env.app.state.settings = settings.model_copy(update={"ask_answer_mode": "hybrid"})
+    # Manual web search by default here; the automatic path has its own test.
+    ask_env.app.state.settings = settings.model_copy(
+        update={"ask_answer_mode": "hybrid", "web_search_auto": False}
+    )
     ask_env.app.state.web_search = FakeWebSearch()
     ask_env.app.state.reranker = fake_reranker(["xylophone"])  # nothing relevant in the notes
     models: list[str] = []

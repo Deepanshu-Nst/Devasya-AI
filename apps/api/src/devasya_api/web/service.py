@@ -25,6 +25,7 @@ from devasya_api.web.search import (
     WebSearchError,
     WebSearchProvider,
     build_search_provider,
+    search_timeout,
 )
 
 logger = logging.getLogger("devasya_api.web")
@@ -80,7 +81,7 @@ class WebSearcher:
         try:
             results = await asyncio.wait_for(
                 self._provider.search(query, max_results=settings.web_search_max_results),
-                timeout=settings.web_search_timeout_seconds + 1.0,
+                timeout=search_timeout(settings) + 1.0,
             )
         except (WebSearchError, TimeoutError) as exc:
             reason = exc.reason if isinstance(exc, WebSearchError) else "timeout"

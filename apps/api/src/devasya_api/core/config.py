@@ -347,7 +347,8 @@ class Settings(BaseSettings):
     web_search_groq_model: str = "openai/gpt-oss-20b"
     web_search_api_key: SecretStr | None = None
     # Also search the web, without the user asking, when the workspace has nothing relevant.
-    web_search_auto: bool = False
+    # Only factual lookups ("what is X", "who is", news, dates) with no workspace evidence.
+    web_search_auto: bool = True
     web_search_max_results: int = Field(default=5, ge=1, le=10)
     # Top results whose pages are fetched and read (the rest contribute their snippet).
     web_search_fetch_pages: int = Field(default=3, ge=0, le=5)
