@@ -16,7 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <Sidebar />
-      <div className="app-canvas flex min-w-0 flex-1 flex-col">
+      <div className="bg-background flex min-w-0 flex-1 flex-col">
         <Topbar />
         <SampleWorkspaceBanner />
         <main

@@ -48,9 +48,9 @@ export function AccountMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Account menu for ${label}`}
-          className="focus-visible:ring-ring bg-brand-gradient hover:shadow-glow rounded-full p-[1.5px] shadow-xs transition-shadow outline-none focus-visible:ring-2"
+          className="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         >
-          <Avatar className="ring-background ring-[1.5px]">
+          <Avatar className="border-border border">
             {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
             <AvatarFallback>{initialsOf(displayName, email)}</AvatarFallback>
           </Avatar>
@@ -75,7 +75,7 @@ export function AccountMenu() {
               >
                 <span
                   aria-hidden="true"
-                  className="bg-accent-subtle text-accent text-2xs flex size-5 shrink-0 items-center justify-center rounded-[5px] font-semibold uppercase"
+                  className="bg-muted text-foreground/80 text-2xs flex size-5 shrink-0 items-center justify-center rounded-[5px] font-semibold uppercase"
                 >
                   {item.name.trim().charAt(0) || "W"}
                 </span>

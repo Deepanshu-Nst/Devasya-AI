@@ -7,7 +7,7 @@ there is no new storage engine or AI component.
 from __future__ import annotations
 
 import time
-from typing import Annotated, Any
+from typing import Annotated, Any, get_args
 from uuid import UUID
 
 import httpx
@@ -22,6 +22,8 @@ from devasya_api.core.config import Settings
 from devasya_api.db.models import Page
 from devasya_api.documents.client import DocumentService, HttpDocumentClient
 from devasya_api.documents.extract import FileTooLargeError, kind_for_name, safe_file_name
+from devasya_api.documents.ocr import build_vision_client
+from devasya_api.domain.ask import AnswerSpeed, AnswerStyle
 from devasya_api.domain.roles import Permission, can
 from devasya_api.domain.schemas import WorkspaceSummary
 from devasya_api.services import workspaces
@@ -36,6 +38,7 @@ from devasya_api.services.capture import (
 )
 from devasya_api.services.sample_content import SAMPLE_PAGES
 from devasya_api.voice import service as voice_service
+from devasya_api.web.search import provider_problem
 
 router = APIRouter(tags=["workspace-home"])
 
@@ -51,6 +54,13 @@ class Capability(BaseModel):
     setup: str | None = None
 
 
+class WebSearchCapability(Capability):
+    # "duckduckgo" | "tavily" | "brave"; None when web search is off.
+    provider: str | None = None
+    # True when Ask also searches the web unasked for general questions (WEB_SEARCH_AUTO).
+    auto: bool = False
+
+
 class Capabilities(BaseModel):
     ask: Capability
     delegate: Capability
@@ -58,6 +68,10 @@ class Capabilities(BaseModel):
     voice: Capability
     semantic_search: Capability
     mcp_server: Capability
+    web_search: WebSearchCapability
+    # Values accepted by the Ask request's ``mode`` and ``style`` fields on this server.
+    ask_modes: list[AnswerSpeed]
+    ask_styles: list[AnswerStyle]
 
 
 def _ok() -> Capability:
@@ -75,6 +89,8 @@ _PLAIN_REASONS: dict[str, str] = {
     "voice_not_configured": "Voice isn't set up on this server yet.",
     "embeddings_disabled": "Search matches exact words only on this server.",
     "mcp_disabled": "Connecting other apps is turned off on this server.",
+    "web_search_disabled": "Web search is turned off on this server.",
+    "web_search_not_configured": "Web search isn't set up on this server yet.",
 }
 
 
@@ -211,6 +227,31 @@ async def capabilities(
         voice=voice,
         semantic_search=semantic,
         mcp_server=mcp,
+        web_search=web_search_status(state, llm_ready),
+        ask_modes=list(get_args(AnswerSpeed)),
+        ask_styles=list(get_args(AnswerStyle)),
+    )
+
+
+def web_search_status(state: Any, llm_ready: bool) -> WebSearchCapability:
+    settings: Settings = state.settings
+    searcher = getattr(state, "web_search", None)
+    if searcher is None:
+        code = provider_problem(settings) or "web_search_disabled"
+        setup = (
+            "Web search is turned off (WEB_SEARCH_PROVIDER=disabled)."
+            if code == "web_search_disabled"
+            else f"WEB_SEARCH_PROVIDER={settings.web_search_provider} needs WEB_SEARCH_API_KEY "
+            "(or use WEB_SEARCH_PROVIDER=duckduckgo, which needs no key)."
+        )
+        return WebSearchCapability(**_off(code, setup).model_dump())
+    if not llm_ready:
+        off = _off(
+            "llm_not_configured", "Web answers need a language model (LLM_PROVIDER, LLM_MODEL)."
+        )
+        return WebSearchCapability(**off.model_dump(), provider=searcher.provider)
+    return WebSearchCapability(
+        available=True, provider=searcher.provider, auto=settings.web_search_auto
     )
 
 
@@ -276,6 +317,8 @@ async def capture_upload(
     if not status.available:
         raise CaptureUnavailableError(status.reason)
     data = await _read_body(request, settings.capture_upload_max_bytes)
+    if not hasattr(state, "ocr_client"):  # tests inject a fake (or None = disabled)
+        state.ocr_client = build_vision_client(settings)
     return await create_upload_capture(
         state.session_factory,
         document_client(state),
@@ -285,6 +328,8 @@ async def capture_upload(
         content_type=request.headers.get("content-type"),
         data=data,
         max_chars=settings.capture_upload_max_chars,
+        ocr_client=state.ocr_client,
+        ocr_max_pages=settings.ocr_max_pages,
     )
 
 

@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/providers";
-import { ACCENT_INIT_SCRIPT } from "@/features/settings/accent-theme";
 
 import "./globals.css";
 
@@ -12,6 +11,14 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+/* Long-form assistant answers (the `font-serif` utility and `.prose-answer`). */
+const sourceSerif = Source_Serif_4({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-source-serif",
   display: "swap",
 });
 
@@ -23,8 +30,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fcfbfe" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f0e17" },
+    { media: "(prefers-color-scheme: light)", color: "#f9f8f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#262624" },
   ],
 };
 
@@ -36,17 +43,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${sourceSerif.variable}`}
     >
-      <head>
-        {nonce ? <meta name="csp-nonce" content={nonce} /> : null}
-        {/* Applies the stored accent theme before first paint (see accent-theme.ts). */}
-        <script
-          nonce={nonce}
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: ACCENT_INIT_SCRIPT }}
-        />
-      </head>
+      <head>{nonce ? <meta name="csp-nonce" content={nonce} /> : null}</head>
       <body>
         <Providers nonce={nonce}>{children}</Providers>
       </body>

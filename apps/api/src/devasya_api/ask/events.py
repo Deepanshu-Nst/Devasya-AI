@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import UUID
 
-from devasya_api.domain.ask import Message
+from devasya_api.domain.ask import Message, WebSourceOut
 from devasya_api.domain.graph import GraphContext
 
 
@@ -27,7 +27,7 @@ class ConversationEvent:
 
 @dataclass(frozen=True, slots=True)
 class StatusEvent:
-    stage: Literal["retrieving", "reranking", "generating"]
+    stage: Literal["retrieving", "reranking", "searching_web", "generating"]
     name: str = "status"
 
     def data(self) -> dict[str, Any]:
@@ -53,6 +53,23 @@ class GraphEvent:
 
     def data(self) -> dict[str, Any]:
         return self.context.model_dump(mode="json")
+
+
+@dataclass(frozen=True, slots=True)
+class WebSearchEvent:
+    """Web search finished (before any token): status and the sources the model may cite."""
+
+    status: str  # ok | empty | failed | unavailable
+    provider: str | None
+    sources: list[WebSourceOut]
+    name: str = "web_search"
+
+    def data(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "provider": self.provider,
+            "sources": [s.model_dump(mode="json") for s in self.sources],
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +106,7 @@ AskEvent = (
     | StatusEvent
     | RetrievalEvent
     | GraphEvent
+    | WebSearchEvent
     | DeltaEvent
     | DoneEvent
     | ErrorEvent

@@ -1,9 +1,10 @@
 /**
  * A deliberately small Markdown subset for model answers: headings, paragraphs, bullet and
  * numbered lists (nested by indentation), block quotes, fenced code, GFM tables, horizontal
- * rules, bold, italic, inline code, http(s) links and `[S1]` citation markers. Raw HTML is
- * never interpreted: it stays literal text, except `<br>` inside a table cell, which models
- * use for line breaks there and which becomes a line break node. The output is a plain AST that React renders without innerHTML.
+ * rules, bold, italic, inline code, http(s) links, `[S1]` source and `[W1]` web citation
+ * markers. Raw HTML is never interpreted: it stays literal text, except `<br>` inside a
+ * table cell, which models use for line breaks there and which becomes a line break node.
+ * The output is a plain AST that React renders without innerHTML.
  */
 export type Inline =
   | { type: "text"; text: string }
@@ -32,7 +33,8 @@ export type Block =
   | { type: "rule" }
   | ListNode;
 
-const CITE = /^\[\s*(S\d{1,4}(?:\s*[,;]\s*S\d{1,4})*)\s*\]/;
+/** `[S1]` workspace sources and `[W1]` web sources, alone or in a list (`[S1, W2]`). */
+const CITE = /^\[\s*([SW]\d{1,4}(?:\s*[,;]\s*[SW]\d{1,4})*)\s*\]/;
 const LINK = /^\[([^\]\n]+)\]\(([^)\s]+)\)/;
 
 /** Only absolute http/https URLs are linkable. Everything else renders as text. */

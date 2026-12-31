@@ -9,186 +9,126 @@
 /*
  * DEVASYA DESIGN NOTE
  * ===================
- * Voice: calm, crafted, a little luminous. Devasya is a place to think, so the canvas stays
- * quiet and the brand shows up in a few deliberate moments.
+ * A quiet, warm, document-first workspace: ChatGPT's clean utility layout with Claude's warm
+ * paper feel. Colour comes from tone, not decoration.
  *
- * Brand: a duotone "aurora" (violet -> cyan by default). It is a pair of hues, not a palette
- * of colours: --brand-h1 (the accent, used for text, icons and fills) and --brand-h2 (where
- * the gradient lands). Neutrals carry a faint tint of the accent hue (--tint-h) so each theme
- * feels of a piece; dark mode is a deep tinted ink rather than flat grey.
+ * Colour
+ *   - Canvas: warm off-white (#F9F8F6); cards and popovers: crisp white; hairline warm-grey
+ *     borders (#E7E5E0). Dark mode is warm charcoal (#262624), cards a step lighter (#302F2C).
+ *   - One accent, a muted terracotta (#A94F2A light, #E08B6B dark). Used sparingly: focus
+ *     rings, links, the selected item's icon, small badges. Never as a large fill.
+ *   - Primary actions are solid ink: near-black on light, near-white on dark.
+ *   - No gradients, glows or animated backdrops.
  *
- * Accent themes (html[data-accent], persisted in localStorage "devasya-accent"):
- *   aurora   violet 285 -> cyan 195   (default)
- *   ember    coral 32  -> rose 355
- *   ocean    blue 250  -> teal 185
- *   graphite steel 265 -> slate 235, near-neutral, for people who want no colour
- * A theme only sets hue and chroma; light and dark lightness is fixed per mode below so text
- * contrast (AA) holds for every theme: accent text ~L0.52 on light, ~L0.76 on dark.
+ * Type
+ *   - Inter (--font-sans) for the interface and the user's own words.
+ *   - Source Serif 4 (--font-serif, Georgia fallback) for long-form assistant answers: use the
+ *     `font-serif` utility or the `.prose-answer` class (17px / 1.65).
  *
- * The gradient (--gradient-brand) is used sparingly: the brand mark, the user's name in the
- * greeting, the send button, the composer focus ring, the active nav indicator and the
- * sign-in backdrop. Everything else uses the flat --accent.
+ * Motion
+ *   - Simple fades only (120-200ms). Everything stops under prefers-reduced-motion.
  *
- * Motion: one easing (--ease-soft), short durations (150-320ms), shared keyframes:
- * rise (fade-rise), scale-in, pop, shimmer, glow, aurora drift, dot-wave, check-draw,
- * progress. All decorative motion stops under prefers-reduced-motion.
+ * Legacy utilities (bg-brand-gradient, text-brand-gradient, border-brand-gradient,
+ * shimmer-text, shimmer-surface, shadow-glow, .aurora, .app-canvas, --brand-* colours) are
+ * kept only so older markup keeps rendering; they now resolve to flat, calm styles.
  */
 
-/* Accent theme parameters: hue pair, chroma and neutral tint. */
+/* Light mode. */
 :root {
-  --brand-h1: 285;
-  --brand-h2: 195;
-  --brand-c: 0.19;
-  --tint-h: 280;
-  --tint-c: 1;
-}
-
-[data-accent="ember"] {
-  --brand-h1: 32;
-  --brand-h2: 355;
-  --brand-c: 0.18;
-  --tint-h: 40;
-  --tint-c: 0.9;
-}
-
-[data-accent="ocean"] {
-  --brand-h1: 250;
-  --brand-h2: 185;
-  --brand-c: 0.16;
-  --tint-h: 240;
-  --tint-c: 1;
-}
-
-[data-accent="graphite"] {
-  --brand-h1: 265;
-  --brand-h2: 235;
-  --brand-c: 0.04;
-  --tint-h: 265;
-  --tint-c: 0.6;
-}
-
-/*
- * Light mode. Surfaces step up in lightness by small, even amounts so hierarchy comes from
- * tone, not borders. Elevation tokens (--elev-*) are defined per mode.
- */
-:root {
-  --neutral-c: calc(0.004 * var(--tint-c));
-  --background: oklch(0.99 var(--neutral-c) var(--tint-h));
-  --foreground: oklch(0.2 calc(0.014 * var(--tint-c)) var(--tint-h));
-  --surface: oklch(1 0 0);
-  --surface-muted: oklch(0.972 var(--neutral-c) var(--tint-h));
+  --background: #f9f8f6;
+  --foreground: #1f1e1c;
+  --surface: #ffffff;
+  --surface-muted: #f3f2ef;
   --card: var(--surface);
   --card-foreground: var(--foreground);
   --popover: var(--surface);
   --popover-foreground: var(--foreground);
-  --muted: oklch(0.956 calc(0.005 * var(--tint-c)) var(--tint-h));
-  --muted-foreground: oklch(0.48 calc(0.016 * var(--tint-c)) var(--tint-h));
-  --subtle-foreground: oklch(0.55 calc(0.014 * var(--tint-c)) var(--tint-h));
-  --border: oklch(0.915 calc(0.006 * var(--tint-c)) var(--tint-h));
-  --border-strong: oklch(0.865 calc(0.008 * var(--tint-c)) var(--tint-h));
-  --input: oklch(0.88 calc(0.008 * var(--tint-c)) var(--tint-h));
-  --primary: oklch(0.21 calc(0.016 * var(--tint-c)) var(--tint-h));
-  --primary-foreground: oklch(0.985 0.002 var(--tint-h));
+  --muted: #f0eeea;
+  --muted-foreground: #6b6862;
+  --subtle-foreground: #716e67;
+  --border: #e7e5e0;
+  --border-strong: #d9d6cf;
+  --input: #dedbd4;
+  --primary: #1f1e1c;
+  --primary-foreground: #ffffff;
   --secondary: var(--muted);
-  --secondary-foreground: oklch(0.25 calc(0.014 * var(--tint-c)) var(--tint-h));
-  --accent: oklch(0.52 var(--brand-c) var(--brand-h1));
-  --accent-foreground: oklch(0.99 0.004 var(--brand-h1));
-  --accent-subtle: oklch(0.955 calc(var(--brand-c) * 0.16) var(--brand-h1));
-  --destructive: oklch(0.54 0.2 27);
-  --success: oklch(0.53 0.13 155);
-  --warning: oklch(0.62 0.14 65);
-  --ring: oklch(0.56 calc(var(--brand-c) * 0.9) var(--brand-h1));
-  --bubble: oklch(0.955 calc(var(--brand-c) * 0.08) var(--brand-h1));
-  --bubble-foreground: oklch(0.22 0.016 var(--brand-h1));
-  --code: oklch(0.975 var(--neutral-c) var(--tint-h));
-  --sidebar: oklch(0.978 calc(0.005 * var(--tint-c)) var(--tint-h));
-  --sidebar-foreground: oklch(0.32 calc(0.014 * var(--tint-c)) var(--tint-h));
-  --sidebar-accent: oklch(0.94 calc(0.008 * var(--tint-c)) var(--tint-h));
-  --sidebar-border: oklch(0.925 calc(0.006 * var(--tint-c)) var(--tint-h));
+  --secondary-foreground: #2a2926;
+  --accent: #a94f2a;
+  --accent-foreground: #ffffff;
+  --accent-subtle: #f7eee9;
+  --destructive: #c2392b;
+  --success: #2e7d4f;
+  --warning: #9a6212;
+  --ring: #a94f2a;
+  --bubble: #f0eeea;
+  --bubble-foreground: var(--foreground);
+  --code: #f5f4f1;
+  --sidebar: #f3f2ee;
+  --sidebar-foreground: #3d3b37;
+  --sidebar-accent: #e8e6e1;
+  --sidebar-border: #e5e3de;
 
-  /*
-   * Brand gradient stops. Both stops keep white text (--on-brand) at AA, so labels on the
-   * gradient (send, Approve, badges) read in every theme; text stops are for gradient text.
-   */
-  --brand-from: oklch(0.54 var(--brand-c) var(--brand-h1));
-  --brand-to: oklch(0.51 calc(var(--brand-c) * 0.85) var(--brand-h2));
-  --brand-text-from: oklch(0.48 var(--brand-c) var(--brand-h1));
-  --brand-text-to: oklch(0.5 calc(var(--brand-c) * 0.85) var(--brand-h2));
-  --brand-glow: oklch(0.7 var(--brand-c) var(--brand-h1) / 0.28);
-  --brand-glow-2: oklch(0.78 calc(var(--brand-c) * 0.85) var(--brand-h2) / 0.26);
-  --on-brand: oklch(0.995 0 0);
+  /* Legacy brand colours: flat ink, no hue pair. */
+  --brand-from: var(--primary);
+  --brand-to: var(--primary);
+  --on-brand: var(--primary-foreground);
 
   --radius: 0.5rem;
   /* Chat reading column, padding included: 720px of text at sm and up. */
   --chat-column: 48rem;
 
-  --elev-xs: 0 1px 2px 0 rgb(15 18 30 / 0.04);
-  --elev-sm: 0 1px 2px 0 rgb(15 18 30 / 0.04), 0 2px 8px -2px rgb(15 18 30 / 0.06);
-  --elev-md: 0 1px 2px 0 rgb(15 18 30 / 0.04), 0 10px 28px -12px rgb(15 18 30 / 0.14);
-  --elev-popover: 0 12px 32px -12px rgb(15 18 30 / 0.2), 0 0 0 1px var(--border);
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+
+  --elev-xs: 0 1px 2px 0 rgb(31 30 28 / 0.04);
+  --elev-sm: 0 1px 2px 0 rgb(31 30 28 / 0.04), 0 1px 4px -1px rgb(31 30 28 / 0.05);
+  --elev-md: 0 1px 2px 0 rgb(31 30 28 / 0.04), 0 4px 16px -6px rgb(31 30 28 / 0.08);
+  --elev-popover: 0 8px 24px -10px rgb(31 30 28 / 0.14), 0 0 0 1px var(--border);
 }
 
-/* Dark mode: a deep ink tinted with the accent hue, with brighter brand stops. */
+/* Dark mode: warm charcoal, cards one step lighter. */
 .dark {
-  --neutral-c: calc(0.012 * var(--tint-c));
-  --background: oklch(0.158 var(--neutral-c) var(--tint-h));
-  --foreground: oklch(0.945 calc(0.005 * var(--tint-c)) var(--tint-h));
-  --surface: oklch(0.198 calc(0.014 * var(--tint-c)) var(--tint-h));
-  --surface-muted: oklch(0.22 calc(0.015 * var(--tint-c)) var(--tint-h));
+  --background: #262624;
+  --foreground: #ecebe6;
+  --surface: #302f2c;
+  --surface-muted: #2c2b28;
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.212 calc(0.015 * var(--tint-c)) var(--tint-h));
+  --popover: #33322f;
   --popover-foreground: var(--foreground);
-  --muted: oklch(0.245 calc(0.016 * var(--tint-c)) var(--tint-h));
-  --muted-foreground: oklch(0.72 calc(0.014 * var(--tint-c)) var(--tint-h));
-  --subtle-foreground: oklch(0.62 calc(0.013 * var(--tint-c)) var(--tint-h));
-  --border: oklch(0.265 calc(0.016 * var(--tint-c)) var(--tint-h));
-  --border-strong: oklch(0.33 calc(0.018 * var(--tint-c)) var(--tint-h));
-  --input: oklch(0.32 calc(0.018 * var(--tint-c)) var(--tint-h));
-  --primary: oklch(0.945 calc(0.005 * var(--tint-c)) var(--tint-h));
-  --primary-foreground: oklch(0.2 calc(0.014 * var(--tint-c)) var(--tint-h));
+  --muted: #353431;
+  --muted-foreground: #a8a49c;
+  --subtle-foreground: #969289;
+  --border: #3a3935;
+  --border-strong: #4a4843;
+  --input: #46443f;
+  --primary: #ecebe6;
+  --primary-foreground: #1f1e1c;
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --accent: oklch(0.76 calc(var(--brand-c) * 0.75) var(--brand-h1));
-  --accent-foreground: oklch(0.17 0.02 var(--brand-h1));
-  --accent-subtle: oklch(0.27 calc(var(--brand-c) * 0.3) var(--brand-h1));
-  --destructive: oklch(0.68 0.18 25);
-  --success: oklch(0.74 0.14 155);
-  --warning: oklch(0.8 0.13 75);
-  --ring: oklch(0.74 calc(var(--brand-c) * 0.75) var(--brand-h1));
-  --bubble: oklch(0.255 calc(var(--brand-c) * 0.18) var(--brand-h1));
-  --bubble-foreground: oklch(0.955 0.006 var(--brand-h1));
-  --code: oklch(0.185 calc(0.013 * var(--tint-c)) var(--tint-h));
-  --sidebar: oklch(0.143 var(--neutral-c) var(--tint-h));
-  --sidebar-foreground: oklch(0.84 calc(0.008 * var(--tint-c)) var(--tint-h));
-  --sidebar-accent: oklch(0.225 calc(0.018 * var(--tint-c)) var(--tint-h));
-  --sidebar-border: oklch(0.225 calc(0.014 * var(--tint-c)) var(--tint-h));
+  --accent: #e08b6b;
+  --accent-foreground: #1f1e1c;
+  --accent-subtle: #3a2d27;
+  --destructive: #f08a78;
+  --success: #6fbf8c;
+  --warning: #d9a350;
+  --ring: #e08b6b;
+  --bubble: #353431;
+  --bubble-foreground: var(--foreground);
+  --code: #2a2927;
+  --sidebar: #1f1e1d;
+  --sidebar-foreground: #d6d3cc;
+  --sidebar-accent: #33322f;
+  --sidebar-border: #2f2e2b;
 
-  --brand-from: oklch(0.68 var(--brand-c) var(--brand-h1));
-  --brand-to: oklch(0.78 calc(var(--brand-c) * 0.8) var(--brand-h2));
-  --brand-text-from: oklch(0.78 calc(var(--brand-c) * 0.85) var(--brand-h1));
-  --brand-text-to: oklch(0.84 calc(var(--brand-c) * 0.75) var(--brand-h2));
-  --brand-glow: oklch(0.6 var(--brand-c) var(--brand-h1) / 0.3);
-  --brand-glow-2: oklch(0.65 calc(var(--brand-c) * 0.85) var(--brand-h2) / 0.22);
-  --on-brand: oklch(0.16 0.02 var(--brand-h1));
-
-  --elev-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
-  --elev-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 2px 8px -2px rgb(0 0 0 / 0.35);
-  --elev-md: 0 1px 2px 0 rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.55);
-  --elev-popover: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 0 0 1px var(--border);
+  --elev-xs: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --elev-sm: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 1px 4px -1px rgb(0 0 0 / 0.3);
+  --elev-md: 0 1px 2px 0 rgb(0 0 0 / 0.25), 0 6px 20px -8px rgb(0 0 0 / 0.45);
+  --elev-popover: 0 10px 28px -10px rgb(0 0 0 / 0.55), 0 0 0 1px var(--border);
 }
 
-/* Gradients, shared by both modes (their stops change per mode and theme). */
+/* Legacy focus "glow": now a plain soft elevation. */
 :root {
-  --gradient-brand: linear-gradient(135deg in oklch, var(--brand-from), var(--brand-to));
-  --gradient-brand-text: linear-gradient(
-    100deg in oklch,
-    var(--brand-text-from),
-    var(--brand-text-to)
-  );
-  --glow-focus:
-    0 0 0 4px color-mix(in oklch, var(--brand-from) 14%, transparent),
-    0 12px 36px -14px var(--brand-glow);
+  --glow-focus: var(--elev-md);
 }
 
 @theme inline {
@@ -228,7 +168,7 @@
   --color-brand-to: var(--brand-to);
   --color-on-brand: var(--on-brand);
 
-  /* Radius scale: controls 8px, cards 14px, composer and bubbles 18-24px. */
+  /* Radius scale: controls 8px, cards 12-14px, composer and bubbles 18-24px. */
   --radius-xs: calc(var(--radius) - 4px);
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);
@@ -238,19 +178,22 @@
   --radius-3xl: calc(var(--radius) + 16px);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
   /*
-   * Type scale. UI text is 14px (text-sm); reading text in answers is 15px/1.7 (text-prose);
-   * page titles 24px (text-2xl); the chat greeting uses text-display.
+   * Type scale. UI text is 14px (text-sm); the user's words 15px/1.7 (text-prose); assistant
+   * answers 17px/1.65 in the serif (text-answer, or .prose-answer); page titles 24px.
    */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
   --text-prose: 0.9375rem;
   --text-prose--line-height: 1.7;
+  --text-answer: 1.0625rem;
+  --text-answer--line-height: 1.65;
   --text-display: 2rem;
   --text-display--line-height: 1.15;
-  --text-display--letter-spacing: -0.025em;
+  --text-display--letter-spacing: -0.02em;
 
   --shadow-xs: var(--elev-xs);
   --shadow-sm: var(--elev-sm);
@@ -259,123 +202,46 @@
   --shadow-glow: var(--glow-focus);
 
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Legacy name; no overshoot any more. */
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Motion set. `rise` and `fade-rise` are the same entrance. */
-  --animate-rise: rise 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-fade-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-scale-in: scale-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-pop: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-  --animate-shimmer: shimmer 1.8s linear infinite;
-  --animate-glow: glow 2.4s ease-in-out infinite;
-  --animate-aurora: aurora 18s ease-in-out infinite alternate;
-  --animate-dot-wave: dot-wave 1.2s ease-in-out infinite;
-  --animate-check-draw: check-draw 360ms 140ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-ring-out: ring-out 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /*
+   * Motion: fades only. Legacy names (rise, scale-in, pop, glow, aurora, shimmer, dot-wave,
+   * ring-out, check-draw) are kept so older markup works; they map to a fade, a gentle
+   * opacity pulse, or nothing at all.
+   */
+  --animate-fade: fade 160ms ease-out both;
+  --animate-rise: fade 160ms ease-out both;
+  --animate-fade-rise: fade 200ms ease-out both;
+  --animate-scale-in: fade 160ms ease-out both;
+  --animate-pop: fade 160ms ease-out both;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+  --animate-shimmer: pulse-soft 1.6s ease-in-out infinite;
+  --animate-dot-wave: pulse-soft 1.2s ease-in-out infinite;
+  --animate-glow: none;
+  --animate-aurora: none;
+  --animate-check-draw: none;
+  --animate-ring-out: none;
   --animate-progress: progress 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   --animate-spin-slow: spin 2.4s linear infinite;
   --animate-caret: caret 1s steps(2, start) infinite;
 
-  @keyframes rise {
+  @keyframes fade {
     from {
       opacity: 0;
-      transform: translateY(4px);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
     }
   }
 
-  @keyframes scale-in {
-    from {
-      opacity: 0;
-      transform: scale(0.96);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes pop {
-    0% {
-      opacity: 0;
-      transform: scale(0.4);
-    }
-    60% {
-      opacity: 1;
-      transform: scale(1.12);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  @keyframes shimmer {
-    from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: -100% 0;
-    }
-  }
-
-  @keyframes glow {
+  @keyframes pulse-soft {
     0%,
     100% {
+      opacity: 1;
+    }
+    50% {
       opacity: 0.55;
-      transform: scale(0.96);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.04);
-    }
-  }
-
-  @keyframes aurora {
-    0% {
-      transform: translate3d(-6%, -4%, 0) rotate(0deg) scale(1);
-    }
-    50% {
-      transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08);
-    }
-    100% {
-      transform: translate3d(7%, -3%, 0) rotate(-6deg) scale(0.96);
-    }
-  }
-
-  @keyframes dot-wave {
-    0%,
-    60%,
-    100% {
-      opacity: 0.4;
-      transform: translateY(0);
-    }
-    30% {
-      opacity: 1;
-      transform: translateY(-3px);
-    }
-  }
-
-  @keyframes check-draw {
-    from {
-      stroke-dashoffset: 24;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  @keyframes ring-out {
-    from {
-      opacity: 0.6;
-      transform: scale(0.8);
-    }
-    to {
-      opacity: 0;
-      transform: scale(1.9);
     }
   }
 
@@ -395,111 +261,71 @@
   }
 }
 
-/* Brand utilities. They work with variants, e.g. `focus-within:border-brand-gradient`. */
+/*
+ * Legacy brand utilities, flattened. New code should not use them: use bg-primary,
+ * text-foreground and border-border-strong directly.
+ */
 @utility bg-brand-gradient {
-  background-image: var(--gradient-brand);
+  background-color: var(--primary);
 }
 
 @utility text-brand-gradient {
-  background-image: var(--gradient-brand-text);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  color: inherit;
 }
 
-/* A 1px gradient border on a surface-coloured element. */
 @utility border-brand-gradient {
-  border-color: transparent;
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    var(--gradient-brand) border-box;
+  border-color: var(--border-strong);
 }
 
-/* Muted text with a light sweep, for "Thinking…" style status lines. */
+/* Muted status text ("Thinking…") that gently fades in and out. */
 @utility shimmer-text {
-  background-image: linear-gradient(
-    90deg,
-    var(--muted-foreground) 0%,
-    var(--muted-foreground) 35%,
-    var(--foreground) 50%,
-    var(--muted-foreground) 65%,
-    var(--muted-foreground) 100%
-  );
-  background-size: 200% 100%;
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  animation: var(--animate-shimmer);
+  color: var(--muted-foreground);
+  animation: var(--animate-pulse-soft);
 }
 
-/* A soft sweep across a placeholder or a working bar. */
+/* A placeholder or working bar that gently fades in and out. */
 @utility shimmer-surface {
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in oklch, var(--foreground) 6%, transparent) 50%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: var(--animate-shimmer);
+  background-color: color-mix(in oklch, var(--foreground) 5%, transparent);
+  animation: var(--animate-pulse-soft);
 }
 
 @layer components {
-  /*
-   * The aurora: two or three blurred, slowly drifting colour fields. Purely decorative and
-   * `pointer-events: none`; it sits behind content in a `relative` parent.
-   */
-  .aurora {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    contain: strict;
-  }
-
+  /* Legacy decorative backdrops: render nothing. */
+  .aurora,
   .aurora-blob {
-    position: absolute;
-    border-radius: 9999px;
-    filter: blur(56px);
-    will-change: transform;
-    animation: var(--animate-aurora);
+    display: none;
   }
 
-  .aurora-blob:nth-child(1) {
-    background: var(--brand-glow);
-  }
-
-  .aurora-blob:nth-child(2) {
-    background: var(--brand-glow-2);
-    animation-duration: 22s;
-    animation-delay: -6s;
-  }
-
-  .aurora-blob:nth-child(3) {
-    background: color-mix(in oklch, var(--brand-glow) 60%, var(--brand-glow-2));
-    animation-duration: 26s;
-    animation-delay: -12s;
-  }
-
-  /* The app canvas: a faint brand light at the top edge, stronger in dark mode. */
   .app-canvas {
     background-color: var(--background);
-    background-image: radial-gradient(
-      ellipse 70% 40% at 50% -8%,
-      color-mix(in oklch, var(--brand-glow) 35%, transparent),
-      transparent 70%
-    );
-    background-repeat: no-repeat;
   }
 
-  .dark .app-canvas {
-    background-image: radial-gradient(
-      ellipse 70% 42% at 50% -8%,
-      color-mix(in oklch, var(--brand-glow) 55%, transparent),
-      transparent 70%
-    );
+  /*
+   * Long-form assistant answers: the serif at a comfortable reading size. Code stays mono.
+   * Apply to the answer's text container, e.g. <div className="prose-answer">.
+   */
+  .prose-answer {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    color: var(--foreground);
+    font-feature-settings: normal;
+    font-optical-sizing: auto;
+    overflow-wrap: break-word;
+  }
+
+  .prose-answer :where(code, kbd, samp, pre) {
+    font-family: var(--font-mono);
+  }
+
+  .prose-answer :where(a) {
+    color: var(--accent);
+    text-underline-offset: 3px;
+  }
+
+  .prose-answer :where(h1, h2, h3, h4) {
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -524,15 +350,15 @@
     font-family: var(--font-sans);
     font-size: 0.875rem;
     line-height: 1.5;
-    /* Inter alternates: single-storey "a" (cv11) and open digits (ss01), a softer voice. */
-    font-feature-settings: "cv11", "ss01";
+    /* Inter alternate: single-storey "a" (cv11). */
+    font-feature-settings: "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background-color: color-mix(in oklch, var(--accent) 24%, transparent);
+    background-color: color-mix(in oklch, var(--accent) 20%, transparent);
   }
 
   :focus-visible {
@@ -550,28 +376,14 @@
       scroll-behavior: auto !important;
     }
 
-    /* Decorative loops stop entirely; status text falls back to plain muted text. */
-    .aurora-blob,
     .animate-shimmer,
-    .animate-glow,
-    .animate-aurora,
+    .animate-pulse-soft,
     .animate-dot-wave,
     .animate-progress,
     .animate-spin-slow,
-    .animate-ring-out,
+    .shimmer-text,
     .shimmer-surface {
       animation: none !important;
-    }
-
-    .animate-ring-out {
-      opacity: 0;
-    }
-
-    .shimmer-text {
-      animation: none !important;
-      background: none;
-      color: var(--muted-foreground);
-      -webkit-text-fill-color: currentColor;
     }
   }
 }

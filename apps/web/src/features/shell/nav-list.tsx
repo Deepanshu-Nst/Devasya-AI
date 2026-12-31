@@ -15,7 +15,7 @@ import {
   SETTINGS_NAV_ITEM,
   type NavItem,
 } from "./nav-config";
-import { activeIndicator } from "./nav-styles";
+import { SIDEBAR_ROW_ACTIVE, SIDEBAR_ROW_IDLE } from "./nav-styles";
 import { useOpenConversationListed } from "./recent-conversations";
 
 export interface NavListProps {
@@ -24,7 +24,7 @@ export interface NavListProps {
 }
 
 const ITEM_CLASS =
-  "group relative flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:ring-ring outline-none focus-visible:ring-2";
+  "group relative flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.8125rem] transition-colors duration-150 focus-visible:ring-ring outline-none focus-visible:ring-2";
 
 /** Pending review count, from the same query the Review page uses. */
 export function useReviewBadge(): string | null {
@@ -61,26 +61,22 @@ function NavEntry({
       className={cn(
         ITEM_CLASS,
         collapsed && "justify-center px-0",
-        active
-          ? cn("bg-sidebar-accent text-foreground shadow-xs", activeIndicator())
-          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-foreground",
+        active ? cn(SIDEBAR_ROW_ACTIVE, "font-medium") : SIDEBAR_ROW_IDLE,
       )}
     >
       <span className="relative flex shrink-0">
         <Icon
           className={cn(
-            "size-4 transition-[color,transform] duration-200",
-            active
-              ? "text-accent"
-              : "text-muted-foreground group-hover:text-foreground group-hover:scale-110",
+            "size-4 transition-colors duration-150",
+            active ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
           )}
-          strokeWidth={active ? 2.1 : 1.85}
+          strokeWidth={1.75}
           aria-hidden="true"
         />
         {badge && collapsed ? (
           <span
             aria-hidden="true"
-            className="bg-brand-gradient ring-sidebar absolute -top-1 -right-1 size-2 rounded-full ring-2"
+            className="bg-accent ring-sidebar absolute -top-1 -right-1 size-2 rounded-full ring-2"
           />
         ) : null}
       </span>
@@ -89,7 +85,7 @@ function NavEntry({
         <span
           aria-hidden="true"
           data-testid={`nav-badge-${item.id}`}
-          className="bg-brand-gradient text-on-brand text-2xs animate-pop min-w-5 rounded-full px-1.5 text-center leading-5 font-semibold tabular-nums shadow-xs"
+          className="bg-accent-subtle text-accent text-2xs min-w-5 rounded-full px-1.5 text-center leading-5 font-semibold tabular-nums"
         >
           {badge}
         </span>

@@ -174,3 +174,22 @@ def test_a_sentence_reply_is_not_cut_into_a_title() -> None:
     reply = "The workspace does not contain any information about the budget for Atlas."
     assert clean_title(reply) is None
     assert clean_title("Atlas budget question") == "Atlas budget question"
+
+
+def test_title_model_defaults_to_a_small_model_on_groq() -> None:
+    from devasya_api.ask.titles import GROQ_TITLE_MODEL, title_model
+    from devasya_api.core.config import Settings
+
+    groq = Settings(llm_provider="groq", llm_model="openai/gpt-oss-120b", llm_api_key="x")
+    assert title_model(groq) == GROQ_TITLE_MODEL
+    other = Settings(llm_provider="openai_compatible", llm_model="m", llm_base_url="http://x/v1")
+    assert title_model(other) == "m"
+    pinned = groq.model_copy(update={"conversation_title_model": "custom"})
+    assert title_model(pinned) == "custom"
+
+
+def test_conversational_openers_are_dropped_from_heuristic_titles() -> None:
+    from devasya_api.services.conversation_titles import heuristic_title
+
+    assert heuristic_title("do you know about quantica esports fest") == "Quantica esports fest"
+    assert heuristic_title("Can you tell me about the Atlas deadline?") == "The Atlas deadline"

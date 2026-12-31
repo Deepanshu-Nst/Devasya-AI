@@ -40,6 +40,7 @@ def _deps(request: Request, llm: LLMProvider) -> AskDeps:
         embedder=embedder,
         reranker=reranker,
         title_llm=getattr(state, "title_llm_provider", None),
+        web_search=getattr(state, "web_search", None),
     )
 
 
@@ -81,6 +82,9 @@ async def ask(
         question=question,
         stream=wants_stream,
         use_graph=body.use_graph,
+        web_search=body.web_search,
+        speed=body.mode,
+        style=body.style,
     )
     if wants_stream:
         return StreamingResponse(

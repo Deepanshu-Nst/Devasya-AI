@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { Aurora } from "./aurora";
 import { Avatar, AvatarFallback } from "./avatar";
-import { BrandMark } from "./brand-mark";
+import { BrandMark, BrandWordmark } from "./brand-mark";
 import { Button } from "./button";
 import { Spinner } from "./spinner";
 import { EmptyState } from "./empty-state";
@@ -58,16 +58,14 @@ describe("Brand components", () => {
     expect(screen.getByRole("img", { name: "Devasya" })).toBeInTheDocument();
   });
 
-  it("gives each mark its own gradient id", () => {
-    const { container } = render(
-      <>
-        <BrandMark />
-        <BrandMark />
-      </>,
-    );
-    const ids = [...container.querySelectorAll("linearGradient")].map((node) => node.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(id).toMatch(/^[a-zA-Z0-9-]+$/);
+  it("draws the mark in flat ink, without a gradient", () => {
+    const { container } = render(<BrandMark />);
+    expect(container.querySelector("linearGradient")).toBeNull();
+  });
+
+  it("renders the wordmark with the product name", () => {
+    render(<BrandWordmark />);
+    expect(screen.getByText("Devasya")).toBeInTheDocument();
   });
 
   it("keeps the aurora and the success check out of the accessibility tree", () => {

@@ -3,22 +3,23 @@
 import { AlertTriangle, Ban, Check, Copy, FileText, Globe, SearchX } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Badge } from "@devasya/ui/components/badge";
-import { BrandMark } from "@devasya/ui/components/brand-mark";
 import { SuccessCheck } from "@devasya/ui/components/success-check";
 import { cn } from "@devasya/ui/lib/utils";
 
 import type { AskStage, Message } from "@/lib/api/ask-schemas";
 import type { AskGraph } from "@/lib/api/graph-schemas";
 
+import { ArtifactChips } from "./artifact-chips";
 import { citationMap } from "./citation-link";
 import { GraphContextPanel } from "./graph-context-panel";
 import { MarkdownView } from "./markdown-view";
 import { askFailure } from "./messages";
 import { SourceList, SourcesRow } from "./source-list";
 import { TaskCard } from "./task-card";
+import { webSourceMap, WebSourcesList } from "./web-sources";
 
 export const STAGE_LABEL: Record<AskStage, string> = {
   retrieving: "Looking through your pages…",
@@ -28,23 +29,27 @@ export const STAGE_LABEL: Record<AskStage, string> = {
 export const STARTING_LABEL = "Thinking…";
 export const GENERAL_ANSWER_LABEL = "General answer · not from your pages";
 
-const ANSWER_CLASS = "animate-rise flex gap-3";
-/** The answer body beside the assistant mark. */
+/** Answers sit directly on the canvas: no bubble, no avatar column. */
+const ANSWER_CLASS = "animate-rise flex flex-col";
 const ANSWER_BODY_CLASS = "flex min-w-0 flex-1 flex-col gap-3";
+/** The reading style of answers: serif prose at 17px with generous leading. */
+export const ANSWER_PROSE_CLASS = "font-serif text-answer";
 
-/** Devasya's mark beside an answer; it glows softly while Devasya is thinking. */
+/** Devasya's tiny ink mark; it breathes slowly while Devasya is thinking. */
 export function AssistantAvatar({ thinking = false }: { thinking?: boolean }) {
   return (
     <span
       aria-hidden="true"
       data-testid="assistant-avatar"
       data-thinking={thinking || undefined}
-      className="relative mt-0.5 flex size-7 shrink-0"
+      className="relative flex size-4 shrink-0 items-center justify-center"
     >
-      {thinking ? (
-        <span className="bg-brand-gradient animate-glow absolute -inset-1 rounded-xl opacity-60 blur-md" />
-      ) : null}
-      <BrandMark className="relative size-7" />
+      <span
+        className={cn(
+          "bg-foreground size-2 rounded-full",
+          thinking && "animate-pulse motion-reduce:animate-none",
+        )}
+      />
     </span>
   );
 }
@@ -54,16 +59,16 @@ const CONFIDENCE_LABEL = { high: "High", medium: "Medium", low: "Low", none: "No
 export function UserBubble({ text }: { text: string }) {
   return (
     <div className="animate-rise flex justify-end" data-testid="user-message">
-      <p className="bg-bubble text-bubble-foreground text-prose max-w-[85%] rounded-3xl rounded-br-lg px-4 py-2.5 break-words whitespace-pre-wrap shadow-xs sm:max-w-[75%]">
+      <p className="bg-muted text-foreground max-w-[85%] rounded-3xl px-4 py-2.5 text-[0.9375rem] leading-relaxed break-words whitespace-pre-wrap sm:max-w-[75%]">
         {text}
       </p>
     </div>
   );
 }
 
-const CITE_MARKER = /\s?\[\s*S\d{1,4}(?:\s*[,;]\s*S\d{1,4})*\s*\]/g;
+const CITE_MARKER = /\s?\[\s*[SW]\d{1,4}(?:\s*[,;]\s*[SW]\d{1,4})*\s*\]/g;
 
-/** The answer as plain Markdown for the clipboard, without `[S1]` source markers. */
+/** The answer as plain Markdown for the clipboard, without `[S1]` / `[W1]` source markers. */
 export function answerForClipboard(content: string): string {
   return content.replace(CITE_MARKER, "").trim();
 }
@@ -71,7 +76,7 @@ export function answerForClipboard(content: string): string {
 const COPIED_MS = 1600;
 
 /** Quiet actions under a finished answer. */
-export function AnswerActions({ content }: { content: string }) {
+export function AnswerActions({ content, children }: { content: string; children?: ReactNode }) {
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => {
     if (copied === "idle") return;
@@ -110,6 +115,7 @@ export function AnswerActions({ content }: { content: string }) {
       <span aria-live="polite" className="sr-only">
         {copied === "idle" ? "" : label}
       </span>
+      {children}
     </div>
   );
 }
@@ -223,13 +229,25 @@ export function AssistantMessage({
   const graphContext = graph ?? message.metadata.graph ?? null;
   const copyable = message.status === "completed" && message.content.trim() !== "";
   const mode = message.metadata.answer_mode;
+  const webSources = message.metadata.web_sources;
   const body = message.content ? (
-    <MarkdownView
-      text={message.content}
-      citations={citationMap(message.citations)}
-      conversationId={conversationId}
-    />
+    <div data-answer-body="" data-message-id={message.id}>
+      <MarkdownView
+        text={message.content}
+        citations={citationMap(message.citations)}
+        webSources={webSourceMap(webSources)}
+        conversationId={conversationId}
+        className={ANSWER_PROSE_CLASS}
+      />
+    </div>
   ) : null;
+  const footer = (
+    <>
+      <WebSourcesList sources={webSources} />
+      {copyable ? <ArtifactChips messageId={message.id} content={message.content} /> : null}
+      {copyable ? <AnswerActions content={message.content} /> : null}
+    </>
+  );
 
   if (mode === "general" || mode === "workspace") {
     return (
@@ -240,7 +258,6 @@ export function AssistantMessage({
         data-answer-mode={mode}
         className={ANSWER_CLASS}
       >
-        <AssistantAvatar />
         <div className={ANSWER_BODY_CLASS}>
           {body}
           <StatusNotes message={message} />
@@ -257,7 +274,7 @@ export function AssistantMessage({
           ) : (
             <SourcesRow citations={message.citations} conversationId={conversationId} />
           )}
-          {copyable ? <AnswerActions content={message.content} /> : null}
+          {footer}
         </div>
       </article>
     );
@@ -272,7 +289,6 @@ export function AssistantMessage({
       data-status={message.status}
       className={ANSWER_CLASS}
     >
-      <AssistantAvatar />
       <div className={ANSWER_BODY_CLASS}>
         {insufficient ? <ConfidenceNote message={message} /> : null}
         {body}
@@ -280,7 +296,7 @@ export function AssistantMessage({
         <StatusNotes message={message} />
         <GraphContextPanel graph={graphContext} />
         <SourceList citations={message.citations} conversationId={conversationId} />
-        {copyable ? <AnswerActions content={message.content} /> : null}
+        {footer}
       </div>
     </article>
   );
@@ -293,42 +309,28 @@ export function StreamingAnswer({ stage, text }: { stage: AskStage | null; text:
       aria-label="Answer"
       aria-busy="true"
       data-testid="streaming-answer"
-      className="animate-rise flex gap-3"
+      className={ANSWER_CLASS}
     >
-      <AssistantAvatar thinking />
       <div className={ANSWER_BODY_CLASS}>
         <p
           role="status"
           data-testid="ask-stage"
           data-stage={stage ?? "starting"}
-          className="flex h-7 items-center gap-2.5 text-xs font-medium"
+          className="text-muted-foreground flex h-6 items-center gap-2 text-xs font-medium"
         >
-          <ThinkingDots />
-          <span className={cn(text ? "text-muted-foreground" : "shimmer-text")}>
-            {stage ? STAGE_LABEL[stage] : STARTING_LABEL}
-          </span>
+          <AssistantAvatar thinking />
+          <span>{stage ? STAGE_LABEL[stage] : STARTING_LABEL}</span>
         </p>
         {text ? (
-          <MarkdownView text={text} citations={new Map()} conversationId={null} streaming />
+          <MarkdownView
+            text={text}
+            citations={new Map()}
+            conversationId={null}
+            streaming
+            className={ANSWER_PROSE_CLASS}
+          />
         ) : null}
       </div>
     </article>
-  );
-}
-
-const DOT_COLORS = ["bg-brand-from", "bg-accent", "bg-brand-to"] as const;
-
-/** Three dots in the brand colours, rising in turn like a small wave while Devasya works. */
-function ThinkingDots() {
-  return (
-    <span aria-hidden="true" className="flex items-center gap-1">
-      {DOT_COLORS.map((color, index) => (
-        <span
-          key={color}
-          className={cn("animate-dot-wave size-1.5 rounded-full", color)}
-          style={{ animationDelay: `${index * 150}ms` }}
-        />
-      ))}
-    </span>
   );
 }

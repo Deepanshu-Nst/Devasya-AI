@@ -21,23 +21,9 @@ import type { ConversationSummary } from "@/lib/api/ask-schemas";
 import { absoluteTime, relativeTime } from "@/lib/relative-time";
 
 import { useConversationList, useDeleteConversation } from "../ask/use-conversations";
+import { conversationTitle, filterConversations } from "./conversation-filter";
 
-export function conversationTitle(item: Pick<ConversationSummary, "title">): string {
-  return item.title.trim() || "Untitled conversation";
-}
-
-/** Case-insensitive match of every word of `filter` against the title. */
-export function filterConversations<T extends Pick<ConversationSummary, "title">>(
-  items: readonly T[],
-  filter: string,
-): T[] {
-  const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [...items];
-  return items.filter((item) => {
-    const title = conversationTitle(item).toLowerCase();
-    return words.every((word) => title.includes(word));
-  });
-}
+export { conversationTitle, filterConversations };
 
 export function ConversationsView() {
   const query = useConversationList();
@@ -119,7 +105,7 @@ export function ConversationsView() {
           <ul
             aria-label="Conversations"
             data-testid="conversations-list"
-            className="bg-surface flex flex-col divide-y overflow-hidden rounded-xl border shadow-xs"
+            className="bg-surface flex flex-col divide-y overflow-hidden rounded-xl border"
           >
             {visible.map((item) => (
               <li

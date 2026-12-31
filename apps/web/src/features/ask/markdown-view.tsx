@@ -3,17 +3,22 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import type { Citation } from "@/lib/api/ask-schemas";
+import type { Citation, WebSource } from "@/lib/api/ask-schemas";
 import { cn } from "@devasya/ui/lib/utils";
 
 import { CitationChip } from "./citation-chip";
 import { parseMarkdown, type Block, type Inline, type ListNode } from "./markdown";
+import { WebCitationChip } from "./web-sources";
 
 interface Context {
   /** Validated citations from the final message. Empty while streaming. */
   citations: ReadonlyMap<string, Citation>;
+  /** Web sources behind `[W1]` markers. Empty while streaming. */
+  webSources: ReadonlyMap<string, WebSource>;
   conversationId: string | null;
 }
+
+const NO_WEB_SOURCES: ReadonlyMap<string, WebSource> = new Map();
 
 function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
   return nodes.map((node, index) => {
@@ -26,7 +31,7 @@ function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
         return (
           <code
             key={index}
-            className="bg-muted text-foreground rounded-md px-1.5 py-0.5 font-mono text-[0.85em]"
+            className="bg-muted text-foreground rounded-[5px] px-1.5 py-0.5 font-mono text-[0.84em]"
           >
             {node.text}
           </code>
@@ -46,7 +51,7 @@ function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
             href={node.href}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="text-accent decoration-accent/35 hover:decoration-accent underline underline-offset-[3px] transition-colors"
+            className="text-foreground decoration-foreground/30 hover:decoration-foreground underline underline-offset-[3px] transition-colors"
           >
             {renderInline(node.children, ctx)}
           </a>
@@ -57,11 +62,13 @@ function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
         return (
           <span key={index}>
             {node.refs.map((ref) => {
+              const web = ref.startsWith("W") ? ctx.webSources.get(ref) : undefined;
+              if (web) return <WebCitationChip key={ref} source={web} />;
               const citation = ctx.citations.get(ref);
               return citation ? (
                 <CitationChip key={ref} citation={citation} conversationId={ctx.conversationId} />
               ) : (
-                <span key={ref} className="text-muted-foreground mx-0.5 text-xs">
+                <span key={ref} className="text-muted-foreground mx-0.5 font-sans text-xs">
                   [{ref}]
                 </span>
               );
@@ -79,7 +86,7 @@ function renderList(list: ListNode, ctx: Context, key: number, nested = false): 
       key={key}
       className={cn(
         list.ordered ? "list-decimal" : "list-disc",
-        "marker:text-subtle-foreground flex flex-col gap-1.5 pl-5",
+        "marker:text-muted-foreground flex flex-col gap-1.5 pl-6",
         nested && "mt-1.5",
       )}
     >
@@ -93,14 +100,14 @@ function renderList(list: ListNode, ctx: Context, key: number, nested = false): 
   );
 }
 
-/** Answer headings: a calm scale inside the 15px reading text, with air above. */
+/** Answer headings: a calm scale inside the reading text, with air above. */
 const HEADING_CLASS: Record<number, string> = {
-  1: "mt-3 text-lg font-semibold tracking-tight first:mt-0",
-  2: "mt-2 text-base font-semibold tracking-tight first:mt-0",
-  3: "mt-1 text-prose font-semibold first:mt-0",
-  4: "text-sm font-semibold",
-  5: "text-sm font-medium",
-  6: "text-muted-foreground text-sm font-medium",
+  1: "mt-4 text-[1.3em] leading-snug font-semibold tracking-tight first:mt-0",
+  2: "mt-3 text-[1.15em] leading-snug font-semibold tracking-tight first:mt-0",
+  3: "mt-2 text-[1.05em] font-semibold first:mt-0",
+  4: "mt-1 font-semibold first:mt-0",
+  5: "font-medium",
+  6: "text-muted-foreground font-medium",
 };
 
 const COPIED_MS = 1600;
@@ -114,7 +121,7 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
   }, [copied]);
   const label = copied ? "Copied" : "Copy code";
   return (
-    <div className="bg-code overflow-hidden rounded-xl border">
+    <div className="bg-code overflow-hidden rounded-xl border font-sans">
       <div className="text-muted-foreground flex h-9 items-center justify-between border-b pr-1.5 pl-4 text-xs">
         <span className="font-mono">{lang || "code"}</span>
         <button
@@ -167,7 +174,7 @@ function renderBlock(block: Block, ctx: Context, key: number, caret?: ReactNode)
       return (
         <blockquote
           key={key}
-          className="text-muted-foreground border-accent/30 flex flex-col gap-3 border-l-2 pl-4"
+          className="text-muted-foreground border-border-strong flex flex-col gap-3 border-l-2 pl-4"
         >
           {block.blocks.map((inner, index) => renderBlock(inner, ctx, index))}
         </blockquote>
@@ -180,7 +187,7 @@ function renderBlock(block: Block, ctx: Context, key: number, caret?: ReactNode)
       return (
         <div
           key={key}
-          className="bg-surface overflow-x-auto rounded-xl border"
+          className="bg-surface overflow-x-auto rounded-xl border font-sans"
           data-testid="answer-table"
         >
           <table className="w-full border-collapse text-left text-sm tabular-nums">
@@ -219,26 +226,31 @@ const CARET = (
   <span
     aria-hidden="true"
     data-testid="stream-caret"
-    className="bg-brand-gradient animate-caret ml-0.5 inline-block h-[1.05em] w-[3px] translate-y-[0.18em] rounded-full"
+    className="bg-foreground/70 animate-caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.18em] rounded-full"
   />
 );
 
 export function MarkdownView({
   text,
   citations,
+  webSources = NO_WEB_SOURCES,
   conversationId,
   streaming = false,
+  className,
 }: {
   text: string;
   citations: ReadonlyMap<string, Citation>;
+  webSources?: ReadonlyMap<string, WebSource>;
   conversationId: string | null;
   /** The text is still arriving: a caret follows a trailing paragraph. */
   streaming?: boolean;
+  /** Typography of the reading text (answers use the serif reading style). */
+  className?: string;
 }) {
-  const ctx: Context = { citations, conversationId };
+  const ctx: Context = { citations, webSources, conversationId };
   const blocks = parseMarkdown(text);
   return (
-    <div className="text-prose flex flex-col gap-4 break-words">
+    <div className={cn("text-prose flex flex-col gap-4 break-words", className)}>
       {blocks.map((block, index) =>
         renderBlock(block, ctx, index, streaming && index === blocks.length - 1 ? CARET : null),
       )}

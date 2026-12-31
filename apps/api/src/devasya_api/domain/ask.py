@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from devasya_api.domain.graph import GraphContext
 
 MessageStatus = Literal["pending", "streaming", "completed", "failed", "cancelled"]
+AnswerSpeed = Literal["auto", "fast", "deep"]
+AnswerStyle = Literal["default", "concise", "formal", "explanatory"]
 MAX_TITLE_CHARS = 200
 HARD_MAX_QUESTION_CHARS = 8000
 
@@ -42,6 +44,17 @@ class Citation(BaseModel):
     available: bool
 
 
+class WebSourceOut(BaseModel):
+    """A web search result given to the model as ``[W#]`` (``metadata.web_sources``)."""
+
+    ref: str
+    title: str
+    url: str
+    snippet: str
+    # True when the answer cites it (after validation).
+    cited: bool = False
+
+
 class Message(BaseModel):
     id: UUID
     role: Literal["user", "assistant"]
@@ -52,6 +65,21 @@ class Message(BaseModel):
     completed_at: datetime | None
     citations: list[Citation]
     metadata: dict[str, Any]
+    # Web search results the answer could cite (``[W1]``...), in ref order. Empty when the
+    # web was not searched. Same data as ``metadata.web_sources``.
+    web_sources: list[WebSourceOut] = Field(default_factory=list)
+
+
+def web_sources_of(metadata: dict[str, Any] | None) -> list[WebSourceOut]:
+    """``metadata.web_sources`` as models; malformed entries are skipped."""
+    raw = (metadata or {}).get("web_sources")
+    sources: list[WebSourceOut] = []
+    for item in raw if isinstance(raw, list) else []:
+        try:
+            sources.append(WebSourceOut.model_validate(item))
+        except ValueError:
+            continue
+    return sources
 
 
 class ConversationDetail(BaseModel):
@@ -66,6 +94,12 @@ class AskRequest(BaseModel):
     conversation_id: UUID | None = None
     # Knowledge-graph retrieval in addition to hybrid retrieval (None: GRAPH_RAG_ENABLED).
     use_graph: bool | None = None
+    # Search the web before answering; results are cited as [W1]... (hybrid mode only).
+    web_search: bool = False
+    # "fast": a smaller model; "deep": more reasoning; "auto": the configured model.
+    mode: AnswerSpeed = "auto"
+    # Tone/format instruction added to the system prompt.
+    style: AnswerStyle = "default"
 
 
 class AskResponse(BaseModel):

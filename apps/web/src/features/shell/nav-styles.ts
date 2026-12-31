@@ -1,12 +1,7 @@
 /**
- * The selected sidebar entry: a short gradient bar. `edge` puts it flush with the sidebar's
- * edge (the sidebar has 10px padding); `inset` keeps it inside a scrolling list that clips.
+ * Shared look of a sidebar row. Selected rows get a subtle warm fill (no bar, no gradient);
+ * other rows are quiet grey and fill on hover.
  */
-export function activeIndicator(position: "edge" | "inset" = "edge"): string {
-  return [
-    "before:bg-brand-gradient before:animate-scale-in before:absolute before:w-[3px] before:content-['']",
-    position === "edge"
-      ? "before:inset-y-1.5 before:-left-2.5 before:rounded-r-full"
-      : "before:inset-y-2 before:left-0.5 before:rounded-full",
-  ].join(" ");
-}
+export const SIDEBAR_ROW_ACTIVE = "bg-sidebar-accent text-foreground";
+export const SIDEBAR_ROW_IDLE =
+  "text-sidebar-foreground/85 hover:bg-sidebar-accent/60 hover:text-foreground";

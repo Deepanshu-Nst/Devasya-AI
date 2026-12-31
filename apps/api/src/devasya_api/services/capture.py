@@ -38,6 +38,7 @@ from devasya_api.documents.client import DocumentService, DocumentServiceUnavail
 from devasya_api.documents.extract import (
     DocumentKind,
     ExtractedDocument,
+    ScannedPdfError,
     detect_kind,
     extract_document,
 )
@@ -47,6 +48,12 @@ from devasya_api.documents.markdown import (
     append_position,
     chunk_insert_ops,
     markdown_to_blocks,
+)
+from devasya_api.documents.ocr import (
+    VisionClient,
+    collect_scanned_pages,
+    ocr_document,
+    transcribe_pages,
 )
 from devasya_api.domain.changesets import MAX_BLOCK_TEXT, BlockSpec
 from devasya_api.domain.schemas import PageCreate
@@ -101,6 +108,8 @@ class CaptureUploaded(CaptureCreated):
     file_type: DocumentKind
     # True when the document was longer than the limits and only its first part was saved.
     truncated: bool
+    # True when the text was recognised from page images of a scanned PDF (OCR).
+    ocr: bool = False
 
 
 # Idempotency key for the document service: a capture's content is applied at most once.
@@ -236,10 +245,31 @@ async def _archive(
 
 
 def _extract_upload(
-    file_name: str, content_type: str | None, data: bytes, max_chars: int
+    file_name: str, content_type: str | None, data: bytes, max_chars: int, ocr: bool
 ) -> tuple[DocumentKind, ExtractedDocument]:
     kind = detect_kind(file_name, content_type, data)
-    return kind, extract_document(kind, data, file_name=file_name, max_chars=max_chars)
+    return kind, extract_document(kind, data, file_name=file_name, max_chars=max_chars, ocr=ocr)
+
+
+async def _ocr_pdf(
+    client: VisionClient, data: bytes, *, file_name: str, max_chars: int, max_pages: int
+) -> tuple[ExtractedDocument, bool]:
+    """Recognise a scanned PDF's page images. Without any page image, the PDF's own (sparse)
+    text is used, or the plain "no selectable text" error is raised as without OCR."""
+    scan = await asyncio.to_thread(collect_scanned_pages, data, max_pages)
+    if not scan.image_pages:
+        logger.info(
+            "ocr skipped", extra={"reason": "no_page_images", "pages_total": scan.total_pages}
+        )
+        fallback = await asyncio.to_thread(
+            extract_document, "pdf", data, file_name=file_name, max_chars=max_chars
+        )
+        return fallback, False
+    outcome = await transcribe_pages(client, scan)
+    document = ocr_document(
+        scan, outcome, file_name=file_name, max_chars=max_chars, max_pages=max_pages
+    )
+    return document, True
 
 
 async def create_upload_capture(
@@ -252,15 +282,27 @@ async def create_upload_capture(
     content_type: str | None,
     data: bytes,
     max_chars: int,
+    ocr_client: VisionClient | None = None,
+    ocr_max_pages: int = 10,
 ) -> CaptureUploaded:
     """Validate and extract an uploaded document, then save it like an imported file.
 
     Extraction is CPU-bound (PDF parsing), so it runs in a worker thread. The caller has
-    already checked EDIT_PAGES and the size limit. File content is never logged.
+    already checked EDIT_PAGES and the size limit. File content is never logged. With an
+    ``ocr_client``, a PDF with (almost) no selectable text is recognised from its page images.
     """
-    kind, extracted = await asyncio.to_thread(
-        _extract_upload, file_name, content_type, data, max_chars
-    )
+    used_ocr = False
+    try:
+        kind, extracted = await asyncio.to_thread(
+            _extract_upload, file_name, content_type, data, max_chars, ocr_client is not None
+        )
+    except ScannedPdfError:
+        if ocr_client is None:  # pragma: no cover - only raised when OCR was requested
+            raise
+        kind = "pdf"
+        extracted, used_ocr = await _ocr_pdf(
+            ocr_client, data, file_name=file_name, max_chars=max_chars, max_pages=ocr_max_pages
+        )
     logger.info(
         "capture upload extracted",
         extra={
@@ -268,6 +310,7 @@ async def create_upload_capture(
             "bytes": len(data),
             "chars": len(extracted.content),
             "truncated": extracted.truncated,
+            "ocr": used_ocr,
         },
     )
     created = await create_capture(
@@ -283,4 +326,6 @@ async def create_upload_capture(
             file_name=file_name,
         ),
     )
-    return CaptureUploaded(**created.model_dump(), file_type=kind, truncated=extracted.truncated)
+    return CaptureUploaded(
+        **created.model_dump(), file_type=kind, truncated=extracted.truncated, ocr=used_ocr
+    )

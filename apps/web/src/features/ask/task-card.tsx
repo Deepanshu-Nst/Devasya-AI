@@ -126,16 +126,6 @@ export function decidedChangesText(changesets: readonly ChangesetSummary[]): str
   return own.length === 1 ? `Change ${word}` : `All ${own.length} changes ${word}`;
 }
 
-const STEP_COUNT = 3;
-/** How many of the three steps (working, review, done) are reached in each phase. */
-const STEPS_REACHED: Record<TaskPhase, number> = {
-  working: 1,
-  review: 2,
-  done: 3,
-  failed: 3,
-  stopped: 1,
-};
-
 /** A thin bar along the top of the card: a sweep while working, filled as the task moves on. */
 function TaskProgressBar({ phase }: { phase: TaskPhase | null }) {
   return (
@@ -146,46 +136,18 @@ function TaskProgressBar({ phase }: { phase: TaskPhase | null }) {
       className="bg-muted absolute inset-x-0 top-0 h-0.5 overflow-hidden"
     >
       {phase === "working" || phase === null ? (
-        <span className="bg-brand-gradient animate-progress absolute inset-y-0 left-0 w-2/5 rounded-full" />
+        <span className="bg-foreground/60 animate-progress absolute inset-y-0 left-0 w-2/5 rounded-full" />
       ) : (
         <span
           className={cn(
             "ease-soft absolute inset-y-0 left-0 transition-[width] duration-500",
-            phase === "review" && "bg-brand-gradient w-2/3",
+            phase === "review" && "bg-foreground/60 w-2/3",
             phase === "done" && "bg-success w-full",
             phase === "failed" && "bg-destructive/70 w-full",
             phase === "stopped" && "bg-border-strong w-1/3",
           )}
         />
       )}
-    </span>
-  );
-}
-
-/** Three step dots in the header; the current step pulses while it waits on someone. */
-function TaskSteps({ phase }: { phase: TaskPhase }) {
-  const reached = STEPS_REACHED[phase];
-  return (
-    <span aria-hidden="true" className="flex items-center gap-1">
-      {Array.from({ length: STEP_COUNT }, (_, index) => {
-        const done = index < reached;
-        const current = index === reached - 1 && (phase === "working" || phase === "review");
-        return (
-          <span
-            key={index}
-            className={cn(
-              "h-1.5 rounded-full transition-all duration-300",
-              current ? "w-3" : "w-1.5",
-              !done && "bg-border-strong",
-              done && phase === "failed" && "bg-destructive/70",
-              done && phase === "stopped" && "bg-muted-foreground/50",
-              done && phase === "done" && "bg-success",
-              done && (phase === "working" || phase === "review") && "bg-brand-gradient",
-              current && "animate-glow",
-            )}
-          />
-        );
-      })}
     </span>
   );
 }
@@ -251,7 +213,7 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
           ) : null}
           {phase === "done" ? <SuccessCheck /> : null}
           {phase === "failed" ? <AlertTriangle className="size-4" aria-hidden="true" /> : null}
-          <span className={cn(phase === "working" && "shimmer-text")}>{taskStatusText(run)}</span>
+          <span>{taskStatusText(run)}</span>
           {decided ? (
             <span data-testid="task-decided" className="text-foreground">
               <span aria-hidden="true">· </span>
@@ -317,7 +279,6 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
           ) : null}
         </h3>
         <span className="flex shrink-0 items-center gap-2.5">
-          {phase ? <TaskSteps phase={phase} /> : null}
           <Link
             href={`/delegate/runs/${runId}` as Route}
             data-testid="task-details"
@@ -436,7 +397,6 @@ export function InlineChange({ changesetId }: { changesetId: string }) {
             {canApprove(detail) ? (
               <Button
                 size="sm"
-                variant="brand"
                 disabled={busy}
                 data-testid="task-approve"
                 onClick={() => (isDestructive(detail) ? setConfirming(true) : run("approve"))}

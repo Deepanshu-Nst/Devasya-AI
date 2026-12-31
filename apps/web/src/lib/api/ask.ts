@@ -86,9 +86,43 @@ async function toHttpError(response: Response): Promise<ApiError> {
   });
 }
 
+/** How the answer is produced. Server default: "auto". */
+export type AskMode = "auto" | "fast" | "deep";
+/** How the answer is written. Server default: "default". */
+export type AskStyle = "default" | "concise" | "formal" | "explanatory";
+
+interface AskBody {
+  question: string;
+  conversation_id?: string;
+  use_graph?: boolean;
+  web_search?: boolean;
+  mode?: AskMode;
+  style?: AskStyle;
+}
+
+/**
+ * The request body. Answer options are sent only when they differ from the server defaults,
+ * so a request with default options is the same as before the options existed.
+ */
+export function askRequestBody(input: AskInput): AskBody {
+  return {
+    question: input.question,
+    ...(input.conversationId ? { conversation_id: input.conversationId } : {}),
+    ...(typeof input.useGraph === "boolean" ? { use_graph: input.useGraph } : {}),
+    ...(input.webSearch ? { web_search: true } : {}),
+    ...(input.mode && input.mode !== "auto" ? { mode: input.mode } : {}),
+    ...(input.style && input.style !== "default" ? { style: input.style } : {}),
+  };
+}
+
+function withoutAnswerOptions(body: AskBody): AskBody | null {
+  const { mode, style, ...rest } = body;
+  return mode || style ? rest : null;
+}
+
 async function openStream(
   workspaceId: string,
-  body: { question: string; conversation_id?: string; use_graph?: boolean },
+  body: AskBody,
   signal: AbortSignal,
 ): Promise<Response> {
   const url = apiUrl(env.NEXT_PUBLIC_API_BASE_URL, `/workspaces/${workspaceId}/ask`);
@@ -116,6 +150,10 @@ async function openStream(
     const refreshed = await accessToken(true).catch(() => null);
     if (refreshed) response = await send(refreshed);
   }
+  // A server without answer options rejects the unknown fields (422): ask once more without
+  // mode and style so the question is still answered.
+  const fallback = response.status === 422 ? withoutAnswerOptions(body) : null;
+  if (fallback) return openStream(workspaceId, fallback, signal);
   if (!response.ok) throw await toHttpError(response);
   if (!response.body) throw new ApiError("The API sent no stream", "invalid-response");
   return response;
@@ -126,25 +164,23 @@ async function openStream(
  * skipped. Pre-stream failures (401/404/422/429/503) throw an ApiError before any event.
  * Aborting `signal` ends the stream (the server then marks the answer cancelled).
  */
+export interface AskInput {
+  question: string;
+  conversationId?: string | undefined;
+  /** null/undefined: the server default (GRAPH_RAG_ENABLED) applies. */
+  useGraph?: boolean | null | undefined;
+  /** Search the web as well as the workspace (only when the server offers it). */
+  webSearch?: boolean | undefined;
+  mode?: AskMode | undefined;
+  style?: AskStyle | undefined;
+}
+
 export async function* streamAsk(
   workspaceId: string,
-  input: {
-    question: string;
-    conversationId?: string | undefined;
-    /** null/undefined: the server default (GRAPH_RAG_ENABLED) applies. */
-    useGraph?: boolean | null | undefined;
-  },
+  input: AskInput,
   signal: AbortSignal,
 ): AsyncGenerator<AskEvent, void, void> {
-  const response = await openStream(
-    workspaceId,
-    {
-      question: input.question,
-      ...(input.conversationId ? { conversation_id: input.conversationId } : {}),
-      ...(typeof input.useGraph === "boolean" ? { use_graph: input.useGraph } : {}),
-    },
-    signal,
-  );
+  const response = await openStream(workspaceId, askRequestBody(input), signal);
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("text/event-stream")) {
     throw new ApiError("The API did not send an event stream", "invalid-response");

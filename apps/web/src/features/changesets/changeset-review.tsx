@@ -239,7 +239,6 @@ export function ChangesetReview({
       <div className="flex flex-wrap items-center gap-2">
         {canApprove(detail) ? (
           <Button
-            variant="brand"
             disabled={busy}
             onClick={(event) => request("approve", event.currentTarget)}
             data-testid="changeset-approve"

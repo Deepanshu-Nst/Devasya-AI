@@ -11,7 +11,7 @@ export type ApiState = "checking" | "reachable" | "unreachable";
 
 const DOT_STYLES: Record<ApiState, string> = {
   checking: "bg-muted-foreground/50",
-  reachable: "bg-emerald-500",
+  reachable: "bg-success",
   unreachable: "bg-destructive",
 };
 

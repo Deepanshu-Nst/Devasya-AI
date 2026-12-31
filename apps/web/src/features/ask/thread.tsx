@@ -147,7 +147,7 @@ export function Thread({
       data-testid="ask-thread"
       className="min-h-0 flex-1 overflow-y-auto"
     >
-      <div className="mx-auto flex w-full max-w-(--chat-column) flex-col gap-8 px-4 pt-8 pb-10 sm:px-6">
+      <div className="mx-auto flex w-full max-w-[44rem] flex-col gap-8 px-4 pt-4 pb-10 sm:px-6">
         {loading ? (
           <p className="text-muted-foreground flex items-center gap-2 text-sm">
             <Spinner label="Loading conversation" /> Loading conversation…

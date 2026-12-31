@@ -26,7 +26,7 @@ import anyio
 from opentelemetry import trace
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from devasya_api.ask.citations import validate_citations
+from devasya_api.ask.citations import validate_citations, validate_web_citations
 from devasya_api.ask.context import (
     EvidenceItem,
     build_evidence,
@@ -42,18 +42,21 @@ from devasya_api.ask.events import (
     GraphEvent,
     RetrievalEvent,
     StatusEvent,
+    WebSearchEvent,
 )
 from devasya_api.ask.history import Turn, history_messages, retrieval_query, select_turns
+from devasya_api.ask.modes import plan_generation, provider_for
 from devasya_api.ask.prompt import (
     build_general_messages,
     build_hybrid_messages,
     build_messages,
+    build_web_messages,
 )
 from devasya_api.ask.titles import schedule_title, title_provider
 from devasya_api.core.config import Settings
 from devasya_api.core.errors import AppError
 from devasya_api.db.rls import set_request_context
-from devasya_api.domain.ask import Message
+from devasya_api.domain.ask import AnswerSpeed, AnswerStyle, Message, WebSourceOut
 from devasya_api.domain.search import excerpt_of
 from devasya_api.graph.ask import add_graph_section, graph_enabled_for, retrieve_with_graph
 from devasya_api.graph.retrieval import GraphFact
@@ -65,6 +68,8 @@ from devasya_api.retrieval.types import RetrievalResult, RetrievedBlock
 from devasya_api.safety.hooks import record_ask_screening
 from devasya_api.services import conversations
 from devasya_api.services.conversations import NewCitation, TurnIds
+from devasya_api.web.safety import screen_web_sources
+from devasya_api.web.service import WebSearch, WebSearchOutcome, WebSource
 
 logger = logging.getLogger("devasya_api.ask")
 tracer = trace.get_tracer("devasya_api.ask")
@@ -105,6 +110,8 @@ class AskDeps:
     # Explicit provider for conversation titles (``app.state.title_llm_provider``); by
     # default the Ask provider is reused with title limits (see ``ask.titles``).
     title_llm: LLMProvider | None = None
+    # Web search (``app.state.web_search``); ``None``: unavailable on this server.
+    web_search: WebSearch | None = None
 
 
 @asynccontextmanager
@@ -153,12 +160,21 @@ async def run_ask(
     stream: bool,
     use_graph: bool | None = None,
     answer_mode: AnswerMode | None = None,
+    web_search: bool = False,
+    speed: AnswerSpeed = "auto",
+    style: AnswerStyle = "default",
 ) -> AsyncIterator[AskEvent]:
     """Answer one question.
 
     ``answer_mode`` (default ``settings.ask_answer_mode``): ``grounded`` answers only from
     evidence and abstains without it; ``hybrid`` also answers from general knowledge, keeps
-    workspace claims cited, and records ``metadata.answer_mode`` (``workspace``/``general``).
+    workspace claims cited, and records ``metadata.answer_mode``
+    (``workspace``/``web``/``general``).
+
+    ``web_search`` (hybrid only): search the web while retrieval runs and give the results to
+    the model as ``[W#]`` sources (``WEB_SEARCH_AUTO`` also searches, unasked, when the
+    workspace has nothing relevant). ``speed`` picks the model (``ask.modes``); ``style`` adds
+    a constant style instruction to the system prompt.
     """
     settings = deps.settings
     mode: AnswerMode = answer_mode or settings.ask_answer_mode
@@ -169,6 +185,7 @@ async def run_ask(
     partial: list[str] = []
     retrieval_meta: dict[str, int] = {"candidates": 0, "evidence": 0}
     outcome = "failed"
+    web_task: asyncio.Future[WebSearchOutcome] | None = None
     try:
         history: list[ChatMessage] = []
         previous_question: str | None = None
@@ -189,6 +206,12 @@ async def run_ask(
                 session, user_id, workspace_id, conversation_id, question
             )
         yield ConversationEvent(ids.conversation_id, ids.user_message_id, ids.assistant_message_id)
+
+        web_query = retrieval_query(question, previous_question)
+        web_requested = web_search and mode == "hybrid"
+        if web_requested and deps.web_search is not None:
+            # Runs while the workspace is searched; awaited before generation.
+            web_task = asyncio.ensure_future(deps.web_search.run(web_query))
 
         yield StatusEvent("retrieving")
         started = time.perf_counter()
@@ -281,21 +304,56 @@ async def run_ask(
             yield DoneEvent(message)
             return
 
+        web_outcome: WebSearchOutcome | None = None
+        sources: list[WebSource] = []
+        web_flagged = 0
+        auto_web = (
+            not web_requested
+            and mode == "hybrid"
+            and not evidence
+            and settings.web_search_auto
+            and deps.web_search is not None
+        )
+        if web_requested or auto_web:
+            yield StatusEvent("searching_web")
+            started = time.perf_counter()
+            if web_task is None and deps.web_search is not None:
+                web_task = asyncio.ensure_future(deps.web_search.run(web_query))
+            web_outcome = (
+                await web_task
+                if web_task is not None
+                else WebSearchOutcome("unavailable", "", reason="web_search_unavailable")
+            )
+            sources, web_flagged = screen_web_sources(web_outcome.sources, screening)
+            span.set_attribute("ask.web_ms", _ms(started))
+            span.set_attribute("ask.web_sources", len(sources))
+            yield WebSearchEvent(
+                web_outcome.status,
+                web_outcome.provider or None,
+                [_web_source_out(source, cited=False) for source in sources],
+            )
+
         yield StatusEvent("generating")
-        if not evidence:
+        if sources:
+            prompt = build_web_messages(question, sources, evidence, history, style=style)
+        elif not evidence:
             # Hybrid mode, nothing relevant in the workspace: a general answer, no evidence.
-            prompt = build_general_messages(question, history)
+            prompt = build_general_messages(
+                question, history, style=style, web_search_failed=web_outcome is not None
+            )
         elif mode == "hybrid":
-            prompt = build_hybrid_messages(question, evidence, history)
+            prompt = build_hybrid_messages(question, evidence, history, style=style)
         else:
-            prompt = build_messages(question, evidence, history)
+            prompt = build_messages(question, evidence, history, style=style)
         if graph_facts and evidence:
             # Untrusted, labelled section in the user message; the system prompt is unchanged.
             prompt = add_graph_section(prompt, graph_facts)
         started = time.perf_counter()
         raw = ""
         usage: TokenUsage | None = None
-        async with aclosing(_generate(deps, prompt, stream)) as chunks:
+        plan = plan_generation(settings, speed)
+        llm = provider_for(deps.llm, plan)
+        async with aclosing(_generate(llm, plan.model, prompt, stream)) as chunks:
             async for chunk in chunks:
                 if isinstance(chunk, TokenUsage):
                     usage = chunk
@@ -308,24 +366,49 @@ async def run_ask(
         if not raw.strip():
             raise LLMEmptyResponseError  # noqa: TRY301
 
-        answer = validate_citations(raw, {item.label for item in evidence})
-        span.set_attribute("ask.rejected_citations", answer.rejected)
+        # [W#] first (every marker not naming a supplied web source is removed), then [S#].
+        web_answer = validate_web_citations(raw, {source.ref for source in sources})
+        answer = validate_citations(web_answer.text, {item.label for item in evidence})
+        rejected = answer.rejected + web_answer.rejected
+        span.set_attribute("ask.rejected_citations", rejected)
         span.set_attribute("ask.cited", len(answer.cited))
+        span.set_attribute("ask.web_cited", len(web_answer.cited))
         span.set_attribute("ask.answer_chars", len(answer.text))
         by_label = {item.label: item for item in evidence}
         grounded = bool(answer.cited)
+        web_grounded = bool(web_answer.cited)
         metadata: dict[str, Any] = {
-            "confidence": (answer.confidence or "low") if grounded else "low",
+            "confidence": (answer.confidence or "low") if grounded or web_grounded else "low",
             "insufficient_evidence": not grounded,
-            "rejected_citations": answer.rejected,
+            "rejected_citations": rejected,
             "retrieval": retrieval_meta,
+            "generation": {"mode": plan.mode, "style": style, "model": plan.model},
         }
+        if plan.reasoning_effort is not None:
+            metadata["generation"]["reasoning_effort"] = plan.reasoning_effort
         if mode == "hybrid":
-            # "general": no workspace fact was used (and none is claimed: every [S#] marker
-            # that is not a supplied label was removed above, and with no evidence none is).
-            metadata["answer_mode"] = "workspace" if grounded else "general"
-            if not grounded:
+            # "general": no workspace or web fact was used (and none is claimed: every
+            # marker that is not a supplied label was removed above).
+            metadata["answer_mode"] = (
+                "workspace" if grounded else "web" if web_grounded else "general"
+            )
+            if not grounded and not web_grounded:
                 metadata["confidence"] = "none"
+        if web_outcome is not None:
+            cited_refs = set(web_answer.cited)
+            metadata["web_search"] = {
+                "status": web_outcome.status,
+                "provider": web_outcome.provider or None,
+                "results": len(sources),
+                "pages_read": web_outcome.pages_read,
+                "cited": len(cited_refs),
+                "auto": auto_web,
+                **({"flagged": web_flagged} if web_flagged else {}),
+            }
+            metadata["web_sources"] = [
+                _web_source_out(source, cited=source.ref in cited_refs).model_dump(mode="json")
+                for source in sources
+            ]
         if graph_meta is not None:
             metadata["graph"] = graph_meta
         if usage is not None:
@@ -342,7 +425,7 @@ async def run_ask(
             metadata=metadata,
             citations=[to_new_citation(by_label[label]) for label in answer.cited],
         )
-        outcome = "completed" if grounded or mode == "grounded" else "general"
+        outcome = "completed" if grounded or web_grounded or mode == "grounded" else "general"
         _title_after_first_answer(deps, user_id, workspace_id, ids, question, message)
         yield DoneEvent(message)
     except (asyncio.CancelledError, GeneratorExit):
@@ -391,6 +474,10 @@ async def run_ask(
             retrieval_meta,
         )
     finally:
+        if web_task is not None and not web_task.done():
+            web_task.cancel()
+            with anyio.CancelScope(shield=True), suppress(BaseException):
+                await web_task
         span.set_attribute("ask.outcome", outcome)
         span.end()
         counts = {f"ask_{k}": v for k, v in retrieval_meta.items()}
@@ -427,11 +514,15 @@ def _title_after_first_answer(
         logger.warning("conversation title not scheduled", extra={"error_type": type(exc).__name__})
 
 
+def _web_source_out(source: WebSource, *, cited: bool) -> WebSourceOut:
+    return WebSourceOut(
+        ref=source.ref, title=source.title, url=source.url, snippet=source.snippet, cited=cited
+    )
+
+
 async def _generate(
-    deps: AskDeps, prompt: Sequence[ChatMessage], stream: bool
+    llm: LLMProvider, model: str, prompt: Sequence[ChatMessage], stream: bool
 ) -> AsyncGenerator[str | TokenUsage, None]:
-    model = deps.settings.llm_model or ""
-    llm = deps.llm
     if not stream:
         if isinstance(llm, UsageAwareProvider):
             text, usage = await llm.complete_with_usage(prompt, model=model)

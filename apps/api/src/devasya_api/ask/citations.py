@@ -21,14 +21,35 @@ _LABEL = re.compile(r"S\d{1,4}")
 # U+3010/U+3011, U+FF3B/U+FF3D and U+3014/U+3015 brackets, optionally with a trailing
 # dagger locator (U+2020 ...), possibly several labels.
 _ALT_MARKER = re.compile(
-    r"[\u3010\uff3b\u3014]\s*(S\d{1,4}(?:\s*[,;\u3001]\s*S\d{1,4})*)\s*"
+    r"[\u3010\uff3b\u3014]\s*([SW]\d{1,4}(?:\s*[,;\u3001]\s*[SW]\d{1,4})*)\s*"
     r"(?:\u2020[^\u3011\uff3d\u3015\n]{0,40})?[\u3011\uff3d\u3015]"
 )
+# Web search sources are cited as [W1] (see ``validate_web_citations``).
+_WEB_MARKER = re.compile(r"\[\s*(W\d{1,4}(?:\s*[,;]\s*W\d{1,4})*)\s*\]")
+_WEB_LABEL = re.compile(r"W\d{1,4}")
+_ANY_LABEL = re.compile(r"[SW]\d{1,4}")
+_MIXED_MARKER = re.compile(r"\[\s*([SW]\d{1,4}(?:\s*[,;]\s*[SW]\d{1,4})+)\s*\]")
+
+
+def _split_kinds(labels: list[str]) -> str:
+    """``[S1, S2][W1]``: one bracket per kind, so each validator sees only its own labels."""
+    pages = [label for label in labels if label.startswith("S")]
+    web = [label for label in labels if label.startswith("W")]
+    return "".join(f"[{', '.join(group)}]" for group in (pages, web) if group)
+
+
+def _split_mixed(match: re.Match[str]) -> str:
+    labels = _ANY_LABEL.findall(match.group(1))
+    if len({label[0] for label in labels}) < 2:
+        return match.group(0)
+    return _split_kinds(labels)
 
 
 def normalise_markers(text: str) -> str:
-    """Rewrite non-ASCII citation brackets to ``[S1, S2]`` so one validator handles all."""
-    return _ALT_MARKER.sub(lambda m: f"[{', '.join(_LABEL.findall(m.group(1)))}]", text)
+    """Rewrite non-ASCII citation brackets to ``[S1, S2]`` (and ``[W1]``) and split mixed
+    ``[S1, W2]`` markers, so the validators handle every form."""
+    text = _ALT_MARKER.sub(lambda m: _split_kinds(_ANY_LABEL.findall(m.group(1))), text)
+    return _MIXED_MARKER.sub(_split_mixed, text)
 
 
 _CONFIDENCE_LINE = re.compile(
@@ -87,7 +108,45 @@ def validate_citations(text: str, valid_labels: Collection[str]) -> ValidatedAns
 
 
 def strip_citations(text: str) -> str:
-    """Remove every ``[S#]`` marker (used for history, where labels no longer apply)."""
-    text = _MARKER.sub("", normalise_markers(text))
+    """Remove every ``[S#]`` and ``[W#]`` marker (history, where labels no longer apply)."""
+    text = _WEB_MARKER.sub("", _MARKER.sub("", normalise_markers(text)))
     text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
     return _MULTI_SPACE.sub(" ", text).strip()
+
+
+@dataclass(frozen=True, slots=True)
+class ValidatedWebAnswer:
+    text: str
+    cited: list[str]  # valid web refs in order of first appearance
+    rejected: int  # unknown web refs removed
+
+
+def validate_web_citations(text: str, valid_refs: Collection[str]) -> ValidatedWebAnswer:
+    """Keep ``[W#]`` markers that name a supplied web source; remove the others.
+
+    Run before :func:`validate_citations` (which handles ``[S#]`` and the confidence line).
+    With no web sources every ``[W#]`` marker is removed.
+    """
+    valid = set(valid_refs)
+    cited: list[str] = []
+    rejected = 0
+    changed = False
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal rejected, changed
+        refs = _WEB_LABEL.findall(match.group(1))
+        keep = [ref for ref in refs if ref in valid]
+        rejected += len(refs) - len(keep)
+        for ref in keep:
+            if ref not in cited:
+                cited.append(ref)
+        if len(keep) == len(refs):
+            return match.group(0)
+        changed = True
+        return f"[{', '.join(keep)}]" if keep else ""
+
+    body = _WEB_MARKER.sub(replace, normalise_markers(text))
+    if changed:
+        body = _SPACE_BEFORE_PUNCT.sub(r"\1", body)
+        body = _MULTI_SPACE.sub(" ", body)
+    return ValidatedWebAnswer(body, cited, rejected)

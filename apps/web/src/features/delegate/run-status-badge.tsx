@@ -35,7 +35,7 @@ export function RunStatusBadge({
   if (status === "completed" && outcome === "partial") {
     label = "Completed with issues";
     variant = "outline";
-    className = "border-amber-500/50 text-amber-700 dark:text-amber-400";
+    className = "border-warning/50 text-warning";
   } else if (status === "completed" && outcome === "all_failed") {
     label = "Failed";
     variant = "destructive";

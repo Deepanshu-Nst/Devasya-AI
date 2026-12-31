@@ -174,6 +174,9 @@ class Settings(BaseSettings):
     # After the first answer of a conversation, ask the LLM for a short title (one tiny
     # request, no retries, in the background). Off, or without an LLM: heuristic titles.
     conversation_titles_llm: bool = True
+    # Model for titles. Unset: a small non-reasoning model on Groq (reasoning models spend
+    # the tiny token budget on hidden reasoning and return an empty title), else LLM_MODEL.
+    conversation_title_model: str | None = None
 
     # --- M3 evaluation dashboard ---------------------------------------------------------
     # Disabled by default; never allowed in production. Only listed user ids may read it.
@@ -329,6 +332,68 @@ class Settings(BaseSettings):
     # Extracted text kept per file; longer documents are truncated with a visible note. The
     # upper bound is the capture content limit.
     capture_upload_max_chars: int = Field(default=100_000, ge=1000, le=100_000)
+
+    # --- Web search and answer modes ------------------------------------------------------
+    # Ask can search the web before answering (request ``web_search: true``) and cite the
+    # results as [W1]... "duckduckgo" needs no key (HTML endpoint); "tavily" and "brave"
+    # need WEB_SEARCH_API_KEY. "disabled" turns web search off. Pages are fetched through the
+    # SSRF guard (public https addresses only, redirects re-validated, size capped).
+    # "auto" (default): "groq" when LLM_PROVIDER=groq (Groq's built-in browser_search tool,
+    # same key, no extra signup), else "duckduckgo" (which often answers bots with a
+    # challenge page, so treat it as best effort).
+    web_search_provider: Literal["auto", "groq", "duckduckgo", "tavily", "brave", "disabled"] = (
+        "auto"
+    )
+    web_search_groq_model: str = "openai/gpt-oss-20b"
+    web_search_api_key: SecretStr | None = None
+    # Also search the web, without the user asking, when the workspace has nothing relevant.
+    web_search_auto: bool = False
+    web_search_max_results: int = Field(default=5, ge=1, le=10)
+    # Top results whose pages are fetched and read (the rest contribute their snippet).
+    web_search_fetch_pages: int = Field(default=3, ge=0, le=5)
+    web_search_timeout_seconds: float = Field(default=4.0, gt=0, le=30)
+    web_fetch_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
+    # Budget for all page fetches together; slower pages fall back to their snippet.
+    web_fetch_total_seconds: float = Field(default=5.0, gt=0, le=60)
+    web_fetch_max_bytes: int = Field(default=1_500_000, ge=10_000, le=10_000_000)
+    web_fetch_max_chars: int = Field(default=3000, ge=200, le=20_000)
+    # Answer modes. "fast": LLM_FAST_MODEL (unset: openai/gpt-oss-20b on Groq, else
+    # LLM_MODEL). "deep": LLM_MODEL with more reasoning. "auto": LLM_MODEL as configured.
+    llm_fast_model: str | None = None
+    # reasoning_effort sent in deep mode. "auto": "high" only where it is known to be
+    # accepted (Groq gpt-oss models), otherwise not sent. "none": never sent.
+    llm_deep_reasoning_effort: Literal["auto", "none", "low", "medium", "high"] = "auto"
+    # Reasoning tokens count against the output limit, so deep mode gets a larger one.
+    llm_deep_max_output_tokens: int = Field(default=4096, ge=16, le=32768)
+
+    @field_validator("web_search_api_key", "llm_fast_model", mode="before")
+    @classmethod
+    def _blank_web_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    # --- OCR for scanned documents ---------------------------------------------------------
+    # PDFs without selectable text are sent page by page (as images) to a vision model on an
+    # OpenAI-compatible chat completions API. Unset: "groq" when LLM_PROVIDER=groq and
+    # LLM_API_KEY is set, else "disabled" (scanned PDFs get the plain "no selectable text"
+    # error). Resolution lives in devasya_api.documents.ocr.
+    ocr_provider: Literal["groq", "openai_compatible", "disabled"] | None = None
+    ocr_model: str = "qwen/qwen3.8-27b"
+    # Unset: LLM_BASE_URL (or Groq's URL for OCR_PROVIDER=groq).
+    ocr_base_url: str | None = None
+    # Unset: LLM_API_KEY, reused only when OCR talks to the same base URL as the LLM.
+    ocr_api_key: SecretStr | None = None
+    ocr_max_pages: int = Field(default=10, ge=1, le=50)
+    ocr_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    ocr_max_output_tokens: int = Field(default=2000, ge=100, le=8192)
+
+    @field_validator("ocr_provider", "ocr_base_url", "ocr_api_key", mode="before")
+    @classmethod
+    def _blank_ocr_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator(
         "sentry_dsn",

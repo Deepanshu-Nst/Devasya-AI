@@ -81,6 +81,8 @@ class OpenAICompatibleProvider:
         self.response_hook = response_hook
         # Ask streaming servers for a final usage chunk; dropped if a server rejects it.
         self._stream_usage = True
+        # Sent only when set (Ask "deep" mode on providers known to accept it).
+        self._reasoning_effort: str | None = None
 
     def with_limits(
         self, *, temperature: float, max_tokens: int, timeout_seconds: float, max_retries: int
@@ -98,6 +100,27 @@ class OpenAICompatibleProvider:
             transport=self._transport,
             sleep=self._sleep,
         )
+
+    def with_options(
+        self, *, reasoning_effort: str | None = None, max_tokens: int | None = None
+    ) -> OpenAICompatibleProvider:
+        """A copy for one Ask mode: optional ``reasoning_effort`` and output limit."""
+        copy = OpenAICompatibleProvider(
+            name=self.name,
+            base_url=self._url.removesuffix("/chat/completions"),
+            api_key=self._api_key,
+            temperature=self._temperature,
+            max_tokens=max_tokens if max_tokens is not None else self._max_tokens,
+            timeout_seconds=self._timeout,
+            max_retries=self._max_retries,
+            backoff_seconds=self._backoff,
+            transport=self._transport,
+            sleep=self._sleep,
+            response_hook=self.response_hook,
+        )
+        copy._reasoning_effort = reasoning_effort
+        copy._stream_usage = self._stream_usage
+        return copy
 
     def __repr__(self) -> str:  # never include the key
         return f"OpenAICompatibleProvider(name={self.name!r})"
@@ -121,6 +144,8 @@ class OpenAICompatibleProvider:
         }
         if stream and self._stream_usage:
             payload["stream_options"] = {"include_usage": True}
+        if self._reasoning_effort is not None:
+            payload["reasoning_effort"] = self._reasoning_effort
         return payload
 
     def _client(self) -> httpx.AsyncClient:

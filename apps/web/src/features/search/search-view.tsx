@@ -150,7 +150,7 @@ export function SearchView() {
                   <li
                     key={hit.block_id}
                     data-testid="search-result"
-                    className="bg-surface hover:border-border-strong flex flex-col gap-1.5 rounded-xl border px-4 py-3.5 shadow-xs transition-colors"
+                    className="bg-surface hover:border-border-strong flex flex-col gap-1.5 rounded-xl border px-4 py-3.5 transition-colors"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       {href ? (

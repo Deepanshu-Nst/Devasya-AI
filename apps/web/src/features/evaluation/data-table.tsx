@@ -21,7 +21,7 @@ export function DataTable<T>({
   rowKey: (row: T, index: number) => string;
 }) {
   return (
-    <div className="bg-surface overflow-x-auto rounded-xl border shadow-xs">
+    <div className="bg-surface overflow-x-auto rounded-xl border">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-surface-muted text-muted-foreground text-xs">

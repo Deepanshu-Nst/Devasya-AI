@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Mic, Paperclip, Square, X } from "lucide-react";
+import { ArrowUp, ChevronDown, Globe, Mic, Paperclip, PenLine, Square, X } from "lucide-react";
 import {
   useId,
   useLayoutEffect,
@@ -16,12 +16,15 @@ import { Spinner } from "@devasya/ui/components/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@devasya/ui/components/tooltip";
 import { cn } from "@devasya/ui/lib/utils";
 
+import type { AskStyle } from "@/lib/api/ask";
 import { MAX_CAPTURE_CHARS } from "@/lib/api/captures";
 
 import { MAX_TASK_CHARS } from "../delegate/messages";
 import { CAPTURE_FILE_ACCEPT } from "../inbox/capture";
 import { VoiceLevel } from "../talk/mic-indicator";
 import type { TalkState } from "../talk/state";
+import { ChoiceMenu } from "./choice-menu";
+import { STYLE_OPTIONS } from "./preferences";
 import { EMPTY_TASK, interpretMessage, NOTHING_TO_SAVE, type RoutedMessage } from "./route-message";
 import { ASK_MAX_QUESTION_CHARS } from "./use-ask-controller";
 
@@ -30,6 +33,7 @@ export const HINTS = {
   task: "Devasya will start a task and ask before changing anything",
 } as const;
 export const VOICE_NOT_SET_UP = "Voice isn't set up on this server";
+export const WEB_SEARCH_NOT_SET_UP = "Web search isn't set up on this server";
 export const CONFIRM_TASK = "This task may remove or move content. Start it?";
 export const VOICE_CONFIRM = {
   capture: "Save this as a page?",
@@ -38,8 +42,11 @@ export const VOICE_CONFIRM = {
 } as const;
 
 const MAX_TEXTAREA_PX = 224;
-/** Attach and mic: quiet round icon buttons that sit with the send button as one group. */
+/** Attach and mic: quiet round icon buttons inside the bottom left of the box. */
 const TOOL_BUTTON = "text-muted-foreground hover:text-foreground size-8 rounded-full";
+/** Web search and writing style: quiet pills beside attach and mic. */
+const TOOL_PILL =
+  "text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-medium transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
 /** Length counters appear only from this share of the limit. */
 const NEAR_LIMIT = 0.9;
 
@@ -68,6 +75,20 @@ export interface VoiceConfirmationView {
   cancel: () => void;
 }
 
+/** The "Web search" toggle: on/off, and whether the server can search the web at all. */
+export interface ComposerWebSearch {
+  enabled: boolean;
+  /** null while the server's answer is unknown. */
+  available: boolean | null;
+  reason: string | null;
+  onToggle: (enabled: boolean) => void;
+}
+
+export interface ComposerStyle {
+  value: AskStyle;
+  onChange: (value: AskStyle) => void;
+}
+
 export interface ComposerProps {
   value: string;
   onChange: (value: string) => void;
@@ -86,6 +107,10 @@ export interface ComposerProps {
   /** Why files can't be attached, or null. */
   attachBlocked: string | null;
   voice: ComposerVoice;
+  /** Shown when set: the web search toggle inside the box. */
+  webSearch?: ComposerWebSearch;
+  /** Shown when set: the writing style selector inside the box. */
+  answerStyle?: ComposerStyle;
   placeholder?: string;
 }
 
@@ -122,6 +147,8 @@ export function Composer({
   onAttach,
   attachBlocked,
   voice,
+  webSearch,
+  answerStyle,
   placeholder = "Message Devasya…",
 }: ComposerProps) {
   const [forceAsk, setForceAsk] = useState(false);
@@ -300,7 +327,7 @@ export function Composer({
 
       <div
         data-testid="composer-box"
-        className="bg-surface focus-within:border-brand-gradient focus-within:shadow-glow flex flex-col gap-1 rounded-3xl border p-2 shadow-md transition-[border-color,box-shadow] duration-200"
+        className="bg-surface focus-within:border-border-strong flex flex-col gap-1 rounded-[1.75rem] border p-2 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_28px_-10px_rgb(0_0_0/0.14)] transition-[border-color,box-shadow] duration-200"
       >
         {voice.open ? (
           <VoiceBar voice={voice} />
@@ -316,7 +343,7 @@ export function Composer({
             onKeyDown={onKeyDown}
             rows={1}
             placeholder={placeholder}
-            className="placeholder:text-muted-foreground text-prose max-h-56 min-h-11 w-full resize-none bg-transparent px-2.5 pt-2 pb-1 outline-none focus-visible:outline-none"
+            className="placeholder:text-muted-foreground max-h-56 min-h-11 w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-base leading-6 outline-none focus-visible:outline-none"
           />
         )}
         <div className="flex items-center justify-between gap-2">
@@ -347,6 +374,8 @@ export function Composer({
             >
               <Paperclip aria-hidden="true" />
             </Button>
+            {webSearch && !voice.open ? <WebSearchToggle webSearch={webSearch} /> : null}
+            {answerStyle && !voice.open ? <StyleSelect answerStyle={answerStyle} /> : null}
             {voice.open ? null : <MicButton voice={voice} disabled={streaming || busy} />}
           </div>
           <div className="flex items-center gap-2.5">
@@ -376,7 +405,7 @@ export function Composer({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="hover:border-accent/50 rounded-full"
+                className="rounded-full"
                 onClick={onStop}
                 data-testid="ask-stop"
               >
@@ -386,8 +415,7 @@ export function Composer({
               <Button
                 type="submit"
                 size="icon"
-                variant="brand"
-                className="group/send disabled:bg-muted disabled:text-subtle-foreground size-8 rounded-full active:scale-90 disabled:bg-none disabled:opacity-100 disabled:shadow-none"
+                className="group/send bg-foreground text-background hover:bg-foreground/85 disabled:bg-muted disabled:text-subtle-foreground size-8 rounded-full shadow-none active:scale-95 disabled:opacity-100"
                 disabled={!canSend}
                 aria-label={busy ? "Working" : "Send"}
                 data-testid="ask-send"
@@ -395,11 +423,7 @@ export function Composer({
                 {busy ? (
                   <Spinner label="Working" />
                 ) : (
-                  <ArrowUp
-                    className="ease-spring size-4 transition-transform duration-200 group-hover/send:-translate-y-0.5"
-                    strokeWidth={2.4}
-                    aria-hidden="true"
-                  />
+                  <ArrowUp className="size-4" strokeWidth={2.4} aria-hidden="true" />
                 )}
               </Button>
             )}
@@ -423,6 +447,81 @@ export function Composer({
         </p>
       ) : null}
     </form>
+  );
+}
+
+function WebSearchToggle({ webSearch }: { webSearch: ComposerWebSearch }) {
+  if (webSearch.available === true) {
+    const on = webSearch.enabled;
+    return (
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label="Web search"
+        title={on ? "Web search is on" : "Search the web as well as your pages"}
+        data-testid="composer-web-search"
+        onClick={() => webSearch.onToggle(!on)}
+        className={cn(
+          TOOL_PILL,
+          on && "bg-foreground/[0.07] text-foreground hover:bg-foreground/10",
+          !on && "px-2",
+        )}
+      >
+        <Globe aria-hidden="true" />
+        {on ? <span className="hidden sm:inline">Web search</span> : null}
+      </button>
+    );
+  }
+  const label =
+    webSearch.available === null
+      ? "Checking whether web search is available…"
+      : WEB_SEARCH_NOT_SET_UP;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="button"
+          tabIndex={0}
+          aria-disabled="true"
+          aria-pressed={false}
+          aria-label={`Web search: ${label}`}
+          data-testid="composer-web-search"
+          data-available="false"
+          className="focus-visible:ring-ring inline-flex rounded-full outline-none focus-visible:ring-2"
+        >
+          <span aria-hidden="true" className={cn(TOOL_PILL, "px-2 opacity-50")}>
+            <Globe />
+          </span>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent data-testid="composer-web-search-reason">
+        {label}
+        {webSearch.available === false && webSearch.reason ? `. ${webSearch.reason}` : null}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function StyleSelect({ answerStyle }: { answerStyle: ComposerStyle }) {
+  const current = STYLE_OPTIONS.find((o) => o.value === answerStyle.value) ?? STYLE_OPTIONS[0]!;
+  const custom = current.value !== "default";
+  return (
+    <ChoiceMenu
+      label="Writing style"
+      value={answerStyle.value}
+      options={STYLE_OPTIONS}
+      onChange={answerStyle.onChange}
+      side="top"
+      testId="composer-style"
+      triggerClassName={cn(
+        TOOL_PILL,
+        custom ? "bg-foreground/[0.07] text-foreground hover:bg-foreground/10" : "px-2",
+      )}
+    >
+      <PenLine aria-hidden="true" />
+      {custom ? <span className="hidden sm:inline">{current.label}</span> : null}
+      <ChevronDown aria-hidden="true" className="-ml-0.5 !size-3 opacity-60" />
+    </ChoiceMenu>
   );
 }
 

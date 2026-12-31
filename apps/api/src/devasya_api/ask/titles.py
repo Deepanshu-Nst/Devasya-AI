@@ -27,7 +27,8 @@ from devasya_api.services.conversation_titles import clean_title
 
 logger = logging.getLogger("devasya_api.ask.titles")
 
-TITLE_MAX_TOKENS = 24
+TITLE_MAX_TOKENS = 200  # gpt-oss reasons first; low effort keeps this small
+GROQ_TITLE_MODEL = "openai/gpt-oss-20b"
 TITLE_TIMEOUT_SECONDS = 8.0
 _MAX_QUESTION_CHARS = 500
 _MAX_ANSWER_CHARS = 800
@@ -72,13 +73,25 @@ def title_provider(
     if override is not None:
         return override
     if isinstance(llm, OpenAICompatibleProvider):
-        return llm.with_limits(
+        limited = llm.with_limits(
             temperature=0.0,
             max_tokens=TITLE_MAX_TOKENS,
             timeout_seconds=TITLE_TIMEOUT_SECONDS,
             max_retries=0,
         )
+        if settings.llm_provider == "groq":
+            # Reasoning models spend the budget thinking unless told to keep it short.
+            return limited.with_options(reasoning_effort="low")
+        return limited
     return None
+
+
+def title_model(settings: Settings) -> str:
+    if settings.conversation_title_model:
+        return settings.conversation_title_model
+    if settings.llm_provider == "groq":
+        return GROQ_TITLE_MODEL
+    return settings.llm_model or ""
 
 
 async def generate_title(
@@ -137,7 +150,7 @@ def schedule_title(
     task = asyncio.create_task(
         _run(
             llm,
-            settings.llm_model or "",
+            title_model(settings),
             session_factory,
             user_id,
             workspace_id,

@@ -38,6 +38,13 @@ export const IDLE: StreamState = {
   settled: false,
 };
 
+/** The final message, with web sources sent beside it moved into its metadata. */
+function withWebSources(data: Extract<AskEvent, { type: "done" }>["data"]): Message {
+  const { message, web_sources: sources } = data;
+  if (!sources?.length || message.metadata.web_sources?.length) return message;
+  return { ...message, metadata: { ...message.metadata, web_sources: sources } };
+}
+
 export type StreamAction =
   | { type: "start"; question: string; conversationId: string | null }
   | { type: "event"; event: AskEvent }
@@ -85,7 +92,7 @@ export function streamReducer(state: StreamState, action: StreamAction): StreamS
         case "graph":
           return { ...state, graph: event.data };
         case "done":
-          return { ...state, phase: "done", stage: null, final: event.data.message };
+          return { ...state, phase: "done", stage: null, final: withWebSources(event.data) };
         case "error":
           return {
             ...state,

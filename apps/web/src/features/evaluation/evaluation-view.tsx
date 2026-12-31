@@ -45,10 +45,7 @@ function SummaryChips({ summary }: { summary: Report["summary"] }) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
       {entries.map(([key, value]) => (
-        <div
-          key={key}
-          className="bg-surface flex flex-col gap-1 rounded-xl border px-4 py-3 shadow-xs"
-        >
+        <div key={key} className="bg-surface flex flex-col gap-1 rounded-xl border px-4 py-3">
           <dt className="text-muted-foreground text-xs first-letter:uppercase">
             {key.replaceAll("_", " ")}
           </dt>

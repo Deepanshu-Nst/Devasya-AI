@@ -36,6 +36,7 @@ from devasya_api.llm.factory import build_llm_provider
 from devasya_api.mcp.server import mount_mcp_server
 from devasya_api.middleware.request_id import RequestIdMiddleware
 from devasya_api.voice.ports import ServiceAgentPort, ServiceChangesetPort
+from devasya_api.web.service import build_web_search
 
 _logger = logging.getLogger("devasya_api.startup")
 
@@ -153,6 +154,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.reranker = build_reranker(settings)
     # ``None`` = LLM disabled: Ask answers 503 llm_not_configured and creates nothing.
     app.state.llm_provider = build_llm_provider(settings)
+    # ``None`` = web search disabled (or a keyed provider without WEB_SEARCH_API_KEY).
+    app.state.web_search = build_web_search(settings)
     # Voice DELEGATE and spoken approval go through the real agent and changeset services.
     app.state.voice_agent_port = ServiceAgentPort(app)
     app.state.voice_changeset_port = ServiceChangesetPort(app)

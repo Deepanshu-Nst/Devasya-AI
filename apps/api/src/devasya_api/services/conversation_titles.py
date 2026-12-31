@@ -89,6 +89,15 @@ _TITLE_PREFIX = re.compile(r"^\s*(?:conversation\s+)?title\s*[:\-]\s*", re.IGNOR
 
 
 MAX_GENERATED_WORDS = 10
+# Conversational openers that say nothing about the topic ("Do you know about X" -> "X").
+_LEADING_FILLER = re.compile(
+    r"^(?:(?:hey|hi|hello|ok|okay|so|please)[,!]?\s+)*"
+    r"(?:do you know (?:about|of|what)|can you (?:tell me|explain|help me with)(?: about)?|"
+    r"could you (?:tell me|explain)(?: about)?|tell me (?:about|more about)|"
+    r"i want to know (?:about)?|explain|what do you know about|have you heard (?:of|about)|"
+    r"give me (?:info|information) (?:on|about))\s+",
+    re.IGNORECASE,
+)
 
 
 def title_from_question(question: str) -> str:
@@ -126,7 +135,11 @@ def heuristic_title(text: str) -> str:
         return THANKS_TITLE
     line = next((ln for ln in text.splitlines() if ln.strip(_WRAPPING)), "")
     sentence = next((s for s in _SENTENCE_END.split(line.strip()) if s.strip(_WRAPPING)), "")
-    words = sentence.strip(_WRAPPING).split()
+    plain = sentence.strip(_WRAPPING)
+    topic = _LEADING_FILLER.sub("", plain).strip(_WRAPPING)
+    words = (topic or plain).split()
+    if topic and topic != plain:
+        words = words[:4]  # only the topic is left: keep it short
     title = _capitalize(_bounded(words)) if words else ""
     return title if any(ch.isalnum() for ch in title) else FALLBACK_TITLE
 

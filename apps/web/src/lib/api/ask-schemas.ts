@@ -46,6 +46,26 @@ export const citationSchema = z.object({
 });
 export type Citation = z.infer<typeof citationSchema>;
 
+/**
+ * A web page an answer used (`[W1]` markers). Optional everywhere: older servers never send
+ * it. Invalid entries are dropped instead of failing the whole message.
+ */
+export const webSourceSchema = z.object({
+  ref: z.string(),
+  title: z.string().catch(""),
+  url: z.string(),
+  snippet: z.string().catch(""),
+});
+export type WebSource = z.infer<typeof webSourceSchema>;
+
+/** A list of web sources that keeps the valid entries and drops the rest. */
+export const webSourcesSchema = z.array(z.unknown()).transform((items) =>
+  items.flatMap((item) => {
+    const parsed = webSourceSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  }),
+);
+
 export const conversationActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("capture"), page_id: id, title: z.string() }),
   z.object({ type: z.literal("task"), run_id: id, title: z.string() }),
@@ -89,6 +109,8 @@ export const messageSchema = z.object({
       action: conversationActionSchema.optional().catch(undefined),
       // M10: on a user message, what speech recognition heard before the user corrected it.
       original_text: z.string().optional().catch(undefined),
+      // Web search: the web pages behind `[W1]` markers, when the answer searched the web.
+      web_sources: webSourcesSchema.optional().catch(undefined),
     })
     .nullish()
     .transform((value) => value ?? {}),
@@ -115,7 +137,11 @@ export const askEventSchemas = {
   retrieval: z.object({ candidates: z.number(), evidence: z.number() }),
   delta: z.object({ text: z.string() }),
   graph: askGraphSchema,
-  done: z.object({ message: messageSchema }),
+  done: z.object({
+    message: messageSchema,
+    // Web search: may arrive beside the message instead of (or as well as) in its metadata.
+    web_sources: webSourcesSchema.optional().catch(undefined),
+  }),
   error: z.object({ code: z.string(), message: z.string().optional() }),
 } as const;
 

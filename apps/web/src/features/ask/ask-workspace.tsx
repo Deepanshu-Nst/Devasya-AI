@@ -15,14 +15,13 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 
-import { Aurora } from "@devasya/ui/components/aurora";
-import { BrandMark } from "@devasya/ui/components/brand-mark";
 import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
@@ -33,7 +32,13 @@ import { useChangesetList } from "../changesets/use-changesets";
 import { useCapabilities } from "../workspace/use-capabilities";
 import { useWorkspaceScope } from "../workspace/use-workspace";
 import { useWorkspaceState } from "../workspace/workspace-provider";
-import { Composer, type ComposerVoice } from "./composer";
+import { ArtifactPane, useArtifactStore } from "./artifact-pane";
+import { currentVersion, editReference } from "./artifacts";
+import { appendToDraft, ChatSurfaceContext, type ChatSurfaceActions } from "./chat-context";
+import { Composer, type ComposerVoice, type ComposerWebSearch } from "./composer";
+import { ModePicker } from "./mode-picker";
+import { useAskPreferences } from "./preferences";
+import { SelectionToolbar } from "./selection-toolbar";
 import type { StreamState } from "./stream-state";
 import { Thread } from "./thread";
 import { ASK_MAX_QUESTION_CHARS, useAskController } from "./use-ask-controller";
@@ -58,18 +63,8 @@ const STARTER_DETAILS: Record<string, { icon: LucideIcon; description: string }>
   "Update a page": { icon: FilePen, description: "Propose an edit you approve" },
 };
 
-/** The greeting with the person's name in the brand gradient. Same text as `greeting()`. */
-function Greeting({ hour, name }: { hour: number | null; name: string | null }) {
-  const text = greeting(hour, name);
-  const suffix = name ? `, ${name}` : null;
-  if (!suffix || !text.endsWith(suffix)) return <>{text}</>;
-  return (
-    <>
-      {text.slice(0, -name!.length)}
-      <span className="text-brand-gradient">{name}</span>
-    </>
-  );
-}
+/** Width of the reading column (answers, bubbles and the composer). */
+const CHAT_COLUMN = "max-w-[44rem]";
 
 export function firstName(name: string | null | undefined): string | null {
   const first = name?.trim().split(/\s+/)[0];
@@ -164,10 +159,7 @@ function PendingReview() {
       data-testid="pending-review"
       className="text-muted-foreground hover:text-foreground hover:bg-surface hover:border-border focus-visible:ring-ring group mx-auto flex w-fit items-center justify-center gap-2 rounded-full border border-transparent px-3 py-1 text-sm transition-colors outline-none hover:shadow-xs focus-visible:ring-2"
     >
-      <span aria-hidden="true" className="relative flex size-2">
-        <span className="bg-accent/40 absolute inset-0 animate-ping rounded-full motion-reduce:hidden" />
-        <span className="bg-brand-gradient relative size-2 rounded-full" />
-      </span>
+      <span aria-hidden="true" className="bg-foreground/70 size-1.5 rounded-full" />
       {count}
       {more} {count === 1 && !more ? "change" : "changes"} waiting for review
       <ArrowRight
@@ -230,14 +222,44 @@ function ChatSurface({
     (id: string) => router.replace(`/ask/${id}` as Route, { scroll: false }),
     [router],
   );
-  const { state, graphs, send, stop, reset } = useAskController(goTo);
   const capabilities = useCapabilities();
   const caps = capabilities.data;
+  const [preferences, setPreferences] = useAskPreferences();
+  // Web search only when the server offers it; an old server never sees the field.
+  const webAvailable = caps
+    ? caps.web_search?.available === true
+    : capabilities.isError
+      ? false
+      : null;
+  const webSearchOn = preferences.webSearch && webAvailable === true;
+  const { state, graphs, send, stop, reset } = useAskController(goTo, () => ({
+    mode: preferences.mode,
+    style: preferences.style,
+    webSearch: webSearchOn,
+  }));
   const detail = useConversation(conversationId);
   const actions = useChatActions({ conversationId, capabilities: caps, onConversation: goTo });
   const [draft, setDraft] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const hour = useLocalHour();
+  const artifacts = useArtifactStore();
+
+  /** Adds text to the composer (after any draft) and puts the caret at the end. */
+  const fillComposer = useCallback((text: string) => {
+    setDraft((current) => appendToDraft(current, text));
+    requestAnimationFrame(() => {
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, []);
+  const { openArtifact } = artifacts;
+  const openArtifactId = artifacts.open?.id ?? null;
+  const chatActions: ChatSurfaceActions = useMemo(
+    () => ({ fillComposer, openArtifact, openArtifactId }),
+    [fillComposer, openArtifact, openArtifactId],
+  );
 
   // Unknown (loading or failed capabilities) never blocks asking; only an explicit "no".
   const askCapability = caps?.ask ?? null;
@@ -305,6 +327,13 @@ function ChatSurface({
       : null,
   };
 
+  const webSearch: ComposerWebSearch = {
+    enabled: webSearchOn,
+    available: webAvailable,
+    reason: caps?.web_search?.reason ?? null,
+    onToggle: (enabled) => setPreferences({ webSearch: enabled }),
+  };
+
   const composer = (
     <Composer
       value={draft}
@@ -339,117 +368,145 @@ function ChatSurface({
       }}
       attachBlocked={actionBlocker("capture", scope?.role ?? null, caps)}
       voice={composerVoice}
+      webSearch={webSearch}
+      answerStyle={{
+        value: preferences.style,
+        onChange: (style) => setPreferences({ style }),
+      }}
     />
   );
 
   const landing = conversationId === null && state.phase === "idle";
 
   return (
-    <div className="-m-4 flex h-[calc(100%+2rem)] min-h-0 flex-col sm:-m-8 sm:h-[calc(100%+4rem)]">
-      <Suspense fallback={null}>
-        <QuestionFromUrl ready={capabilities.isFetched && !askBlocked} onQuestion={onUrlQuestion} />
-      </Suspense>
-      {landing ? (
-        <section
-          aria-label="New conversation"
-          data-testid="ask-landing"
-          className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pt-8 pb-[max(2rem,10vh)] sm:px-6"
-        >
-          <div className="flex w-full max-w-[45rem] flex-col gap-6">
-            <div className="relative flex flex-col items-center gap-2 pt-2 text-center">
-              <Aurora className="inset-x-0 -inset-y-16 [mask-image:radial-gradient(closest-side,black,transparent)] opacity-80" />
-              <span className="animate-scale-in relative mb-2 flex">
-                <span
-                  aria-hidden="true"
-                  className="bg-brand-gradient animate-glow absolute -inset-1.5 rounded-2xl opacity-50 blur-lg"
-                />
-                <BrandMark className="relative size-10 drop-shadow-md" />
-              </span>
-              <h1
-                className="animate-fade-rise text-display relative font-semibold text-balance sm:text-[2.375rem]"
-                data-testid="ask-greeting"
-              >
-                <Greeting hour={hour} name={name} />
-              </h1>
-              <p className="animate-fade-rise text-muted-foreground relative text-base [animation-delay:60ms]">
-                What can I help with?
-              </p>
-            </div>
-            {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
-            <div className="animate-fade-rise relative [animation-delay:120ms]">{composer}</div>
-            <ul aria-label="Suggestions" className="grid gap-2 sm:grid-cols-2">
-              {STARTERS.map((starter, index) => {
-                const detail = STARTER_DETAILS[starter.label];
-                const Icon = detail?.icon;
-                const descriptionId = `starter-${index}-description`;
-                return (
-                  <li
-                    key={starter.label}
-                    className="animate-fade-rise"
-                    style={{ animationDelay: `${180 + index * 50}ms` }}
-                  >
-                    <button
-                      type="button"
-                      data-testid="starter-suggestion"
-                      aria-label={starter.label}
-                      aria-describedby={detail ? descriptionId : undefined}
-                      onClick={() => {
-                        setDraft(starter.text);
-                        actions.clearError();
-                        requestAnimationFrame(() => {
-                          const el = textareaRef.current;
-                          if (!el) return;
-                          el.focus();
-                          el.setSelectionRange(el.value.length, el.value.length);
-                        });
-                      }}
-                      className="group bg-surface/80 hover:border-brand-gradient focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-[transform,box-shadow,border-color] duration-200 outline-none hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 active:translate-y-0 active:scale-[0.99]"
-                    >
-                      {Icon ? (
-                        <span className="bg-accent-subtle text-accent ease-spring flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
-                      ) : null}
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-foreground text-sm font-medium">{starter.label}</span>
-                        {detail ? (
-                          <span
-                            id={descriptionId}
-                            className="text-muted-foreground truncate text-xs"
-                          >
-                            {detail.description}
-                          </span>
-                        ) : null}
-                      </span>
-                      <ArrowRight
-                        className="text-subtle-foreground group-hover:text-accent size-4 shrink-0 -translate-x-1 opacity-0 transition-[opacity,transform,color] duration-200 group-hover:translate-x-0 group-hover:opacity-100"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <PendingReview />
+    <ChatSurfaceContext.Provider value={chatActions}>
+      <div className="-m-4 flex h-[calc(100%+2rem)] min-h-0 sm:-m-8 sm:h-[calc(100%+4rem)]">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Suspense fallback={null}>
+            <QuestionFromUrl
+              ready={capabilities.isFetched && !askBlocked}
+              onQuestion={onUrlQuestion}
+            />
+          </Suspense>
+          <div data-testid="chat-header" className="flex h-12 shrink-0 items-center px-2 sm:px-3">
+            <ModePicker value={preferences.mode} onChange={(mode) => setPreferences({ mode })} />
           </div>
-        </section>
-      ) : (
-        <section aria-label="Conversation" className="flex min-h-0 flex-1 flex-col">
-          <Thread
-            conversationId={conversationId}
-            stream={state}
-            graphs={graphs}
-            onRetry={() => {
-              if (state.question) void send(state.question, state.conversationId ?? conversationId);
+          {landing ? (
+            <section
+              aria-label="New conversation"
+              data-testid="ask-landing"
+              className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-[max(2rem,12vh)] sm:px-6"
+            >
+              <div className={`flex w-full ${CHAT_COLUMN} flex-col gap-6`}>
+                <div className="flex flex-col items-center gap-2 text-center">
+                  <h1
+                    className="animate-fade-rise text-display font-serif font-normal tracking-tight text-balance sm:text-[2.5rem]"
+                    data-testid="ask-greeting"
+                  >
+                    {greeting(hour, name)}
+                  </h1>
+                  <p className="animate-fade-rise text-muted-foreground text-base [animation-delay:60ms]">
+                    What can I help with?
+                  </p>
+                </div>
+                {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
+                <div className="animate-fade-rise [animation-delay:120ms]">{composer}</div>
+                <ul aria-label="Suggestions" className="grid gap-2 sm:grid-cols-2">
+                  {STARTERS.map((starter, index) => {
+                    const detail = STARTER_DETAILS[starter.label];
+                    const Icon = detail?.icon;
+                    const descriptionId = `starter-${index}-description`;
+                    return (
+                      <li
+                        key={starter.label}
+                        className="animate-fade-rise"
+                        style={{ animationDelay: `${180 + index * 40}ms` }}
+                      >
+                        <button
+                          type="button"
+                          data-testid="starter-suggestion"
+                          aria-label={starter.label}
+                          aria-describedby={detail ? descriptionId : undefined}
+                          onClick={() => {
+                            setDraft(starter.text);
+                            actions.clearError();
+                            requestAnimationFrame(() => {
+                              const el = textareaRef.current;
+                              if (!el) return;
+                              el.focus();
+                              el.setSelectionRange(el.value.length, el.value.length);
+                            });
+                          }}
+                          className="group hover:bg-surface hover:border-border-strong focus-visible:ring-ring flex w-full items-center gap-3 rounded-2xl border bg-transparent p-3 text-left transition-colors duration-150 outline-none focus-visible:ring-2"
+                        >
+                          {Icon ? (
+                            <span className="bg-muted text-foreground/70 flex size-8 shrink-0 items-center justify-center rounded-lg">
+                              <Icon className="size-4" aria-hidden="true" />
+                            </span>
+                          ) : null}
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="text-foreground text-sm font-medium">
+                              {starter.label}
+                            </span>
+                            {detail ? (
+                              <span
+                                id={descriptionId}
+                                className="text-muted-foreground truncate text-xs"
+                              >
+                                {detail.description}
+                              </span>
+                            ) : null}
+                          </span>
+                          <ArrowRight
+                            className="text-muted-foreground size-4 shrink-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <PendingReview />
+              </div>
+            </section>
+          ) : (
+            <section aria-label="Conversation" className="flex min-h-0 flex-1 flex-col">
+              <Thread
+                conversationId={conversationId}
+                stream={state}
+                graphs={graphs}
+                onRetry={() => {
+                  if (state.question) {
+                    void send(state.question, state.conversationId ?? conversationId);
+                  }
+                }}
+              />
+              <div
+                className={`before:from-background relative mx-auto flex w-full ${CHAT_COLUMN} flex-col gap-2 px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-linear-to-t before:to-transparent sm:px-6 sm:pb-6`}
+              >
+                {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
+                {composer}
+              </div>
+            </section>
+          )}
+          {children}
+        </div>
+        {artifacts.open && artifacts.history ? (
+          <ArtifactPane
+            artifact={artifacts.open}
+            history={artifacts.history}
+            onSave={artifacts.save}
+            onSelect={artifacts.select}
+            onClose={artifacts.close}
+            onAskAboutEdits={(artifact, history) => {
+              fillComposer(editReference(artifact, currentVersion(history)));
+              // Full screen on small screens: go back to the composer.
+              if (window.matchMedia?.("(max-width: 767px)").matches) artifacts.close();
             }}
           />
-          <div className="before:from-background relative mx-auto flex w-full max-w-(--chat-column) flex-col gap-2 px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-linear-to-t before:to-transparent sm:px-6 sm:pb-6">
-            {askBlocked ? <AskUnavailable reason={askCapability?.reason ?? null} /> : null}
-            {composer}
-          </div>
-        </section>
-      )}
-      {children}
-    </div>
+        ) : null}
+      </div>
+      <SelectionToolbar onQuote={fillComposer} />
+    </ChatSurfaceContext.Provider>
   );
 }

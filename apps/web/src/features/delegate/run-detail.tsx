@@ -66,7 +66,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section
       aria-label={title}
-      className="bg-surface animate-fade-rise flex flex-col gap-3 rounded-2xl border p-4 shadow-xs sm:p-5"
+      className="bg-surface animate-fade flex flex-col gap-3 rounded-xl border p-4 sm:p-5"
     >
       <h2 className="text-sm font-semibold">{title}</h2>
       {children}
@@ -94,7 +94,7 @@ function PlanList({ plan }: { plan: PlanStep[] }) {
           >
             <Icon
               aria-hidden="true"
-              className={`mt-0.5 size-4 shrink-0 ${step.status === "running" ? "animate-spin motion-reduce:animate-none" : ""} ${step.status === "failed" ? "text-destructive" : step.status === "done" ? "text-emerald-600" : "text-muted-foreground"}`}
+              className={`mt-0.5 size-4 shrink-0 ${step.status === "running" ? "animate-spin motion-reduce:animate-none" : ""} ${step.status === "failed" ? "text-destructive" : step.status === "done" ? "text-success" : "text-muted-foreground"}`}
             />
             <span className="flex flex-col">
               <span>{step.title}</span>
@@ -164,7 +164,7 @@ function ToolActivity({ calls }: { calls: ToolCall[] }) {
 const TONE_CLASS: Record<ActivityLine["tone"], string> = {
   info: "text-muted-foreground",
   success: "text-foreground",
-  warning: "text-accent",
+  warning: "text-warning",
   error: "text-destructive",
 };
 
@@ -369,7 +369,7 @@ export function RunDetail({ runId }: { runId: string }) {
           role="region"
           aria-label="Waiting for your approval"
           data-testid="run-waiting-approval"
-          className="border-accent/50 bg-accent-subtle flex flex-col gap-1 rounded-lg border p-4 text-sm"
+          className="border-border-strong bg-surface-muted flex flex-col gap-1 rounded-lg border p-4 text-sm"
         >
           <p className="font-medium">Waiting for your approval</p>
           <p className="text-muted-foreground">
@@ -426,7 +426,7 @@ export function RunDetail({ runId }: { runId: string }) {
         <div
           role="status"
           data-testid="run-partial"
-          className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4 text-sm"
+          className="border-warning/40 bg-warning/8 flex flex-col gap-2 rounded-lg border p-4 text-sm"
         >
           <p className="font-medium">Completed with issues</p>
           <p>{failedStepsText(outcome.failed, outcome.total)}. The rest finished normally.</p>

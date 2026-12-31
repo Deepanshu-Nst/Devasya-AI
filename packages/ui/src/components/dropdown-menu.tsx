@@ -19,7 +19,7 @@ export function DropdownMenuContent({
     <Primitive.Portal>
       <Primitive.Content
         className={cn(
-          "bg-popover text-popover-foreground shadow-popover data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-97 z-50 min-w-44 overflow-hidden rounded-xl border p-1",
+          "bg-popover text-popover-foreground shadow-popover data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 z-50 min-w-44 overflow-hidden rounded-lg border p-1",
           className,
         )}
         {...props}

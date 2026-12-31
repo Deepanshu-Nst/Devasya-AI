@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Info, MessageCircle, Mic, Sparkles, type LucideIcon } from "lucide-react";
+import { AlertCircle, CircleCheck, Info, MessageCircle, Mic, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
 import { BrandMark } from "@devasya/ui/components/brand-mark";
@@ -42,7 +42,7 @@ function GoogleMark() {
 const PILLARS: readonly { icon: LucideIcon; label: string }[] = [
   { icon: Mic, label: "Speak or type" },
   { icon: MessageCircle, label: "Answers from your pages" },
-  { icon: Sparkles, label: "Changes you approve" },
+  { icon: CircleCheck, label: "Changes you approve" },
 ];
 
 export function SignInCard({
@@ -73,33 +73,20 @@ export function SignInCard({
   }
 
   return (
-    <div className="bg-surface/85 supports-[backdrop-filter]:bg-surface/70 relative w-full max-w-sm rounded-3xl border p-8 shadow-md backdrop-blur-xl">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <span className="relative mb-1 flex">
-          <span
-            aria-hidden="true"
-            className="bg-brand-gradient animate-glow absolute -inset-2 rounded-2xl opacity-60 blur-xl"
-          />
-          <BrandMark className="relative size-12 drop-shadow-md" />
-        </span>
-        <h1 className="text-2xl font-semibold tracking-tight">Devasya</h1>
-        <p className="text-foreground text-sm font-medium">
-          The workspace that keeps itself up to date.
-        </p>
-        <p className="text-brand-gradient text-base font-semibold tracking-tight">
-          Talk. Ask. Delegate.
-        </p>
+    <div className="bg-surface w-full max-w-sm rounded-2xl border p-8 shadow-sm">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <BrandMark className="mb-2 size-10" />
+        <h1 className="font-serif text-[1.75rem] leading-tight font-semibold tracking-[-0.01em]">
+          Devasya
+        </h1>
+        <p className="font-serif text-lg leading-snug">Talk. Ask. Delegate.</p>
+        <p className="text-muted-foreground text-sm">The workspace that keeps itself up to date.</p>
       </div>
 
-      <ul className="mt-6 flex flex-col gap-2">
+      <ul className="mt-6 flex flex-col gap-2.5 border-t pt-5">
         {PILLARS.map((pillar) => (
-          <li
-            key={pillar.label}
-            className="text-muted-foreground bg-surface-muted/70 flex items-center gap-3 rounded-xl px-3 py-2 text-sm"
-          >
-            <span className="bg-accent-subtle text-accent flex size-7 shrink-0 items-center justify-center rounded-lg">
-              <pillar.icon className="size-3.5" aria-hidden="true" />
-            </span>
+          <li key={pillar.label} className="text-muted-foreground flex items-center gap-3 text-sm">
+            <pillar.icon className="text-foreground/70 size-4 shrink-0" aria-hidden="true" />
             {pillar.label}
           </li>
         ))}
@@ -109,7 +96,7 @@ export function SignInCard({
         {noticeMessage ? (
           <p
             role="status"
-            className="bg-accent-subtle text-accent flex items-start gap-2 rounded-md px-3 py-2 text-sm"
+            className="bg-surface-muted text-foreground flex items-start gap-2 rounded-lg border px-3 py-2 text-sm"
           >
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {noticeMessage}
@@ -118,7 +105,7 @@ export function SignInCard({
         {error ? (
           <p
             role="alert"
-            className="text-destructive border-destructive/30 flex items-start gap-2 rounded-md border px-3 py-2 text-sm"
+            className="text-destructive border-destructive/30 flex items-start gap-2 rounded-lg border px-3 py-2 text-sm"
           >
             <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {error}
@@ -128,7 +115,7 @@ export function SignInCard({
           type="button"
           variant="outline"
           size="lg"
-          className="hover:shadow-glow h-11 w-full rounded-xl"
+          className="h-11 w-full rounded-lg"
           disabled={loading || !configured}
           aria-busy={loading}
           onClick={() => void handleClick()}

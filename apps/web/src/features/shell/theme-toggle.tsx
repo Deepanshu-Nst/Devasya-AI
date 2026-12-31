@@ -14,7 +14,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="text-muted-foreground hover:text-foreground size-8 [&_svg]:transition-transform [&_svg]:duration-300 hover:[&_svg]:-rotate-12"
+      className="text-muted-foreground hover:text-foreground size-8"
       aria-label="Toggle theme"
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >

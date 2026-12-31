@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ const changesets = vi.hoisted(() => ({
 }));
 const conversations = vi.hoisted(() => ({
   value: { data: undefined, isError: false } as {
-    data?: { pages: { items: { id: string; title: string }[] }[] };
+    data?: { pages: { items: { id: string; title: string; updated_at?: string }[] }[] };
     isError: boolean;
   },
 }));
@@ -24,7 +25,7 @@ vi.mock("../ask/use-conversations", () => ({
 }));
 
 import { NavList } from "./nav-list";
-import { NewConversationButton, RecentConversations } from "./recent-conversations";
+import { NewConversationButton, RecentConversations, SidebarSearch } from "./recent-conversations";
 
 const wrap = (ui: ReactNode) => render(<TooltipProvider>{ui}</TooltipProvider>);
 
@@ -105,7 +106,7 @@ describe("NavList", () => {
 });
 
 describe("RecentConversations", () => {
-  const items = Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, title: `Chat ${i}` }));
+  const items = Array.from({ length: 35 }, (_, i) => ({ id: `c${i}`, title: `Chat ${i}` }));
 
   it("renders nothing when there are no conversations", () => {
     conversations.value = { data: { pages: [{ items: [] }] }, isError: false };
@@ -113,12 +114,12 @@ describe("RecentConversations", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("lists up to eight conversations and highlights the open one", () => {
+  it("lists up to thirty conversations and highlights the open one", () => {
     pathname.value = "/ask/c2";
     conversations.value = { data: { pages: [{ items }] }, isError: false };
     wrap(<RecentConversations />);
     const links = screen.getAllByTestId("recent-conversation");
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(30);
     expect(links[0]).toHaveAttribute("href", "/ask/c0");
     expect(links[2]).toHaveAttribute("aria-current", "page");
     expect(links[0]).not.toHaveAttribute("aria-current");
@@ -133,6 +134,79 @@ describe("RecentConversations", () => {
     expect(screen.getByTestId("recent-conversation")).toHaveTextContent("Untitled conversation");
   });
 
+  it("groups conversations by last activity, newest group first", () => {
+    const now = new Date();
+    const daysAgo = (days: number) =>
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - days, 12).toISOString();
+    conversations.value = {
+      data: {
+        pages: [
+          {
+            items: [
+              { id: "t", title: "Today chat", updated_at: now.toISOString() },
+              { id: "y", title: "Yesterday chat", updated_at: daysAgo(1) },
+              { id: "w", title: "Week chat", updated_at: daysAgo(4) },
+              { id: "m", title: "Month chat", updated_at: daysAgo(20) },
+              { id: "o", title: "Old chat", updated_at: daysAgo(90) },
+            ],
+          },
+        ],
+      },
+      isError: false,
+    };
+    wrap(<RecentConversations />);
+    const nav = screen.getByRole("navigation", { name: "Recent conversations" });
+    expect(
+      within(nav)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Today", "Yesterday", "Previous 7 days", "Previous 30 days", "Older"]);
+    expect(screen.getAllByTestId("recent-conversation").map((link) => link.textContent)).toEqual([
+      "Today chat",
+      "Yesterday chat",
+      "Week chat",
+      "Month chat",
+      "Old chat",
+    ]);
+  });
+
+  it("filters by title across every loaded conversation", () => {
+    conversations.value = { data: { pages: [{ items }] }, isError: false };
+    // Every word must appear in the title; this includes items past the first thirty.
+    const { rerender } = wrap(<RecentConversations filter="chat 3" />);
+    expect(screen.getAllByTestId("recent-conversation").map((link) => link.textContent)).toEqual([
+      "Chat 3",
+      "Chat 13",
+      "Chat 23",
+      "Chat 30",
+      "Chat 31",
+      "Chat 32",
+      "Chat 33",
+      "Chat 34",
+    ]);
+    rerender(
+      <TooltipProvider>
+        <RecentConversations filter="nothing like this" />
+      </TooltipProvider>,
+    );
+    expect(screen.queryAllByTestId("recent-conversation")).toHaveLength(0);
+    expect(screen.getByTestId("sidebar-search-empty")).toHaveTextContent("nothing like this");
+  });
+
+  it("does not select an older match found by search, so one entry stays selected", () => {
+    pathname.value = "/ask/c33";
+    conversations.value = { data: { pages: [{ items }] }, isError: false };
+    const { container } = wrap(
+      <>
+        <NavList />
+        <RecentConversations filter="chat 33" />
+      </>,
+    );
+    expect(screen.getByTestId("recent-conversation")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("nav-conversations")).toHaveAttribute("aria-current", "page");
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
   it("shows one quiet line on error", () => {
     conversations.value = { isError: true };
     wrap(<RecentConversations />);
@@ -143,12 +217,24 @@ describe("RecentConversations", () => {
 describe("NewConversationButton", () => {
   it("links to the chat, also when collapsed", () => {
     const { rerender } = wrap(<NewConversationButton />);
-    expect(screen.getByRole("link", { name: "New conversation" })).toHaveAttribute("href", "/ask");
+    expect(screen.getByRole("link", { name: "New chat" })).toHaveAttribute("href", "/ask");
+    expect(screen.getByTestId("sidebar-new-conversation")).toHaveTextContent("New chat");
     rerender(
       <TooltipProvider>
         <NewConversationButton collapsed />
       </TooltipProvider>,
     );
-    expect(screen.getByRole("link", { name: "New conversation" })).toHaveAttribute("href", "/ask");
+    expect(screen.getByRole("link", { name: "New chat" })).toHaveAttribute("href", "/ask");
+  });
+});
+
+describe("SidebarSearch", () => {
+  it("is a labelled search field that clears on Escape", async () => {
+    const onChange = vi.fn();
+    wrap(<SidebarSearch value="plan" onChange={onChange} />);
+    const field = screen.getByRole("searchbox", { name: "Search conversations" });
+    field.focus();
+    await userEvent.keyboard("{Escape}");
+    expect(onChange).toHaveBeenCalledWith("");
   });
 });

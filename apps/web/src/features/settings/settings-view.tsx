@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/page-header";
 import { ApiStatus } from "@/features/shell/api-status";
 
 import { useWorkspaceScope } from "../workspace/use-workspace";
-import { AccentSetting } from "./accent-setting";
 import { CapabilitiesList } from "./capabilities-section";
 import { ThemeSetting } from "./theme-setting";
 
@@ -24,7 +23,7 @@ function Section({
   return (
     <section
       aria-label={title}
-      className="bg-surface flex flex-col gap-4 rounded-2xl border p-5 shadow-xs sm:p-6"
+      className="bg-surface flex flex-col gap-4 rounded-xl border p-5 sm:p-6"
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-[0.9375rem] font-semibold tracking-tight">{title}</h2>
@@ -57,11 +56,8 @@ export function SettingsView() {
         description="Appearance, people and connected apps for this workspace."
       />
       <Section title="General" description="Choose how Devasya looks. Saved in this browser.">
-        <Subsection title="Mode">
+        <Subsection title="Theme">
           <ThemeSetting />
-        </Subsection>
-        <Subsection title="Accent">
-          <AccentSetting />
         </Subsection>
       </Section>
       <Section
@@ -82,9 +78,9 @@ export function SettingsView() {
       </Section>
       <details
         data-testid="settings-advanced"
-        className="group bg-surface rounded-2xl border shadow-xs [&_summary::-webkit-details-marker]:hidden"
+        className="group bg-surface rounded-xl border [&_summary::-webkit-details-marker]:hidden"
       >
-        <summary className="focus-visible:ring-ring flex cursor-pointer list-none items-center gap-2 rounded-2xl p-5 text-[0.9375rem] font-semibold tracking-tight outline-none focus-visible:ring-2 sm:px-6">
+        <summary className="focus-visible:ring-ring flex cursor-pointer list-none items-center gap-2 rounded-xl p-5 text-[0.9375rem] font-semibold tracking-tight outline-none focus-visible:ring-2 sm:px-6">
           <ChevronRight
             aria-hidden="true"
             className="text-muted-foreground size-4 transition-transform group-open:rotate-90"

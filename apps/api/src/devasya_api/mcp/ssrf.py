@@ -21,11 +21,13 @@ import asyncio
 import ipaddress
 import re
 import socket
+import ssl
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Final
 from urllib.parse import urlsplit
 
+import certifi
 import httpcore2
 import httpx2
 
@@ -370,19 +372,26 @@ class PinnedTransport(httpx2.AsyncHTTPTransport):
     * connections go to ``target.address`` only (see ``_PinnedBackend``); TLS still verifies the
       certificate against the hostname from the URL;
     * proxies and environment settings are ignored (a proxy would resolve names itself);
-    * any 3xx response is an error;
+    * any 3xx response is an error, unless ``pass_redirects`` is set: then the 3xx response is
+      returned (never followed) so a caller can validate the next hop itself with
+      ``resolve_and_check`` (web search page fetches do this);
     * response bodies above ``max_response_bytes`` abort the read.
     """
 
-    def __init__(self, target: ValidatedTarget, *, max_response_bytes: int) -> None:
+    def __init__(
+        self, target: ValidatedTarget, *, max_response_bytes: int, pass_redirects: bool = False
+    ) -> None:
         super().__init__(trust_env=False, http2=False, retries=0)
         self._target = target
         self._max_response_bytes = max_response_bytes
+        self._pass_redirects = pass_redirects
         # httpx2 does not expose a network backend hook: replace the pool it created with an
         # equivalent httpcore2 pool that uses the pinned backend. The attribute is exercised
         # by the SSRF tests, which fail if it ever stops being honoured.
         self._pool = httpcore2.AsyncConnectionPool(
-            ssl_context=httpx2.create_ssl_context(verify=True, trust_env=False),
+            # certifi's CA bundle, not the OS store: identical verification everywhere, and it
+            # works where the macOS keychain is not readable (sandboxes, minimal containers).
+            ssl_context=ssl.create_default_context(cafile=certifi.where()),
             max_connections=10,
             max_keepalive_connections=5,
             keepalive_expiry=30.0,
@@ -401,7 +410,7 @@ class PinnedTransport(httpx2.AsyncHTTPTransport):
         ):
             raise httpx2.ConnectError("request does not match the validated target")
         response = await super().handle_async_request(request)
-        if 300 <= response.status_code < 400:
+        if 300 <= response.status_code < 400 and not self._pass_redirects:
             await response.aclose()
             raise RedirectBlockedError("redirects are not followed")
         if not isinstance(response.stream, httpx2.AsyncByteStream):

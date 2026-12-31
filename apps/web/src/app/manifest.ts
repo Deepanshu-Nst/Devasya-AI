@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/ask",
     scope: "/",
     display: "standalone",
-    background_color: "#fbfbfc",
-    theme_color: "#1b1d26",
+    background_color: "#f9f8f6",
+    theme_color: "#1f1e1c",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/icon-maskable.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },

@@ -29,6 +29,7 @@ from devasya_api.domain.ask import (
     Citation,
     ConversationDetail,
     ConversationSummary,
+    web_sources_of,
 )
 from devasya_api.domain.ask import Message as MessageOut
 from devasya_api.domain.roles import Permission
@@ -501,6 +502,7 @@ async def load_messages(
             completed_at=m.completed_at,
             citations=by_message.get(m.id, []),
             metadata=dict(m.metadata_ or {}),
+            web_sources=web_sources_of(m.metadata_),
         )
         for m in messages
     ]

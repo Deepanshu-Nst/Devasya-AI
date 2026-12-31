@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import { streamAsk } from "@/lib/api/ask";
+import { streamAsk, type AskMode, type AskStyle } from "@/lib/api/ask";
 import { isApiError } from "@/lib/api/errors";
 import type { AskGraph } from "@/lib/api/graph-schemas";
 import { queryKeys } from "@/lib/query-keys";
@@ -16,11 +16,21 @@ import { useTitleRefresh } from "./use-title-refresh";
 
 export const ASK_MAX_QUESTION_CHARS = 2000;
 
+/** Answer options read when a question is sent (mode, writing style, web search). */
+export interface AskOptions {
+  mode?: AskMode;
+  style?: AskStyle;
+  webSearch?: boolean;
+}
+
 /**
  * Runs one Ask request at a time over fetch + SSE. `onConversation` fires as soon as the
  * server created/confirmed the conversation (the URL is updated there).
  */
-export function useAskController(onConversation: (conversationId: string) => void) {
+export function useAskController(
+  onConversation: (conversationId: string) => void,
+  getOptions?: () => AskOptions,
+) {
   const scope = useWorkspaceScope();
   const queryClient = useQueryClient();
   const scheduleTitleRefresh = useTitleRefresh();
@@ -30,8 +40,10 @@ export function useAskController(onConversation: (conversationId: string) => voi
   const [graphs, setGraphs] = useState<Readonly<Record<string, AskGraph>>>({});
   const abortRef = useRef<AbortController | null>(null);
   const onConversationRef = useRef(onConversation);
+  const getOptionsRef = useRef(getOptions);
   useEffect(() => {
     onConversationRef.current = onConversation;
+    getOptionsRef.current = getOptions;
   });
 
   const refresh = useCallback(
@@ -60,10 +72,11 @@ export function useAskController(onConversation: (conversationId: string) => voi
       let assistantId: string | null = null;
       let finished = false;
       let answered = false;
+      const options = getOptionsRef.current?.() ?? {};
       try {
         for await (const event of streamAsk(
           scope.workspaceId,
-          { question, conversationId: conversationId ?? undefined, useGraph },
+          { question, conversationId: conversationId ?? undefined, useGraph, ...options },
           controller.signal,
         )) {
           if (event.type === "conversation") {

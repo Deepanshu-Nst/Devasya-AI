@@ -24,11 +24,11 @@ export function WorkspaceName() {
     );
   }
   return (
-    <span className="bg-surface-muted/70 border-border/70 mr-1 hidden h-8 items-center gap-2 rounded-lg border py-1 pr-2.5 pl-1 sm:flex">
-      {/* The workspace's initial on a tile in the accent tint (a look, not a switcher). */}
+    <span className="mr-1 hidden h-8 items-center gap-2 rounded-lg py-1 pr-2 pl-1 sm:flex">
+      {/* The workspace's initial on a quiet tile (a look, not a switcher). */}
       <span
         aria-hidden="true"
-        className="bg-accent-subtle text-accent text-2xs flex size-6 shrink-0 items-center justify-center rounded-md font-semibold uppercase"
+        className="bg-muted text-foreground/80 text-2xs flex size-6 shrink-0 items-center justify-center rounded-md font-semibold uppercase"
       >
         {state.workspace.name.trim().charAt(0) || "W"}
       </span>

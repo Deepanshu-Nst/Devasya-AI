@@ -77,6 +77,8 @@ MAX_CSV_CELL_CHARS = 200
 MAX_DOCX_XML_BYTES = 30 * 1024 * 1024
 # Long paragraphs are split so every block stays far below the per-block text limit.
 MAX_PARAGRAPH_CHARS = 4000
+# A PDF with fewer selectable characters per page (on average) is treated as scanned.
+OCR_MIN_CHARS_PER_PAGE = 20
 
 _ZIP_MAGIC = b"PK\x03\x04"
 _OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy .doc and password-protected Office
@@ -116,6 +118,10 @@ class EncryptedFileError(AppError):
 class NoTextError(AppError):
     code = "no_text_found"
     status_code = 422
+
+
+class ScannedPdfError(NoTextError):
+    """Raised instead of returning text when OCR may run: the PDF has (almost) no text."""
 
 
 NO_PDF_TEXT = (
@@ -312,14 +318,21 @@ def _pdf_reader(data: bytes) -> PdfReader:
     return reader
 
 
-def extract_pdf(data: bytes, max_chars: int) -> list[str]:
+def extract_pdf(data: bytes, max_chars: int, *, ocr: bool = False) -> list[str]:
+    """Paragraphs of the PDF's selectable text.
+
+    With ``ocr`` a PDF with (almost) no text raises :class:`ScannedPdfError` so the caller can
+    recognise the page images instead; without it only a PDF with no text at all fails.
+    """
     reader = _pdf_reader(data)
     paragraphs: list[str] = []
     total = 0
+    pages = 0
     try:
         for index, page in enumerate(reader.pages):
             if index >= MAX_PDF_PAGES or total > max_chars:
                 break
+            pages += 1
             text = page.extract_text() or ""
             if not text.strip():
                 # Some generators position every glyph separately; layout mode recovers them.
@@ -329,7 +342,10 @@ def extract_pdf(data: bytes, max_chars: int) -> list[str]:
                 total += len(paragraph) + 2
     except Exception as exc:  # any parser failure means "unreadable PDF"
         raise InvalidFileError("This PDF can't be read. It may be damaged.") from exc
-    if not any(p.strip() for p in paragraphs):
+    text_chars = sum(len(p.strip()) for p in paragraphs)
+    if ocr and text_chars < OCR_MIN_CHARS_PER_PAGE * max(pages, 1):
+        raise ScannedPdfError(NO_PDF_TEXT)
+    if not text_chars:
         raise NoTextError(NO_PDF_TEXT)
     return paragraphs
 
@@ -680,14 +696,17 @@ def fit_content(
 
 # ------------------------------------------------------------------ entry point
 def extract_document(
-    kind: DocumentKind, data: bytes, *, file_name: str, max_chars: int
+    kind: DocumentKind, data: bytes, *, file_name: str, max_chars: int, ocr: bool = False
 ) -> ExtractedDocument:
-    """Extract ``data`` (already checked by :func:`detect_kind`) into page text."""
+    """Extract ``data`` (already checked by :func:`detect_kind`) into page text.
+
+    ``ocr``: a PDF with (almost) no selectable text raises :class:`ScannedPdfError`.
+    """
     title = file_stem(file_name)
     note: str | None = None
     fmt: ContentFormat = "markdown"
     if kind == "pdf":
-        content = _join_blocks(extract_pdf(data, max_chars))
+        content = _join_blocks(extract_pdf(data, max_chars, ocr=ocr))
     elif kind == "docx":
         lines = extract_docx(data)
         heading = next((line.lstrip("#").strip() for line in lines if line.startswith("#")), None)

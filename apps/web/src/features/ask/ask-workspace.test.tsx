@@ -51,9 +51,18 @@ vi.mock("../changesets/use-changesets", () => ({ useChangesetList: () => state.p
 vi.mock("./use-conversations", () => ({
   useConversation: () => ({ data: { messages: state.messages } }),
 }));
+const controllerArgs = vi.hoisted(() => ({
+  getOptions: null as null | (() => import("./use-ask-controller").AskOptions),
+}));
 vi.mock("./use-ask-controller", () => ({
   ASK_MAX_QUESTION_CHARS: 2000,
-  useAskController: () => ({ state: IDLE, graphs: {}, send, stop: vi.fn(), reset }),
+  useAskController: (
+    _onConversation: unknown,
+    getOptions: () => import("./use-ask-controller").AskOptions,
+  ) => {
+    controllerArgs.getOptions = getOptions;
+    return { state: IDLE, graphs: {}, send, stop: vi.fn(), reset };
+  },
 }));
 vi.mock("./use-chat-actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./use-chat-actions")>()),
@@ -85,6 +94,7 @@ vi.mock("./use-chat-voice", () => ({
 vi.mock("./thread", () => ({ Thread: () => <div data-testid="thread" /> }));
 
 import { AskWorkspace, greeting, lastAnswerOf } from "./ask-workspace";
+import { PREFERENCES_STORAGE_KEY } from "./preferences";
 
 const available = { available: true, reason: null, code: null, setup: null };
 const CONVERSATION = "11111111-1111-4111-8111-111111111111";
@@ -131,6 +141,7 @@ beforeEach(() => {
   state.pending = { data: { items: [], next_cursor: null } };
   state.displayName = "Asha Rao";
   state.messages = [];
+  localStorage.clear();
 });
 
 describe("AskWorkspace landing", () => {
@@ -315,5 +326,85 @@ describe("helpers", () => {
         null,
       ),
     ).toBe("Streamed");
+  });
+});
+
+describe("AskWorkspace answer options", () => {
+  function withWebSearch(available: boolean, reason: string | null = null) {
+    state.capabilities = {
+      data: {
+        ...caps({ available: true, reason: null, code: null }),
+        web_search: { available, reason },
+      },
+      isFetched: true,
+      isError: false,
+    };
+  }
+
+  it("sends the defaults until something is chosen", () => {
+    renderChat();
+    expect(controllerArgs.getOptions!()).toEqual({
+      mode: "auto",
+      style: "default",
+      webSearch: false,
+    });
+    expect(screen.getByTestId("mode-picker")).toHaveAccessibleName("Answer mode: Auto");
+  });
+
+  it("sends and remembers the chosen mode, writing style and web search", async () => {
+    const user = userEvent.setup();
+    withWebSearch(true);
+    const { unmount } = renderChat();
+
+    await user.click(screen.getByTestId("mode-picker"));
+    const modes = screen.getByRole("menu", { name: "Answer mode" });
+    expect(modes).toHaveTextContent("Thinks longer for harder problems");
+    await user.click(screen.getByRole("menuitemradio", { name: /Deep reasoning/ }));
+    expect(screen.getByTestId("mode-picker")).toHaveAccessibleName("Answer mode: Deep reasoning");
+
+    await user.click(screen.getByTestId("composer-style"));
+    await user.click(screen.getByRole("menuitemradio", { name: /Concise/ }));
+    expect(screen.getByTestId("composer-style")).toHaveAccessibleName("Writing style: Concise");
+
+    const web = screen.getByRole("button", { name: "Web search" });
+    expect(web).toHaveAttribute("aria-pressed", "false");
+    await user.click(web);
+    expect(web).toHaveAttribute("aria-pressed", "true");
+
+    expect(controllerArgs.getOptions!()).toEqual({
+      mode: "deep",
+      style: "concise",
+      webSearch: true,
+    });
+    expect(JSON.parse(localStorage.getItem(PREFERENCES_STORAGE_KEY)!)).toEqual({
+      mode: "deep",
+      style: "concise",
+      webSearch: true,
+    });
+
+    // Another visit in the same browser keeps the choices.
+    unmount();
+    renderChat();
+    expect(screen.getByTestId("mode-picker")).toHaveAccessibleName("Answer mode: Deep reasoning");
+    expect(screen.getByRole("button", { name: "Web search" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("disables web search with the reason when the server can't search the web", () => {
+    localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify({ webSearch: true }));
+    withWebSearch(false, "No search provider is configured.");
+    renderChat();
+    const web = screen.getByTestId("composer-web-search");
+    expect(web).toHaveAttribute("aria-disabled", "true");
+    expect(web).toHaveAccessibleName("Web search: Web search isn't set up on this server");
+    // A remembered "on" is not sent while the server can't search.
+    expect(controllerArgs.getOptions!().webSearch).toBe(false);
+  });
+
+  it("disables web search when the server doesn't report it at all", () => {
+    renderChat();
+    expect(screen.getByTestId("composer-web-search")).toHaveAttribute("aria-disabled", "true");
   });
 });

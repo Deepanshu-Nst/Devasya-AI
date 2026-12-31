@@ -21,6 +21,17 @@ export const capabilitySchema = z.object({
 });
 export type Capability = z.infer<typeof capabilitySchema>;
 
+/**
+ * Web search for answers. Optional: servers without it omit the key, and the UI then keeps
+ * the toggle off and explains why.
+ */
+export const webSearchCapabilitySchema = z.object({
+  available: z.boolean(),
+  provider: z.string().nullish(),
+  reason: z.string().nullish(),
+});
+export type WebSearchCapability = z.infer<typeof webSearchCapabilitySchema>;
+
 export const capabilitiesSchema = z.object({
   ask: capabilitySchema,
   delegate: capabilitySchema,
@@ -28,9 +39,11 @@ export const capabilitiesSchema = z.object({
   voice: capabilitySchema,
   semantic_search: capabilitySchema,
   mcp_server: capabilitySchema,
+  web_search: webSearchCapabilitySchema.optional().catch(undefined),
 });
 export type Capabilities = z.infer<typeof capabilitiesSchema>;
-export type CapabilityName = keyof Capabilities;
+/** The core capabilities (each a `Capability`); optional extras like `web_search` are not. */
+export type CapabilityName = Exclude<keyof Capabilities, "web_search">;
 
 export function getCapabilities(workspaceId: string, signal?: AbortSignal): Promise<Capabilities> {
   return api.request({
