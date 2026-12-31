@@ -48,10 +48,50 @@ describe("NavList", () => {
     expect(screen.queryByTestId("nav-review")).toBeNull();
   });
 
-  it("keeps Home active inside a conversation", () => {
+  it("selects only the Recent row inside a listed conversation", () => {
     pathname.value = "/ask/c1";
-    wrap(<NavList />);
-    expect(screen.getByTestId("nav-home")).toHaveAttribute("aria-current", "page");
+    conversations.value = {
+      data: { pages: [{ items: [{ id: "c1", title: "Chat 1" }] }] },
+      isError: false,
+    };
+    const { container } = wrap(
+      <>
+        <NavList />
+        <RecentConversations />
+      </>,
+    );
+    expect(screen.getByTestId("nav-home")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("nav-conversations")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("recent-conversation")).toHaveAttribute("aria-current", "page");
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("selects Conversations inside a conversation that is not under Recent", () => {
+    pathname.value = "/ask/old";
+    conversations.value = {
+      data: { pages: [{ items: [{ id: "c1", title: "Chat 1" }] }] },
+      isError: false,
+    };
+    const { container } = wrap(
+      <>
+        <NavList />
+        <RecentConversations />
+      </>,
+    );
+    expect(screen.getByTestId("nav-home")).not.toHaveAttribute("aria-current");
+    expect(screen.getByTestId("nav-conversations")).toHaveAttribute("aria-current", "page");
+    expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  });
+
+  it("selects Conversations in the collapsed sidebar, where Recent is hidden", () => {
+    pathname.value = "/ask/c1";
+    conversations.value = {
+      data: { pages: [{ items: [{ id: "c1", title: "Chat 1" }] }] },
+      isError: false,
+    };
+    wrap(<NavList collapsed />);
+    expect(screen.getByTestId("nav-conversations")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("nav-home")).not.toHaveAttribute("aria-current");
   });
 
   it("adds Review with a count while changes wait", () => {

@@ -91,6 +91,9 @@ class ConversationActionCreate(BaseModel):
 
     conversation_id: UUID | None = None
     text: str = Field(min_length=1, max_length=HARD_MAX_QUESTION_CHARS * 4)
+    # M10: what speech recognition heard when the user corrected it before confirming. Kept
+    # in the user message's metadata so the original words are not lost.
+    original_text: str | None = Field(default=None, min_length=1, max_length=2000)
     action: ConversationActionType
     page_id: UUID | None = None
     run_id: UUID | None = None

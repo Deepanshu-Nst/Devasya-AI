@@ -1,5 +1,8 @@
 # Template for the DEVASYA collaboration service (Hocuspocus). No secrets here.
-# M1 ships the service boundary only (rejects every connection); auth and persistence arrive in M2.
+# Production config validation (apps/collab/src/config.ts) requires supabase auth, the access
+# listener, https origins and COLLAB_DATABASE_URL; the process refuses to start otherwise.
+# Secrets: fly secrets set -a devasya-collab SUPABASE_URL=... COLLAB_DATABASE_URL=...
+#          COLLAB_ALLOWED_ORIGINS=https://<web-host> COLLAB_INTERNAL_SECRET=... (see README)
 app = "devasya-collab"
 primary_region = "iad"
 
@@ -11,7 +14,8 @@ primary_region = "iad"
   COLLAB_HOST = "0.0.0.0"
   COLLAB_PORT = "1234"
   LOG_LEVEL = "info"
-  COLLAB_AUTH_MODE = "disabled"
+  COLLAB_AUTH_MODE = "supabase"
+  COLLAB_LISTENER_ENABLED = "true"
 
 [http_service]
   internal_port = 1234

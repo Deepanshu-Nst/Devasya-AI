@@ -9,7 +9,7 @@ import { Button } from "@devasya/ui/components/button";
 import { Spinner } from "@devasya/ui/components/spinner";
 
 import type { AgentRun } from "@/lib/api/agents-schemas";
-import type { ChangesetDetail } from "@/lib/api/changesets-schemas";
+import type { ChangesetDetail, ChangesetSummary } from "@/lib/api/changesets-schemas";
 import { isApiError } from "@/lib/api/errors";
 
 import { DiffView } from "../changesets/diff-view";
@@ -21,9 +21,16 @@ import {
   isDestructive,
   updatedPageId,
 } from "../changesets/status";
-import { useChangeset, useDecideChangeset, type Decision } from "../changesets/use-changesets";
+import {
+  useChangeset,
+  useDecideChangeset,
+  useRefreshChangesetsOn,
+  type Decision,
+} from "../changesets/use-changesets";
 import { runOutcome } from "../delegate/run-state";
+import { canEditRole, useWorkspaceScope } from "../workspace/use-workspace";
 import { useRunLive } from "../delegate/use-delegate";
+import { VIEWER_TASK_NOTE } from "./use-chat-actions";
 
 const FAILURE_REASONS: Record<string, string> = {
   agent_not_configured: "tasks aren't set up on this server.",
@@ -72,6 +79,51 @@ export function taskStatusText(run: AgentRun): string {
   return runOutcome(run).kind === "partial" ? "Done, but some steps didn't work" : "Done";
 }
 
+/** Internal directives such as `[[agent:append <id> | text]]` are never shown to people. */
+const DIRECTIVE = /\[\[[\s\S]*?\]\]/g;
+export const TASK_TITLE_MAX = 72;
+
+/** The user's request without directive syntax, on one line. */
+export function cleanTaskRequest(title: string): string {
+  return title.replace(DIRECTIVE, " ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * A one-line version of the request for the card header: cut at a word boundary with an
+ * ellipsis. The user's own message sits right above the card, so the full text isn't repeated.
+ */
+export function shortTaskTitle(title: string, max = TASK_TITLE_MAX): string {
+  const clean = cleanTaskRequest(title);
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  const head = space > max / 2 ? cut.slice(0, space) : cut;
+  return `${head.replace(/[\s.,;:!?-]+$/, "")}…`;
+}
+
+const DECIDED_WORD: Partial<Record<ChangesetSummary["status"], string>> = {
+  applied: "applied",
+  rejected: "rejected",
+  reverted: "undone",
+};
+
+/**
+ * Where the task's changes stand now, once every one of them is decided (applied, rejected
+ * or undone); null while any change is still open. The task's own report was written before
+ * the review and can say "for your approval", so the card states the current outcome.
+ */
+export function decidedChangesText(changesets: readonly ChangesetSummary[]): string | null {
+  // Undo creates a reverting changeset; the original's "reverted" status already tells it.
+  const own = changesets.filter((changeset) => !changeset.reverts_changeset_id);
+  if (own.length === 0) return null;
+  const words = own.map((changeset) => DECIDED_WORD[changeset.status]);
+  if (words.some((word) => word === undefined)) return null;
+  const unique = new Set(words);
+  if (unique.size > 1) return "All changes reviewed";
+  const [word] = unique;
+  return own.length === 1 ? `Change ${word}` : `All ${own.length} changes ${word}`;
+}
+
 /**
  * A task started from the chat: plain status, the result, and every change it proposes with
  * Approve / Reject (and Undo after applying), using the same changeset endpoints and cache
@@ -79,6 +131,9 @@ export function taskStatusText(run: AgentRun): string {
  */
 export function TaskCard({ runId, title }: { runId: string; title: string }) {
   const { query } = useRunLive(runId);
+  useRefreshChangesetsOn(query.data?.run.status);
+  const scope = useWorkspaceScope();
+  const readOnly = scope?.role != null && !canEditRole(scope.role);
 
   let body;
   if (query.isPending) {
@@ -101,7 +156,10 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
   } else {
     const { run, changesets } = query.data;
     const phase = taskPhase(run);
-    const result = phase === "done" ? (run.summary ?? run.result.answer) : null;
+    // The written answer only. `run.summary` adds step counts and changeset ids for the
+    // Details page; the changes themselves are listed below with their own status.
+    const result = phase === "done" ? (run.result.answer ?? null) : null;
+    const decided = phase === "done" || phase === "review" ? decidedChangesText(changesets) : null;
     body = (
       <>
         <p
@@ -121,7 +179,18 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
           ) : null}
           {phase === "failed" ? <AlertTriangle className="size-4" aria-hidden="true" /> : null}
           {taskStatusText(run)}
+          {decided ? (
+            <span data-testid="task-decided" className="text-foreground">
+              <span aria-hidden="true">· </span>
+              {decided}
+            </span>
+          ) : null}
         </p>
+        {readOnly ? (
+          <p data-testid="task-read-only" className="text-muted-foreground text-xs">
+            {VIEWER_TASK_NOTE}
+          </p>
+        ) : null}
         {result ? (
           <p
             data-testid="task-result"
@@ -143,17 +212,29 @@ export function TaskCard({ runId, title }: { runId: string; title: string }) {
     );
   }
 
+  const request = cleanTaskRequest(title);
+  const shortTitle = shortTaskTitle(title);
   return (
     <article
-      aria-label={`Task: ${title}`}
+      aria-label={request ? `Task: ${request}` : "Task"}
       data-testid="task-card"
       data-run-id={runId}
       className="bg-surface flex flex-col gap-3 rounded-xl border p-4 shadow-xs"
     >
       <header className="flex items-start justify-between gap-3">
-        <h3 className="flex min-w-0 items-start gap-2 text-sm font-medium">
-          <ListChecks className="text-muted-foreground mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span className="line-clamp-2">{title || "Task"}</span>
+        <h3
+          className="flex min-w-0 items-center gap-2 text-sm"
+          title={request && request !== shortTitle ? request : undefined}
+          data-testid="task-title"
+        >
+          <ListChecks className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
+          <span className="shrink-0 font-medium">Task</span>
+          {shortTitle ? (
+            <span className="text-muted-foreground min-w-0 truncate">
+              <span aria-hidden="true">· </span>
+              {shortTitle}
+            </span>
+          ) : null}
         </h3>
         <Link
           href={`/delegate/runs/${runId}` as Route}

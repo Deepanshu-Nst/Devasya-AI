@@ -28,7 +28,8 @@ export function Topbar() {
       >
         <Search className="size-4" aria-hidden="true" />
         <span className="flex-1 text-left">Search or jump to…</span>
-        <Kbd>{isApple ? "⌘K" : "Ctrl K"}</Kbd>
+        {/* Touch screens have no keyboard shortcut to show. */}
+        <Kbd className="hidden sm:inline-flex">{isApple ? "⌘K" : "Ctrl K"}</Kbd>
       </button>
       <div className="ml-auto flex items-center gap-2">
         <WorkspaceName />

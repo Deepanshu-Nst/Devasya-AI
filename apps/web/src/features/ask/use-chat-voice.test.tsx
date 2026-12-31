@@ -12,6 +12,8 @@ const talk = vi.hoisted(() => ({
     stop: vi.fn(),
     interrupt: vi.fn(),
     getSnapshot: vi.fn(),
+    answerUtterance: vi.fn(),
+    acknowledge: vi.fn(),
   },
 }));
 vi.mock("../talk/use-talk-session", () => ({
@@ -21,7 +23,12 @@ vi.mock("../workspace/use-workspace", () => ({
   useWorkspaceScope: () => ({ userId: "u", workspaceId: "w", role: "editor" }),
 }));
 
-import { MIC_BLOCKED, useChatVoice, voiceProblemText } from "./use-chat-voice";
+import {
+  MIC_BLOCKED,
+  useChatVoice,
+  voiceProblemText,
+  type VoiceActionHandler,
+} from "./use-chat-voice";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
 const C2 = "22222222-2222-4222-8222-222222222222";
@@ -39,19 +46,46 @@ function turn(id: number, status: TurnView["status"], conversationId: string | n
   };
 }
 
-function setup(conversationId: string | null) {
+const LAST_ANSWER = "RL trains agents with rewards.";
+
+function setup(
+  conversationId: string | null,
+  onAction: VoiceActionHandler = () => Promise.resolve("saved"),
+) {
   const client = new QueryClient();
   const invalidate = vi.spyOn(client, "invalidateQueries");
   const onConversation = vi.fn();
+  const onUnconfirmed = vi.fn();
+  const action = vi.fn(onAction);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
   const hook = renderHook(
     ({ id }: { id: string | null }) =>
-      useChatVoice({ workspaceId: "w", conversationId: id, onConversation }),
+      useChatVoice({
+        workspaceId: "w",
+        conversationId: id,
+        onConversation,
+        lastAnswer: LAST_ANSWER,
+        onAction: action,
+        onUnconfirmed,
+      }),
     { wrapper, initialProps: { id: conversationId } },
   );
-  return { hook, invalidate, onConversation };
+  return { hook, invalidate, onConversation, onAction: action, onUnconfirmed };
+}
+
+/** Adds final transcripts to the live session state and re-renders. */
+async function hear(
+  hook: { rerender: (props: { id: string | null }) => void },
+  utterances: Record<string, string>,
+) {
+  talk.state = {
+    ...talk.state,
+    status: "live",
+    utterances: { ...talk.state.utterances, ...utterances },
+  };
+  await act(async () => hook.rerender({ id: C1 }));
 }
 
 beforeEach(() => {
@@ -68,7 +102,149 @@ describe("useChatVoice", () => {
       mode: "ask",
       voice: null,
       conversationId: C1,
+      clientRouting: true,
     });
+  });
+
+  it("answers spoken questions right away, once each", async () => {
+    const { hook, onAction } = setup(C1);
+    await hear(hook, { u1: "what is RL" });
+    await hear(hook, { u2: "how does it work?" });
+    expect(talk.controller.answerUtterance).toHaveBeenCalledTimes(2);
+    expect(talk.controller.answerUtterance).toHaveBeenNthCalledWith(1, "u1", "what is RL");
+    expect(onAction).not.toHaveBeenCalled();
+    expect(hook.result.current.pending).toBeNull();
+  });
+
+  it("never saves or starts a task from speech alone: it waits for a confirm", async () => {
+    const { hook, onAction } = setup(C1);
+    await hear(hook, { u1: "save this as a page" });
+    expect(onAction).not.toHaveBeenCalled();
+    expect(talk.controller.answerUtterance).not.toHaveBeenCalled();
+    expect(hook.result.current.pending).toEqual({
+      utteranceId: "u1",
+      transcript: "save this as a page",
+    });
+    expect(talk.controller.acknowledge).toHaveBeenCalledWith("u1", "confirm_on_screen");
+
+    await act(async () => hook.result.current.confirm("save this as a page"));
+    expect(onAction).toHaveBeenCalledWith(
+      { kind: "capture", content: LAST_ANSWER, useLastAnswer: true },
+      "save this as a page",
+      "save this as a page",
+    );
+    expect(talk.controller.acknowledge).toHaveBeenLastCalledWith("u1", "saved");
+    expect(hook.result.current.pending).toBeNull();
+  });
+
+  it("routes the corrected text again and keeps what was heard", async () => {
+    const { hook, onAction } = setup(C1, () => Promise.resolve("task_started"));
+    await hear(hook, { u1: "save: call Ana on fried egg" });
+    await act(async () => hook.result.current.confirm("Create a page for Ana's Friday call"));
+    expect(onAction).toHaveBeenCalledWith(
+      { kind: "task", request: "Create a page for Ana's Friday call" },
+      "Create a page for Ana's Friday call",
+      "save: call Ana on fried egg",
+    );
+    expect(talk.controller.acknowledge).toHaveBeenLastCalledWith("u1", "task_started");
+  });
+
+  it("answers a correction that now reads like a question", async () => {
+    const { hook, onAction } = setup(C1);
+    await hear(hook, { u1: "delete my notes about pricing" });
+    await act(async () => hook.result.current.confirm("what are my notes about pricing?"));
+    expect(onAction).not.toHaveBeenCalled();
+    expect(talk.controller.answerUtterance).toHaveBeenCalledWith(
+      "u1",
+      "what are my notes about pricing?",
+    );
+  });
+
+  it("'Just answer it' sends the corrected text to the answer pipeline", async () => {
+    talk.controller.getSnapshot.mockImplementation(() => ({ ...talk.state, currentTurnId: 3 }));
+    const { hook, onAction } = setup(C1);
+    await hear(hook, { u1: "remember that time we went to Goa" });
+    expect(hook.result.current.pending).toBeNull(); // a question, answered directly
+    await hear(hook, { u2: "save this as a page" });
+    act(() => hook.result.current.answerInstead("  explain this answer  "));
+    // The spoken prompt is still playing: it is stopped before the answer starts.
+    expect(talk.controller.interrupt).toHaveBeenCalled();
+    expect(talk.controller.answerUtterance).toHaveBeenLastCalledWith("u2", "explain this answer");
+    expect(onAction).not.toHaveBeenCalled();
+    expect(hook.result.current.pending).toBeNull();
+  });
+
+  it("cancel does nothing and says so", async () => {
+    const { hook, onAction } = setup(C1);
+    await hear(hook, { u1: "delete my notes about pricing" });
+    act(() => hook.result.current.cancel());
+    expect(talk.controller.acknowledge).toHaveBeenLastCalledWith("u1", "cancelled");
+    expect(onAction).not.toHaveBeenCalled();
+    expect(hook.result.current.pending).toBeNull();
+  });
+
+  it("acknowledges a failure when the action throws", async () => {
+    const { hook } = setup(C1, () => Promise.reject(new Error("boom")));
+    await hear(hook, { u1: "save: x" });
+    await act(async () => hook.result.current.confirm("save: x"));
+    expect(talk.controller.acknowledge).toHaveBeenLastCalledWith("u1", "failed");
+    expect(talk.controller.answerUtterance).not.toHaveBeenCalled();
+  });
+
+  describe("speaking again while a confirmation is pending (the session never waits)", () => {
+    it("a spoken 'cancel' cancels it", async () => {
+      const { hook, onAction } = setup(C1);
+      await hear(hook, { u1: "save this as a page" });
+      await hear(hook, { u2: "Never mind." });
+      expect(hook.result.current.pending).toBeNull();
+      expect(talk.controller.acknowledge).toHaveBeenLastCalledWith("u2", "cancelled");
+      expect(talk.controller.answerUtterance).not.toHaveBeenCalled();
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    it("a spoken 'yes' is not a confirm: it is asked to confirm on screen", async () => {
+      const { hook, onAction } = setup(C1);
+      await hear(hook, { u1: "delete my notes about pricing" });
+      await hear(hook, { u2: "Yes." });
+      expect(hook.result.current.pending?.utteranceId).toBe("u1");
+      expect(talk.controller.acknowledge).toHaveBeenLastCalledWith("u2", "confirm_on_screen");
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    it("a question is answered and the pending item stays", async () => {
+      const { hook } = setup(C1);
+      await hear(hook, { u1: "save this as a page" });
+      await hear(hook, { u2: "what is RL" });
+      expect(talk.controller.answerUtterance).toHaveBeenCalledWith("u2", "what is RL");
+      expect(hook.result.current.pending?.utteranceId).toBe("u1");
+    });
+
+    it("another save or task replaces it", async () => {
+      const { hook, onAction } = setup(C1);
+      await hear(hook, { u1: "save this as a page" });
+      await hear(hook, { u2: "Create a page for the Q3 offsite" });
+      expect(hook.result.current.pending).toEqual({
+        utteranceId: "u2",
+        transcript: "Create a page for the Q3 offsite",
+      });
+      expect(onAction).not.toHaveBeenCalled();
+    });
+
+    it("'no' with no pending item is just a message", async () => {
+      const { hook } = setup(C1);
+      await hear(hook, { u1: "no" });
+      expect(talk.controller.answerUtterance).toHaveBeenCalledWith("u1", "no");
+    });
+  });
+
+  it("hands an unconfirmed item to the draft when the session ends", async () => {
+    const { hook, onUnconfirmed, onAction } = setup(C1);
+    await hear(hook, { u1: "save: call Ana" });
+    talk.state = { ...talk.state, status: "idle" };
+    await act(async () => hook.rerender({ id: C1 }));
+    expect(hook.result.current.pending).toBeNull();
+    expect(onUnconfirmed).toHaveBeenCalledWith("save: call Ana");
+    expect(onAction).not.toHaveBeenCalled();
   });
 
   it("re-reads the thread after each finished turn and opens a new conversation once", () => {

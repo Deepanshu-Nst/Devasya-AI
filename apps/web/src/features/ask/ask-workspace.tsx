@@ -29,7 +29,8 @@ import type { StreamState } from "./stream-state";
 import { Thread } from "./thread";
 import { ASK_MAX_QUESTION_CHARS, useAskController } from "./use-ask-controller";
 import { actionBlocker, useChatActions } from "./use-chat-actions";
-import { useChatVoice } from "./use-chat-voice";
+import { NOTHING_TO_SAVE } from "./route-message";
+import { useChatVoice, type VoiceActionHandler } from "./use-chat-voice";
 import { useConversation } from "./use-conversations";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -198,7 +199,6 @@ function ChatSurface({
   const caps = capabilities.data;
   const detail = useConversation(conversationId);
   const actions = useChatActions({ conversationId, capabilities: caps, onConversation: goTo });
-  const voice = useChatVoice({ workspaceId, conversationId, onConversation: goTo });
   const [draft, setDraft] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const hour = useLocalHour();
@@ -224,6 +224,31 @@ function ChatSurface({
     if (state.phase !== "idle" && state.phase !== "streaming") reset();
   };
 
+  /**
+   * A spoken save or task the user confirmed on screen (routed by `useChatVoice` with the
+   * same `interpretMessage` as typed text). The heard words are kept when they were corrected.
+   */
+  const onVoiceAction: VoiceActionHandler = async (route, text, original) => {
+    clearSettledStream();
+    const heard = original.trim() !== text.trim() ? original : undefined;
+    if (route.kind === "capture") {
+      if (!route.content) {
+        actions.setError(NOTHING_TO_SAVE);
+        return "failed";
+      }
+      return (await actions.saveText(route.content, text, heard)) ? "saved" : "failed";
+    }
+    return (await actions.startTask(text, route.request, heard)) ? "task_started" : "failed";
+  };
+  const voice = useChatVoice({
+    workspaceId,
+    conversationId,
+    onConversation: goTo,
+    lastAnswer,
+    onAction: onVoiceAction,
+    onUnconfirmed: (transcript) => setDraft((current) => (current.trim() ? current : transcript)),
+  });
+
   const composerVoice: ComposerVoice = {
     available: caps ? caps.voice.available : capabilities.isError ? false : null,
     reason: caps?.voice.reason ?? null,
@@ -233,6 +258,15 @@ function ChatSurface({
     start: voice.start,
     end: voice.end,
     stopSpeaking: voice.stopSpeaking,
+    confirmation: voice.pending
+      ? {
+          utteranceId: voice.pending.utteranceId,
+          transcript: voice.pending.transcript,
+          confirm: voice.confirm,
+          answerInstead: voice.answerInstead,
+          cancel: voice.cancel,
+        }
+      : null,
   };
 
   const composer = (

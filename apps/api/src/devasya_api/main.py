@@ -125,6 +125,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 warmup.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await warmup
+            watcher = getattr(app.state, "voice_access_watcher", None)
+            if watcher is not None:
+                await watcher.stop()
+                app.state.voice_access_watcher = None
             voice = getattr(app.state, "voice_providers", None)
             if voice is not None:
                 await voice.aclose()

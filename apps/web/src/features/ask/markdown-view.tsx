@@ -16,6 +16,8 @@ function renderInline(nodes: Inline[], ctx: Context): ReactNode[] {
     switch (node.type) {
       case "text":
         return node.text;
+      case "break":
+        return <br key={index} />;
       case "code":
         return (
           <code key={index} className="bg-muted rounded px-1 py-0.5 font-mono text-[0.85em]">
@@ -112,6 +114,39 @@ function renderBlock(block: Block, ctx: Context, key: number): ReactNode {
       );
     case "list":
       return renderList(block, ctx, key);
+    case "rule":
+      return <hr key={key} className="border-border" />;
+    case "table":
+      return (
+        <div key={key} className="overflow-x-auto" data-testid="answer-table">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr>
+                {block.header.map((cell, index) => (
+                  <th
+                    key={index}
+                    scope="col"
+                    className="border-b px-2 py-1.5 align-bottom font-medium"
+                  >
+                    {renderInline(cell, ctx)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="border-b last:border-b-0">
+                  {row.map((cell, index) => (
+                    <td key={index} className="px-2 py-1.5 align-top">
+                      {renderInline(cell, ctx)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
   }
 }
 

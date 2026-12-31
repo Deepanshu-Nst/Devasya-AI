@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_TASK_CHARS } from "../delegate/messages";
-import { isTaskWording, routeMessage, withConversationContext } from "./route-message";
+import {
+  interpretMessage,
+  isDestructiveTask,
+  isTaskWording,
+  matchVoiceReply,
+  routeMessage,
+  withConversationContext,
+} from "./route-message";
 
 const none = { lastAnswer: null };
 const answered = { lastAnswer: "Reinforcement learning trains an agent with rewards." };
@@ -198,4 +205,173 @@ describe("withConversationContext", () => {
     const request = `Update this page ${"y".repeat(MAX_TASK_CHARS - 20)}`;
     expect(withConversationContext(request, "answer")).toBe(request);
   });
+});
+
+/**
+ * M10 routing review: one row per entry of the table in
+ * docs/milestones/M10_INTENT_ROUTING_REVIEW.md (text, expected route, why).
+ */
+describe("routeMessage: M10 review table", () => {
+  const rows: [string, "ask" | "capture" | "task", string][] = [
+    ["Remember that time we went to Goa?", "ask", "reminiscing question (was a save)"],
+    ["Remember that time we went to Goa", "ask", "reminiscing without '?' (was a save)"],
+    ["Remember that the launch is Friday?", "ask", "a question (was a save)"],
+    ["Remember that I prefer short answers", "capture", "a fact to keep"],
+    ["Note that this is wrong", "ask", "a remark on the answer (was a save)"],
+    ["Note that the vendor changed", "ask", "a remark; 'note: …' saves"],
+    ["Save me a seat", "ask", "no save wording"],
+    ["Save the date: May 3", "ask", "idiom; known miss, '/save' works"],
+    ["Create a list of 5 ideas", "ask", "an answer (was a task)"],
+    ["Add 2 and 3", "ask", "arithmetic"],
+    ["Update me on the project page", "ask", "asks for information (was a task)"],
+    ["Write a poem", "ask", "creative writing"],
+    ["Write a note to my landlord", "ask", "drafting a message (was a task)"],
+    ["Write a summary of my notes on pricing", "ask", "summary as an answer"],
+    ["Write a document about climate change", "ask", "an answer; '/task' for a page"],
+    ["Write a page about our pricing", "task", "creates a page"],
+    ["Create a note about the offsite", "task", "creates a page"],
+    ["Compare Python and Go", "ask", "no output requested"],
+    ["Investigate churn and write a summary", "task", "research task (ambiguous, kept)"],
+    ["Delete my notes about pricing", "task", "destructive: typed confirm"],
+    ["Delete old notes about pricing", "ask", "no 'my/the': known miss"],
+    ["Delete this", "ask", "nothing in the workspace named"],
+    ["Clear my notes", "task", "destructive: typed confirm"],
+    ["Edit the list", "ask", "'the list' is usually the answer"],
+    ["Remove duplicates from this list", "ask", "the answer's list"],
+    [
+      "Remove the old section from the plan page",
+      "task",
+      "'remove' is an edit verb (was an answer)",
+    ],
+    ["Move on to the next section", "ask", "phrasal 'move on' (was a task)"],
+    ["What did I save about pricing?", "ask", "a question about saved pages"],
+    ["Can you update the project page?", "ask", "polite question: known miss, conservative"],
+    ["Save this to the project page", "task", "edits an existing page (was an answer)"],
+    ["save this as a page.", "capture", "voice: trailing period"],
+    ["um, save this as a page…", "capture", "voice: filler and ellipsis (was an answer)"],
+    ["Okay so, save this as a page", "capture", "voice: fillers"],
+    ["SAVE THIS AS A PAGE", "capture", "voice: capitals"],
+    ["Save this, as a page.", "capture", "voice: comma (was an answer)"],
+    ["Can you save this as a page?", "capture", "polite save (was an answer)"],
+    ["Hey Devasya, note: call Ana", "capture", "voice: wake word"],
+    ["Note to self: buy milk", "capture", "idiom (was an answer)"],
+    ["Note this down", "capture", "idiom (was an answer)"],
+    ["Add a note: call the vendor", "capture", "a save (was an answer)"],
+  ];
+  it.each(rows)("%s -> %s (%s)", (text, kind) => {
+    expect(routeMessage(text, answered).kind).toBe(kind);
+  });
+
+  it("extracts the right content for the fixed save forms", () => {
+    expect(routeMessage("Note to self: buy milk", none)).toEqual({
+      kind: "capture",
+      content: "buy milk",
+      useLastAnswer: false,
+    });
+    expect(routeMessage("Hey Devasya, note: call Ana", none)).toMatchObject({
+      content: "call Ana",
+    });
+    expect(routeMessage("Add a note: call the vendor", none)).toMatchObject({
+      content: "call the vendor",
+    });
+    expect(routeMessage("Remember that I prefer short answers", none)).toMatchObject({
+      content: "I prefer short answers",
+    });
+    for (const text of ["um, save this as a page…", "Save this, as a page.", "Note this down"]) {
+      expect(routeMessage(text, answered)).toEqual({
+        kind: "capture",
+        content: answered.lastAnswer,
+        useLastAnswer: true,
+      });
+    }
+  });
+
+  it("keeps the user's own words as the question and the task request", () => {
+    expect(routeMessage("Um, what is RL?", none)).toEqual({
+      kind: "ask",
+      question: "Um, what is RL?",
+    });
+    expect(routeMessage("Okay, delete my notes about pricing", none)).toEqual({
+      kind: "task",
+      request: "Okay, delete my notes about pricing",
+    });
+  });
+});
+
+describe("interpretMessage", () => {
+  it("is routeMessage plus the confirmation rule", () => {
+    for (const text of ["What is RL?", "save: tea", "Create a page for Q3", "Delete my notes"]) {
+      expect(interpretMessage(text, answered, "typed").route).toEqual(routeMessage(text, answered));
+      expect(interpretMessage(text, answered, "voice").route).toEqual(routeMessage(text, answered));
+    }
+  });
+
+  it("asks typed destructive tasks for a confirm, never typed saves or other tasks", () => {
+    expect(interpretMessage("Delete my notes about pricing", none, "typed").confirm).toBe(
+      "destructive",
+    );
+    expect(interpretMessage("Rename the Atlas page to Atlas launch", none, "typed").confirm).toBe(
+      "destructive",
+    );
+    expect(interpretMessage("Create a page for the Q3 offsite", none, "typed").confirm).toBe(
+      "none",
+    );
+    expect(interpretMessage("save: tea", none, "typed").confirm).toBe("none");
+    expect(interpretMessage("What is RL?", none, "typed").confirm).toBe("none");
+  });
+
+  it("asks every spoken save or task for a confirm, never a spoken question", () => {
+    expect(interpretMessage("save this as a page", answered, "voice").confirm).toBe("voice");
+    expect(interpretMessage("Create a page for the Q3 offsite", none, "voice").confirm).toBe(
+      "voice",
+    );
+    expect(interpretMessage("what is RL", none, "voice").confirm).toBe("none");
+  });
+});
+
+describe("isDestructiveTask", () => {
+  it.each([
+    "Delete the old notes about pricing",
+    "remove the risks section from the plan page",
+    "Archive my old pages",
+    "Merge the two roadmap pages",
+    "Split the plan doc into two pages",
+    "Move the Atlas notes into the project page",
+    "rename the Atlas page",
+    "Overwrite the plan page with this",
+    "Replace the intro of the onboarding doc",
+    "Clear my shopping list",
+    "Reorganize my workspace by project",
+    "Update the page and erase the old dates",
+  ])("%s", (text) => {
+    expect(isDestructiveTask(text)).toBe(true);
+  });
+
+  it.each([
+    "Create a page for the Q3 offsite",
+    "Add milk to my shopping list",
+    "Update the project page with these findings.",
+    "Fix the typos in the onboarding document",
+    "Draft a section on risks in the plan doc",
+  ])("%s is not destructive", (text) => {
+    expect(isDestructiveTask(text)).toBe(false);
+  });
+});
+
+describe("matchVoiceReply", () => {
+  it.each(["no", "Cancel.", "never mind", "Nevermind!", "um, cancel that", "Don't do it"])(
+    "%s cancels",
+    (text) => {
+      expect(matchVoiceReply(text)).toBe("cancel");
+    },
+  );
+  it.each(["Yes.", "yeah", "Go ahead", "okay", "Do it!", "save it"])("%s confirms", (text) => {
+    expect(matchVoiceReply(text)).toBe("confirm");
+  });
+  it.each(["no idea what RL is", "yes and also delete my notes", "what is RL", ""])(
+    "%s is neither",
+    (text) => {
+      expect(matchVoiceReply(text)).toBeNull();
+    },
+  );
 });

@@ -18,6 +18,12 @@ import { routeTask } from "../workflows/route-task";
 import { canEditRole, useWorkspaceScope } from "../workspace/use-workspace";
 
 export const VIEWER_REASON = "You have view-only access to this workspace.";
+/**
+ * Viewers may start tasks, but those tasks are read-only: the server never offers a viewer's
+ * task any tool that proposes changes, and only editors can approve one (G3).
+ */
+export const VIEWER_TASK_NOTE =
+  "View-only access: Devasya can look things up and answer, but won't propose changes.";
 /** The server keeps at most this much of the user's words for an action line. */
 const MAX_ACTION_TEXT = 2000;
 const NOT_RECORDED = "It was done, but couldn't be added to this conversation.";
@@ -46,13 +52,16 @@ export function taskErrorMessage(error: unknown, capabilities?: Capabilities): s
   return delegateErrorMessage(error);
 }
 
-/** Why the user can't save pages or start tasks here, or null when they can. */
+/**
+ * Why the user can't save pages or start tasks here, or null when they can. Viewers can't
+ * save pages; they can start tasks, which stay read-only (see VIEWER_TASK_NOTE).
+ */
 export function actionBlocker(
   kind: "capture" | "delegate",
   role: "owner" | "editor" | "viewer" | null,
   capabilities: Capabilities | undefined,
 ): string | null {
-  if (role !== null && !canEditRole(role)) return VIEWER_REASON;
+  if (kind === "capture" && role !== null && !canEditRole(role)) return VIEWER_REASON;
   const capability = capabilities?.[kind];
   // Unknown (still loading) never blocks: the server still rejects what it can't do.
   if (!capability || capability.available) return null;
@@ -107,6 +116,7 @@ export function useChatActions({
         const result = await recordConversationAction(scope.workspaceId, {
           ...input,
           text: clipText(input.text),
+          ...(input.originalText ? { originalText: clipText(input.originalText) } : {}),
         });
         await refresh(result.conversation_id);
         if (result.conversation_id !== conversationId) onConversation(result.conversation_id);
@@ -122,7 +132,7 @@ export function useChatActions({
   const role = scope?.role ?? null;
 
   const saveCapture = useCallback(
-    async (input: CaptureInput, text: string): Promise<boolean> => {
+    async (input: CaptureInput, text: string, originalText?: string): Promise<boolean> => {
       setError(null);
       const blocked = actionBlocker("capture", role, capabilities);
       if (blocked) {
@@ -132,7 +142,13 @@ export function useChatActions({
       setPending(true);
       try {
         const result = await capture.mutateAsync(input);
-        await record({ conversationId, text, action: "capture", pageId: result.page_id });
+        await record({
+          conversationId,
+          text,
+          action: "capture",
+          pageId: result.page_id,
+          ...(originalText ? { originalText } : {}),
+        });
         return true;
       } catch (cause) {
         setError(captureErrorMessage(cause));
@@ -144,10 +160,13 @@ export function useChatActions({
     [role, capabilities, capture, record, conversationId],
   );
 
-  /** Saves typed text (or the last answer) as a page. */
+  /**
+   * Saves typed text (or the last answer) as a page. `originalText` is what speech
+   * recognition heard when the user corrected it before confirming.
+   */
   const saveText = useCallback(
-    (content: string, text: string) =>
-      saveCapture({ content, format: formatForText(content), source: "note" }, text),
+    (content: string, text: string, originalText?: string) =>
+      saveCapture({ content, format: formatForText(content), source: "note" }, text, originalText),
     [saveCapture],
   );
 
@@ -175,9 +194,12 @@ export function useChatActions({
     [saveCapture],
   );
 
-  /** Starts a task; `text` is what the user typed, `request` may carry quoted context. */
+  /**
+   * Starts a task; `text` is what the user typed (or confirmed), `request` may carry quoted
+   * context, `originalText` is what speech recognition heard if the user corrected it.
+   */
   const startTask = useCallback(
-    async (text: string, request: string): Promise<boolean> => {
+    async (text: string, request: string, originalText?: string): Promise<boolean> => {
       setError(null);
       const blocked = actionBlocker("delegate", role, capabilities);
       if (blocked) {
@@ -200,7 +222,13 @@ export function useChatActions({
           conversationId,
         });
         runKey.current = null;
-        await record({ conversationId, text, action: "task", runId: run.id });
+        await record({
+          conversationId,
+          text,
+          action: "task",
+          runId: run.id,
+          ...(originalText ? { originalText } : {}),
+        });
         return true;
       } catch (cause) {
         setError(taskErrorMessage(cause, capabilities));

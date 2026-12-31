@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import {
   approveChangeset,
@@ -97,4 +98,20 @@ export function invalidateAfterDecision(
   ]) {
     void queryClient.invalidateQueries({ queryKey });
   }
+}
+
+/**
+ * Re-reads the changesets whenever `status` changes (a run starting or stopping to wait for
+ * review), so the pending badge, the Review page and the landing list don't wait for a
+ * reload or their stale time.
+ */
+export function useRefreshChangesetsOn(status: string | undefined): void {
+  const scope = useWorkspaceScope();
+  const queryClient = useQueryClient();
+  const userId = scope?.userId;
+  const workspaceId = scope?.workspaceId;
+  useEffect(() => {
+    if (!userId || !workspaceId || status === undefined) return;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.changesets(userId, workspaceId) });
+  }, [status, userId, workspaceId, queryClient]);
 }

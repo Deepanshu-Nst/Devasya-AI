@@ -40,6 +40,7 @@ const END_REASON_TEXT: Record<string, string> = {
   idle_timeout: "The session ended because nobody spoke for a while.",
   session_timeout: "The session reached its maximum length.",
   token_expired: "Your sign-in expired. Reload the page and start again.",
+  access_revoked: "You no longer have access to this workspace.",
 };
 
 export function endReasonText(reason: string | null): string | null {

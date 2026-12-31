@@ -405,3 +405,39 @@ async def test_barge_in_does_not_cancel_the_run_but_cancel_does(dg: DelegateEnv)
     assert await dg.run_status(run_id) == "cancelled"
     # the proposed changeset stays pending for the user to decide
     assert await dg.status(client.of("changeset.pending")[0]["changeset_id"]) == "awaiting_approval"
+
+
+async def test_viewer_voice_task_is_read_only(dg: DelegateEnv) -> None:
+    """G3: a viewer's spoken task runs, but it can never propose or apply a change."""
+    dg.script(["Viewer note"])
+    viewer = dg.world.viewer
+    client, _session = await dg.open(viewer, say=["add a note to the roadmap", "yes"])
+    await client.utter(realtime=False)
+    await client.until(lambda: bool(client.of("agent.run")), timeout=40)
+    run_id = client.of("agent.run")[0]["run_id"]
+    status = ""
+    for _ in range(300):
+        async with dg.voice.app.state.session_factory() as s, s.begin():
+            await s.execute(
+                text("SELECT set_config('app.user_id', :u, true)"), {"u": str(viewer.user_id)}
+            )
+            status = str(
+                (
+                    await s.execute(
+                        text("SELECT status FROM agent_runs WHERE id = :i"), {"i": run_id}
+                    )
+                ).scalar_one()
+            )
+        if status in ("completed", "failed", "cancelled"):
+            break
+        await asyncio.sleep(0.1)
+    assert status in ("completed", "failed")
+    assert not client.of("changeset.pending")
+    assert dg.docs.apply_calls == 0
+    # The write tool was never offered to the viewer's task; asking for it anyway is refused.
+    first_prompt = "\n".join(m.content for m in dg.llm.calls[0][1])
+    assert "append_to_page" not in first_prompt
+    assert "unknown tool 'append_to_page'" in dg.llm.prompt_text
+    r = await dg.api.get(viewer, f"/workspaces/{dg.world.ws_a}/changesets")
+    assert r.status_code == 200
+    assert r.json()["items"] == []

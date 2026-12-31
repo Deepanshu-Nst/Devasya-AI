@@ -68,6 +68,7 @@ async def record_conversation_action(
         workspace_id=workspace_id,
         conversation_id=body.conversation_id,
         text=body.text,
+        original_text=body.original_text,
         action=body.action,
         page_id=body.page_id,
         run_id=body.run_id,

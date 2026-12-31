@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 import { newSignedInSession, signInAs, testUserInfo, uniqueTitle } from "./support/auth";
+import { sendMessage, startTask } from "./support/chat";
 
 // Identities come from the SIMULATED OAuth chooser (mock auth server), not from Google.
 // Members API, invitations, e-mail verification (mock GET /auth/v1/user), the editor, Yjs
@@ -194,6 +195,35 @@ test.describe("Workspace sharing", () => {
     await page.reload();
     await expect(editorRoot(page)).toHaveAttribute("data-editable", "false", { timeout: 20_000 });
     await expect(editorRoot(page)).toContainText(ownerLine);
+  });
+
+  test("a viewer can ask and run read-only tasks but cannot save pages (G3)", async () => {
+    if (!guest) throw new Error("previous step did not run");
+    const page = guest.page;
+    await page.goto("/ask");
+    await expect(page.getByTestId("workspace-name")).toHaveText(workspaceName);
+    // Saving a page is refused in plain words, and nothing is written.
+    const note = `Viewer note ${Date.now().toString(36)}`;
+    await sendMessage(page, `save: ${note}`, "capture");
+    await expect(page.getByTestId("composer-error")).toHaveText(
+      "You have view-only access to this workspace.",
+    );
+    await manage.goto("/pages");
+    await expect(manage.getByText(note)).toHaveCount(0);
+    // A task starts, says it is read-only and never offers Approve.
+    // The task asks for a change; the server never offers a viewer's task a proposing tool.
+    const pageId = pagePath.split("/").pop() ?? "";
+    const { card } = await startTask(
+      page,
+      `Update the Shared page with a follow-up. [[agent:append ${pageId} | - [ ] viewer item]]`,
+    );
+    await expect(card.getByTestId("task-read-only")).toContainText("won't propose changes");
+    await expect(card.getByTestId("task-status")).toHaveAttribute("data-phase", /done|failed/, {
+      timeout: 60_000,
+    });
+    await expect(card.getByTestId("task-approve")).toHaveCount(0);
+    await page.goto(pagePath);
+    await expect(editorRoot(page)).not.toContainText("viewer item");
   });
 
   test("removing a member revokes access to the workspace", async () => {

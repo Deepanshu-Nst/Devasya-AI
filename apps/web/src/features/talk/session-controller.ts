@@ -10,7 +10,7 @@ import {
   type InputMode,
 } from "./gate";
 import { PlaybackQueue } from "./playback";
-import { parseServerMessage, type ClientMessage } from "./protocol";
+import { parseServerMessage, type ClientMessage, type VoiceAckOutcome } from "./protocol";
 import { registerVoiceSession } from "./session-registry";
 import {
   INITIAL_TALK_STATE,
@@ -47,6 +47,11 @@ interface StartOptions {
    * of an earlier session (the standalone behaviour); `null` starts a new one.
    */
   conversationId?: string | null;
+  /**
+   * The chat routes each final transcript itself (answer, save, task) through
+   * `routeTranscript`/`acknowledge`; the server never auto-submits.
+   */
+  clientRouting?: boolean;
 }
 
 const READY_TIMEOUT_MS = 8000;
@@ -77,6 +82,7 @@ export class VoiceSessionController {
   private readonly listeners = new Set<() => void>();
   private generation = 0;
   private voice: string | null = null;
+  private clientRouting = false;
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
   private node: AudioWorkletNode | null = null;
@@ -115,6 +121,7 @@ export class VoiceSessionController {
     if (this.state.status !== "idle") return;
     const generation = ++this.generation;
     this.voice = options.voice;
+    this.clientRouting = options.clientRouting ?? false;
     this.dispatch({ type: "reset-session" });
     this.dispatch({ type: "mode", mode: options.mode });
     if (options.conversationId !== undefined) {
@@ -333,6 +340,7 @@ export class VoiceSessionController {
       hands_free: this.state.inputMode === "hands-free",
       mode: this.state.mode,
       ...(this.voice ? { voice: this.voice } : {}),
+      ...(this.clientRouting ? { client_routing: true } : {}),
     });
   }
 
@@ -527,6 +535,18 @@ export class VoiceSessionController {
       mode: this.state.mode,
     });
     this.dispatch({ type: "draft-sent", utteranceId, text: trimmed });
+  }
+
+  /** Client routing: answer this final transcript through the voice Ask pipeline. */
+  answerUtterance(utteranceId: string, text: string): void {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    this.sendJson({ type: "turn.submit", utterance_id: utteranceId, text: trimmed, mode: "ask" });
+  }
+
+  /** Client routing: the chat handled the transcript; the server speaks a short confirmation. */
+  acknowledge(utteranceId: string, outcome: VoiceAckOutcome): void {
+    this.sendJson({ type: "turn.ack", utterance_id: utteranceId, outcome });
   }
 
   editDraft(text: string): void {

@@ -24,6 +24,14 @@ const llmUrl = `http://127.0.0.1:${LLM_PORT}`;
 // Fixed id of mock user "a" so the API can allow-list it for the evaluation dashboard.
 const EVAL_USER_A_ID = "0a0a0a0a-1111-4222-8333-a0a0a0a0a0a0";
 const reuse = process.env.E2E_REUSE_SERVERS === "1";
+/**
+ * Extra Chromium flags, space-separated, e.g. E2E_CHROMIUM_ARGS="--single-process" where a
+ * restricted environment (an agent sandbox) can't start Chromium's renderer processes.
+ * Empty by default. e2e/support/voice-audio.ts applies the same flags to its own launches.
+ */
+function extraChromiumArgs(): string[] {
+  return (process.env.E2E_CHROMIUM_ARGS ?? "").split(/\s+/).filter(Boolean);
+}
 
 // ISOLATION (M9). The suite never touches the shared development database or Redis DB 0:
 // it runs on the dedicated database `devasya_e2e` (created/migrated by scripts/e2e-db.sh,
@@ -110,7 +118,12 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: webUrl, trace: "on-first-retry" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: extraChromiumArgs() } },
+    },
+  ],
   webServer: [
     {
       name: "mock-auth (simulated Supabase Auth)",

@@ -137,3 +137,10 @@
   --bn-border-radius: var(--radius);
   background: transparent;
 }
+
+/* M10: BlockNote paints its own editor surface (white in light mode), which showed as a
+   box that started at the title's edge while the text sat 54px in (room for the block
+   handle). The page background shows through instead. */
+.editor.editor :global(.bn-editor) {
+  background: transparent;
+}

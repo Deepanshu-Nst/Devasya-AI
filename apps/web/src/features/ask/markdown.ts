@@ -1,8 +1,9 @@
 /**
  * A deliberately small Markdown subset for model answers: headings, paragraphs, bullet and
- * numbered lists (nested by indentation), block quotes, fenced code, bold, italic, inline
- * code, http(s) links and `[S1]` citation markers. Raw HTML is never interpreted: it stays
- * literal text. The output is a plain AST that React renders without innerHTML.
+ * numbered lists (nested by indentation), block quotes, fenced code, GFM tables, horizontal
+ * rules, bold, italic, inline code, http(s) links and `[S1]` citation markers. Raw HTML is
+ * never interpreted: it stays literal text, except `<br>` inside a table cell, which models
+ * use for line breaks there and which becomes a line break node. The output is a plain AST that React renders without innerHTML.
  */
 export type Inline =
   | { type: "text"; text: string }
@@ -10,7 +11,8 @@ export type Inline =
   | { type: "strong"; children: Inline[] }
   | { type: "em"; children: Inline[] }
   | { type: "link"; href: string; children: Inline[] }
-  | { type: "cite"; refs: string[] };
+  | { type: "cite"; refs: string[] }
+  | { type: "break" };
 
 export interface ListItem {
   inline: Inline[];
@@ -26,6 +28,8 @@ export type Block =
   | { type: "paragraph"; inline: Inline[] }
   | { type: "code"; lang: string; text: string }
   | { type: "quote"; blocks: Block[] }
+  | { type: "table"; header: Inline[][]; rows: Inline[][][] }
+  | { type: "rule" }
   | ListNode;
 
 const CITE = /^\[\s*(S\d{1,4}(?:\s*[,;]\s*S\d{1,4})*)\s*\]/;
@@ -107,6 +111,37 @@ const FENCE = /^\s{0,3}```\s*([\w+-]*)\s*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const LIST_LINE = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
 const QUOTE = /^\s{0,3}>\s?(.*)$/;
+const RULE = /^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/;
+const TABLE_DELIMITER = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+const CELL_BREAK = /<br\s*\/?>/i;
+
+/** Cells of one table row; pipes escaped as `\|` stay in the cell. */
+function splitRow(line: string): string[] {
+  let body = line.trim();
+  if (body.startsWith("|")) body = body.slice(1);
+  if (body.endsWith("|") && !body.endsWith("\\|")) body = body.slice(0, -1);
+  return body.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+
+function parseCell(src: string): Inline[] {
+  const out: Inline[] = [];
+  src.split(CELL_BREAK).forEach((part, index) => {
+    if (index > 0) out.push({ type: "break" });
+    out.push(...parseInline(part.trim()));
+  });
+  return out;
+}
+
+function isTableStart(lines: string[], i: number): boolean {
+  const next = lines[i + 1];
+  return (
+    lines[i]!.includes("|") &&
+    next !== undefined &&
+    next.includes("-") &&
+    (next.includes("|") || lines[i]!.trim().startsWith("|")) &&
+    TABLE_DELIMITER.test(next)
+  );
+}
 
 function indentOf(spaces: string): number {
   return spaces.replace(/\t/g, "    ").length;
@@ -167,6 +202,8 @@ function inlineSource(nodes: Inline[]): string {
           return `[${inlineSource(n.children)}](${n.href})`;
         case "cite":
           return `[${n.refs.join(", ")}]`;
+        case "break":
+          return "<br>";
       }
     })
     .join("");
@@ -208,6 +245,27 @@ export function parseMarkdown(src: string): Block[] {
       flush();
       blocks.push({ type: "heading", level: heading[1]!.length, inline: parseInline(heading[2]!) });
       i += 1;
+      continue;
+    }
+    if (RULE.test(line)) {
+      flush();
+      blocks.push({ type: "rule" });
+      i += 1;
+      continue;
+    }
+    if (isTableStart(lines, i)) {
+      flush();
+      const header = splitRow(line);
+      const width = header.length;
+      const rows: Inline[][][] = [];
+      i += 2;
+      while (i < lines.length && lines[i]!.trim() && lines[i]!.includes("|")) {
+        const cells = splitRow(lines[i]!);
+        // GFM: extra cells are dropped, missing ones are empty.
+        rows.push(Array.from({ length: width }, (_, c) => parseCell(cells[c] ?? "")));
+        i += 1;
+      }
+      blocks.push({ type: "table", header: header.map(parseCell), rows });
       continue;
     }
     if (LIST_LINE.test(line)) {

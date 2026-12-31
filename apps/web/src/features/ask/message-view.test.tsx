@@ -15,17 +15,24 @@ const changes = vi.hoisted(() => ({
   decide: { isPending: false, variables: undefined as unknown },
 }));
 
+const workspace = vi.hoisted(() => ({ role: "editor" as "owner" | "editor" | "viewer" }));
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("../workspace/use-workspace", () => ({
+  useWorkspaceScope: () => ({ userId: "u", workspaceId: "w", role: workspace.role }),
+  canEditRole: (role: string) => role !== "viewer",
+}));
 vi.mock("../delegate/use-delegate", () => ({
   useRunLive: () => ({ query: runs.query, events: [], connection: "idle", resume: vi.fn() }),
 }));
 vi.mock("../changesets/use-changesets", () => ({
   useChangeset: () => changes.query,
   useDecideChangeset: () => ({ ...changes.decide, mutate: changes.mutate }),
+  useRefreshChangesetsOn: () => undefined,
 }));
 
 import { AssistantMessage, GENERAL_ANSWER_LABEL, StreamingAnswer } from "./message-view";
-import { taskStatusText } from "./task-card";
+import { cleanTaskRequest, decidedChangesText, shortTaskTitle, taskStatusText } from "./task-card";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const PAGE = "22222222-2222-4222-8222-222222222222";
@@ -279,6 +286,17 @@ describe("action messages", () => {
     expect(screen.getByTestId("task-status")).toHaveTextContent("Working on it…");
     expect(screen.getByTestId("task-details")).toHaveAttribute("href", `/delegate/runs/${RUN}`);
     expect(card.textContent).not.toMatch(/agent|workflow|delegate/i);
+    expect(screen.queryByTestId("task-read-only")).toBeNull();
+  });
+
+  it("tells a viewer that their task is read-only", () => {
+    workspace.role = "viewer";
+    try {
+      render(<AssistantMessage message={taskMessage()} conversationId={ID} />);
+      expect(screen.getByTestId("task-read-only")).toHaveTextContent("won't propose changes");
+    } finally {
+      workspace.role = "editor";
+    }
   });
 
   it("shows the proposed change inline with Approve and Reject", async () => {
@@ -355,15 +373,71 @@ describe("action messages", () => {
     expect(screen.queryByTestId("task-undo")).toBeNull();
   });
 
+  it("titles the card 'Task' with a short request, without directive syntax", () => {
+    const long =
+      "Update the Decisions mya2gku71cvy7 page with a follow-up about the venue and the catering. " +
+      "[[agent:append 2b71a452-3118-431c-8c1d-8302839d096f | - [ ] Confirm the venue]]";
+    render(
+      <AssistantMessage
+        message={message({
+          content: "Started a task.",
+          metadata: { kind: "action", action: { type: "task", run_id: RUN, title: long } },
+        })}
+        conversationId={ID}
+      />,
+    );
+    const heading = screen.getByTestId("task-title");
+    expect(heading).toHaveTextContent(/^Task/);
+    expect(heading.textContent).not.toMatch(/\[\[|agent:|2b71a452/);
+    expect(heading.textContent).toMatch(/…$/);
+    // The full request (cleaned) stays available on hover and to assistive tech.
+    expect(heading).toHaveAttribute("title", cleanTaskRequest(long));
+    expect(screen.getByTestId("task-card")).toHaveAccessibleName(`Task: ${cleanTaskRequest(long)}`);
+  });
+
+  it("states the current outcome once every change is decided", () => {
+    const detail = detailOf(run({ status: "completed" }), true);
+    detail.changesets[0]!.status = "reverted";
+    runs.query = { isPending: false, isError: false, data: detail };
+    changes.query = { isPending: false, isError: false, data: changeset({ status: "reverted" }) };
+    render(<AssistantMessage message={taskMessage()} conversationId={ID} />);
+    expect(screen.getByTestId("task-status")).toHaveTextContent("Done");
+    expect(screen.getByTestId("task-decided")).toHaveTextContent("Change undone");
+  });
+
+  it("does not state an outcome while a change waits for review", () => {
+    runs.query = {
+      isPending: false,
+      isError: false,
+      data: detailOf(run({ status: "waiting_approval" }), true),
+    };
+    render(<AssistantMessage message={taskMessage()} conversationId={ID} />);
+    expect(screen.queryByTestId("task-decided")).toBeNull();
+  });
+
   it("shows a finished task's result", () => {
     runs.query = {
       isPending: false,
       isError: false,
-      data: detailOf(run({ status: "completed", summary: "Compared three vendors." })),
+      data: detailOf(
+        run({
+          status: "completed",
+          summary: "Compared three vendors.\n\nSteps: 2 done, 0 failed, 0 not run.",
+          result: {
+            citations: [],
+            changeset_ids: [],
+            answer: "Compared three vendors.",
+            outcome: null,
+            steps: null,
+          },
+        }),
+      ),
     };
     render(<AssistantMessage message={taskMessage()} conversationId={ID} />);
     expect(screen.getByTestId("task-status")).toHaveTextContent("Done");
+    // The plain answer, without the step counts and ids meant for the Details page.
     expect(screen.getByTestId("task-result")).toHaveTextContent("Compared three vendors.");
+    expect(screen.getByTestId("task-result")).not.toHaveTextContent("Steps:");
   });
 });
 
@@ -392,5 +466,32 @@ describe("taskStatusText", () => {
         }),
       ),
     ).toBe("Done, but some steps didn't work");
+  });
+});
+
+describe("task card helpers", () => {
+  it("strips directives and clips at a word boundary", () => {
+    expect(cleanTaskRequest("Update  the page [[agent:append x | y]] now")).toBe(
+      "Update the page now",
+    );
+    expect(shortTaskTitle("Short request")).toBe("Short request");
+    expect(shortTaskTitle("[[agent:append x | y]]")).toBe("");
+    const clipped = shortTaskTitle("alpha beta gamma delta epsilon", 20);
+    expect(clipped).toBe("alpha beta gamma…");
+  });
+
+  it("summarises decided changes", () => {
+    const base = detailOf(run(), true).changesets[0]!;
+    const cs = (status: typeof base.status, patch = {}) => ({ ...base, status, ...patch });
+    expect(decidedChangesText([])).toBeNull();
+    expect(decidedChangesText([cs("awaiting_approval")])).toBeNull();
+    expect(decidedChangesText([cs("applied"), cs("awaiting_approval")])).toBeNull();
+    expect(decidedChangesText([cs("applied")])).toBe("Change applied");
+    expect(decidedChangesText([cs("rejected")])).toBe("Change rejected");
+    expect(decidedChangesText([cs("reverted"), cs("applied", { reverts_changeset_id: CS })])).toBe(
+      "Change undone",
+    );
+    expect(decidedChangesText([cs("applied"), cs("applied")])).toBe("All 2 changes applied");
+    expect(decidedChangesText([cs("applied"), cs("rejected")])).toBe("All changes reviewed");
   });
 });

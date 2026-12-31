@@ -120,6 +120,32 @@ describe("useChatActions", () => {
     expect(onConversation).not.toHaveBeenCalled();
   });
 
+  it("passes on what speech recognition heard when the user corrected it", async () => {
+    const { hook } = setup(NEW_CONVERSATION);
+    await act(async () => {
+      await hook.result.current.saveText("call Anna", "Save: call Anna", "Save: call Ana");
+      await hook.result.current.startTask(
+        "Delete my notes about pricing",
+        "Delete my notes about pricing",
+        "Delete my notes about pricing.",
+      );
+    });
+    expect(api.recordConversationAction).toHaveBeenNthCalledWith(1, "w", {
+      conversationId: NEW_CONVERSATION,
+      text: "Save: call Anna",
+      originalText: "Save: call Ana",
+      action: "capture",
+      pageId: PAGE,
+    });
+    expect(api.recordConversationAction).toHaveBeenNthCalledWith(2, "w", {
+      conversationId: NEW_CONVERSATION,
+      text: "Delete my notes about pricing",
+      originalText: "Delete my notes about pricing.",
+      action: "task",
+      runId: RUN,
+    });
+  });
+
   it("reuses the idempotency key when the same task is resent after a failure", async () => {
     api.createAgentRun.mockRejectedValueOnce(new ApiError("down", "network"));
     const { hook } = setup(null);
@@ -170,6 +196,13 @@ describe("useChatActions", () => {
     expect(hook.result.current.error).toBe(VIEWER_REASON);
     expect(api.createCapture).not.toHaveBeenCalled();
 
+    // A viewer's task starts (read-only on the server).
+    await act(async () => {
+      await hook.result.current.startTask("Summarise the roadmap", "Summarise the roadmap");
+    });
+    expect(api.createAgentRun).toHaveBeenCalledTimes(1);
+    api.createAgentRun.mockClear();
+
     api.role = "editor";
     const blocked = setup(null, {
       ...caps,
@@ -214,6 +247,8 @@ describe("useChatActions", () => {
 describe("actionBlocker", () => {
   it("never blocks while capabilities are unknown", () => {
     expect(actionBlocker("capture", "editor", undefined)).toBeNull();
-    expect(actionBlocker("delegate", "viewer", undefined)).toBe(VIEWER_REASON);
+    expect(actionBlocker("capture", "viewer", undefined)).toBe(VIEWER_REASON);
+    // Viewers start read-only tasks; the server withholds every proposing tool (G3).
+    expect(actionBlocker("delegate", "viewer", undefined)).toBeNull();
   });
 });

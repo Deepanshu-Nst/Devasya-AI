@@ -75,16 +75,32 @@ export const NAV_ITEMS: readonly NavItem[] = [
   SETTINGS_NAV_ITEM,
 ];
 
-export function isNavItemActive(item: NavItem, pathname: string | null): boolean {
-  if (!pathname) return false;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
-}
-
 const CONVERSATION_PATH = /^\/ask\/([^/?#]+)\/?$/;
 
 /** The conversation id when the pathname is /ask/<id>, otherwise null. */
 export function activeConversationIdFromPath(pathname: string | null): string | null {
   return pathname?.match(CONVERSATION_PATH)?.[1] ?? null;
+}
+
+/**
+ * Whether a nav item is the current place. Exactly one entry in the sidebar is selected:
+ * - Home only on the landing (`/ask`), never inside a conversation.
+ * - On `/ask/<id>` the conversation's row under "Recent" is selected. When that row is not
+ *   shown (older than the recent list, list still loading, or the sidebar is collapsed),
+ *   Conversations is selected instead, so the user still sees where they are.
+ * - Every other item matches its route and its children.
+ */
+export function isNavItemActive(
+  item: NavItem,
+  pathname: string | null,
+  { conversationListed = false }: { conversationListed?: boolean } = {},
+): boolean {
+  if (!pathname) return false;
+  if (item.href === "/ask") return pathname === "/ask" || pathname === "/ask/";
+  if (item.href === "/conversations" && activeConversationIdFromPath(pathname)) {
+    return !conversationListed;
+  }
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
 /** "9+" style label for a count badge; null when there is nothing to show. */

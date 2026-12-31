@@ -256,6 +256,7 @@ test("journeys 1–10 and 12: a first-time user talks, saves, writes, asks, dele
       timeout: 60_000,
     });
     await expect(change.getByTestId("task-change-outcome")).toContainText("Undone");
+    await expect(card.getByTestId("task-decided")).toContainText("Change undone");
     await poll(
       "the undone change to leave the projection",
       () => getBlocks(pageId),
@@ -356,6 +357,54 @@ test("journey 11: voice through the composer mic, in the same conversation", asy
   }
 });
 
+test("journey 11b: a spoken “Remember that …” saves a page, like the typed message", async () => {
+  test.setTimeout(240_000);
+  // REAL speech (Kokoro-synthesized WAV): "Remember that the harbor bell is rung at noon."
+  const voiceBrowser = await chromium.launch({ args: fakeMicArgs("save-note.wav") });
+  try {
+    const { context, page } = await newSignedInSession(voiceBrowser, "a");
+    await installVoiceProbe(page);
+    await page.goto("/ask");
+    const micButton = page.getByTestId("composer-mic");
+    await expect
+      .poll(async () => micButton.getAttribute("aria-label"), { timeout: 60_000 })
+      .not.toBe("Checking whether voice is available…");
+    if ((await micButton.getAttribute("aria-label")) !== "Talk to Devasya") {
+      await context.close();
+      test.skip(true, "Voice is not set up on this API: NOT VERIFIED");
+      return;
+    }
+    await micButton.click();
+    await expect(page.getByTestId("voice-bar")).toBeVisible();
+    // M10: a spoken save waits for confirmation and shows what was heard, editable.
+    const confirm = page.getByTestId("voice-confirm");
+    await expect(confirm).toHaveAttribute("data-route", "capture", { timeout: 180_000 });
+    await expect(confirm.getByTestId("voice-confirm-heard")).toContainText(/harbor bell/i);
+    await shot(page, "v0v1-11b-voice-confirm");
+    await confirm.getByTestId("voice-confirm-run").click();
+    // Same route as typing it: a "Saved as a page" row in a new conversation, no answer.
+    const saved = page.getByTestId("action-capture").filter({ hasText: /harbor bell/i });
+    await expect(saved).toContainText("Saved as a page", { timeout: 60_000 });
+    // Nothing was corrected, so no "Heard: …" line.
+    await expect(page.getByTestId("user-message-heard")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/ask\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+    // The spoken confirmation is a fixed sentence, played as audio.
+    await expect
+      .poll(async () => (await voiceProbe(page)).scheduledBuffers, { timeout: 60_000 })
+      .toBeGreaterThan(0);
+    expect((await voiceProbe(page)).sentTypes).toContain("turn.ack");
+    await expect(answers(page)).toHaveCount(0);
+    await shot(page, "v0v1-11b-voice-saved");
+    await page.getByTestId("voice-end").click();
+    await expectVoiceReleased(page);
+    const href = (await saved.getByTestId("action-open-page").getAttribute("href")) ?? "";
+    expect(href).toMatch(/^\/pages\/[0-9a-f-]{36}$/);
+    await context.close();
+  } finally {
+    await voiceBrowser.close();
+  }
+});
+
 test("attaching a Markdown file in the composer saves it as a page", async ({ browser }) => {
   // "b" already has pages from other specs; this does not depend on an empty workspace.
   const { context, page } = await newSignedInSession(browser, "b", "/ask");
@@ -401,7 +450,7 @@ test("the sample workspace is separate, labelled and removable", async ({ browse
     .click();
   const banner = page.getByTestId("sample-banner");
   await expect(banner).toBeVisible({ timeout: 60_000 });
-  await expect(banner).toContainText(/demo/i);
+  await expect(banner).toContainText(/examples/i);
   await expect(page.getByTestId("workspace-name")).toContainText(/Sample/);
   await page.goto("/pages");
   await expect(page.getByRole("main")).toContainText("Project Atlas", { timeout: 30_000 });

@@ -92,7 +92,8 @@ test("a non-owner gets no access", async ({ browser }) => {
   await expect(advanced.getByRole("link", { name: /Responsible AI/ })).toHaveCount(0);
   const calls: string[] = [];
   guest.on("request", (r) => {
-    if (r.url().includes("/responsible-ai/")) calls.push(r.url());
+    // API calls only: the page's own JS chunk path also contains "/responsible-ai/".
+    if (r.url().includes("/api/v1/") && r.url().includes("/responsible-ai/")) calls.push(r.url());
   });
   await guest.goto("/responsible-ai");
   await expect(guest.getByRole("heading", { level: 1, name: "Not available" })).toBeVisible();

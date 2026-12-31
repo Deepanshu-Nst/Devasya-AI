@@ -154,3 +154,69 @@ async def test_missing_target_and_unknown_fields_are_rejected(api: Api, world: W
         {"text": "x", "action": "capture", "page_id": world.root_a["id"], "content": "forged"},
     )
     assert r.status_code == 422
+
+
+async def test_original_voice_transcript_is_kept_on_the_user_message(
+    api: Api, world: World
+) -> None:
+    """M10: a corrected voice transcript keeps what was heard, only when it differs."""
+    page_id = world.root_a["id"]
+    r = await api.post(
+        world.a,
+        path(world.ws_a),
+        {
+            "text": "Save: call Anna on Friday",
+            "original_text": "Save: call Ana on fried egg",
+            "action": "capture",
+            "page_id": page_id,
+        },
+    )
+    assert r.status_code == 201, r.text
+    body: dict[str, Any] = r.json()
+    assert body["user_message"]["content"] == "Save: call Anna on Friday"
+    assert body["user_message"]["metadata"] == {"original_text": "Save: call Ana on fried egg"}
+    # The assistant line is unchanged: nothing the client sends becomes assistant content.
+    assert body["assistant_message"]["content"] == "Saved as a page: A root."
+    detail = (
+        await api.get(world.a, f"/workspaces/{world.ws_a}/conversations/{body['conversation_id']}")
+    ).json()
+    assert detail["messages"][0]["metadata"] == {"original_text": "Save: call Ana on fried egg"}
+
+    # Same words (or only surrounding spaces): nothing extra is stored.
+    same = await api.post(
+        world.a,
+        path(world.ws_a),
+        {
+            "text": "Save: x",
+            "original_text": "  Save: x ",
+            "action": "capture",
+            "page_id": page_id,
+        },
+    )
+    assert same.status_code == 201, same.text
+    assert same.json()["user_message"]["metadata"] == {}
+
+    # The field is length-limited and may not be empty.
+    for bad in ("", "y" * 2001):
+        r = await api.post(
+            world.a,
+            path(world.ws_a),
+            {"text": "Save: x", "original_text": bad, "action": "capture", "page_id": page_id},
+        )
+        assert r.status_code == 422, (len(bad), r.text)
+
+
+async def test_a_viewer_cannot_record_a_save(api: Api, world: World) -> None:
+    """A viewer can't capture, so a "Saved as a page" row from them would be false (M10 G1)."""
+    r = await api.post(
+        world.viewer,
+        path(world.ws_a),
+        {"text": "Save: x", "action": "capture", "page_id": world.root_a["id"]},
+    )
+    assert r.status_code == 403, r.text
+    ok = await api.post(
+        world.editor,
+        path(world.ws_a),
+        {"text": "Save: x", "action": "capture", "page_id": world.root_a["id"]},
+    )
+    assert ok.status_code == 201, ok.text

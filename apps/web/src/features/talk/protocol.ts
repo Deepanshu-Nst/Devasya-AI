@@ -81,13 +81,29 @@ export function validCitations(values: readonly unknown[]): Citation[] {
   return out;
 }
 
+/**
+ * What the chat did with a routed voice turn; the server speaks a fixed sentence for it.
+ * "cancelled": the user cancelled a spoken save or task before it ran. "confirm_on_screen"
+ * is a prompt, not an outcome: the utterance can still be acknowledged afterwards.
+ */
+export type VoiceAckOutcome =
+  "saved" | "task_started" | "failed" | "cancelled" | "confirm_on_screen";
+
 // Client -> server text messages.
 export type ClientMessage =
   | { type: "auth"; ticket: string }
-  | { type: "config"; hands_free: boolean; voice?: string; mode?: "ask" | "delegate" }
+  | {
+      type: "config";
+      hands_free: boolean;
+      voice?: string;
+      mode?: "ask" | "delegate";
+      /** The client routes every final transcript itself (the chat composer). */
+      client_routing?: boolean;
+    }
   | { type: "mute" }
   | { type: "unmute" }
   | { type: "turn.submit"; utterance_id: string; text: string; mode: "ask" | "delegate" }
+  | { type: "turn.ack"; utterance_id: string; outcome: VoiceAckOutcome }
   | { type: "interrupt" }
   | { type: "cancel" }
   | { type: "approve"; changeset_id: string; confirmation_id: string }

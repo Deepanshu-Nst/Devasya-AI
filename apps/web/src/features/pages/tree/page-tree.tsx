@@ -182,11 +182,8 @@ export function PageTree({ activePageId, onNavigate }: PageTreeProps) {
   return (
     <section aria-labelledby={`${idPrefix}-heading`} className="flex min-h-0 flex-1 flex-col gap-1">
       <div className="flex h-7 items-center justify-between px-2.5">
-        <h2
-          id={`${idPrefix}-heading`}
-          className="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-        >
-          Page tree
+        <h2 id={`${idPrefix}-heading`} className="text-muted-foreground text-xs font-medium">
+          Pages
         </h2>
         {canEdit ? (
           <Button

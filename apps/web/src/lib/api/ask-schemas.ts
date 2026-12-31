@@ -87,6 +87,8 @@ export const messageSchema = z.object({
       // V0/V1: an assistant line recording something the composer did.
       kind: z.literal("action").optional().catch(undefined),
       action: conversationActionSchema.optional().catch(undefined),
+      // M10: on a user message, what speech recognition heard before the user corrected it.
+      original_text: z.string().optional().catch(undefined),
     })
     .nullish()
     .transform((value) => value ?? {}),

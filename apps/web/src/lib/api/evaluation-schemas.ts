@@ -152,7 +152,9 @@ export const reportSchema = z.object({
       rerank_candidates: z.number(),
       models: z.array(modelRefSchema).default([]),
     })
-    .nullish(),
+    .nullish()
+    // `answers` reports carry a different config (LLM and Ask settings); it is not shown.
+    .catch(null),
   environment: z
     .object({ hardware: z.string(), git_sha: z.string(), git_dirty: z.boolean() })
     .nullish(),

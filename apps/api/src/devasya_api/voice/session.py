@@ -71,6 +71,17 @@ ASK_SWITCH_HINT = (
     "That sounds like a request to change your pages. I can't do that by voice yet. Type it "
     "in the message box and I will prepare the change for you to review."
 )
+# Spoken after the chat itself handled a routed voice turn (``turn.ack``). Fixed sentences:
+# the client chooses an outcome, never the words that are spoken.
+ACK_SENTENCES = {
+    "saved": "Done. I saved that as a page.",
+    "task_started": "Okay, I started that task. The changes will appear on screen for review.",
+    "failed": "Sorry, I couldn't do that. The reason is on screen.",
+    "cancelled": "Okay, I didn't do anything.",
+    # A prompt, not an outcome: the utterance stays open for its final ack.
+    "confirm_on_screen": "Please check what I heard on screen and confirm it there.",
+}
+ACK_PROMPTS = frozenset({"confirm_on_screen"})
 REASK = "Sorry, I did not catch that. Say approve to apply the change, or reject to discard it."
 
 
@@ -140,6 +151,9 @@ class SessionConfig:
     hands_free: bool = True
     voice: str | None = None
     mode: str = "ask"
+    # True when the client routes every final transcript itself (the chat composer): the
+    # server then never auto-submits and never second-guesses the client's choice of mode.
+    client_routing: bool = False
 
 
 TurnBody = Callable[[Turn, "asyncio.Queue[str | None]"], Awaitable[None]]
@@ -293,6 +307,14 @@ class VoiceRuntime:
                 await self._on_closed()
         self.closed.set()
 
+    async def revoke(self, reason: str) -> None:
+        """The speaker lost access to the workspace: say so, then end the session."""
+        if self._closing:
+            return
+        with suppress(Exception):
+            await self.send_error("access_revoked", "You no longer have access to this workspace.")
+        await self.shutdown(reason)
+
     async def _persist_end(self) -> None:
         metrics: dict[str, Any] = {
             "turns": self._turn_metrics[-MAX_STORED_TURN_METRICS:],
@@ -401,6 +423,7 @@ class VoiceRuntime:
         handlers: dict[str, Callable[[dict[str, Any]], Awaitable[None]]] = {
             "config": self._on_config,
             "turn.submit": self._on_submit,
+            "turn.ack": self._on_ack,
             "approve": self._on_approve,
             "reject": self._on_reject,
             "cancel": self._on_cancel,
@@ -423,14 +446,16 @@ class VoiceRuntime:
         hands_free = message.get("hands_free", self.config.hands_free)
         voice = message.get("voice", self.config.voice)
         mode = message.get("mode", self.config.mode)
+        client_routing = message.get("client_routing", self.config.client_routing)
         if (
             not isinstance(hands_free, bool)
+            or not isinstance(client_routing, bool)
             or mode not in ("ask", "delegate")
             or (voice is not None and not (isinstance(voice, str) and VOICE_NAME.match(voice)))
         ):
             await self.send_error("invalid_config", "Invalid configuration.")
             return
-        self.config = SessionConfig(hands_free, voice, mode)
+        self.config = SessionConfig(hands_free, voice, mode, client_routing)
 
     async def _set_muted(self, muted: bool) -> None:
         self._muted = muted
@@ -471,6 +496,26 @@ class VoiceRuntime:
             await self.send_error("empty_utterance", "Nothing to submit.")
             return
         await self._handle_utterance(utterance_id, body, mode)
+
+    async def _on_ack(self, message: dict[str, Any]) -> None:
+        """The chat handled a final transcript itself (saved a page, started a task)."""
+        utterance_id = message.get("utterance_id")
+        outcome = message.get("outcome")
+        if not isinstance(utterance_id, str) or outcome not in ACK_SENTENCES:
+            await self.send_error("invalid_ack", "turn.ack needs utterance_id and outcome.")
+            return
+        if utterance_id not in self._finals or utterance_id in self._submitted:
+            await self.send_error("unknown_utterance", "That utterance cannot be acknowledged.")
+            return
+        if outcome not in ACK_PROMPTS:
+            self._submitted.add(utterance_id)
+        sentence = ACK_SENTENCES[outcome]
+        if self._turn is not None or self.machine.state is not State.LISTENING:
+            # The user confirmed on screen while something is still being said: speak the
+            # sentence right after it instead of dropping it.
+            self._notice(sentence)
+            return
+        self._begin_turn("ask", utterance_id, self._speak_body(sentence, hint=True))
 
     async def _on_interrupt(self, message: dict[str, Any]) -> None:
         await self._interrupt("client", now())
@@ -585,7 +630,7 @@ class VoiceRuntime:
             self._finals.popitem(last=False)
         self._touch()
         self._pending_timing = (uid, ended, endpoint_ms, self._first_partial_ms)
-        if self.config.hands_free:
+        if self.config.hands_free and not self.config.client_routing:
             await self._handle_utterance(uid, text_final[:MAX_TURN_TEXT_CHARS], self.config.mode)
 
     # ------------------------------------------------------------------ turns
@@ -611,7 +656,7 @@ class VoiceRuntime:
         body: TurnBody
         if mode == "delegate":
             body = self._delegate_body(text_)
-        elif looks_like_modification(text_):
+        elif not self.config.client_routing and looks_like_modification(text_):
             body = self._speak_body(ASK_SWITCH_HINT, hint=True)
         else:
             body = self._ask_body(text_)

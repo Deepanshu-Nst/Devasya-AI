@@ -142,7 +142,7 @@ test.describe("Voice: a spoken question in the chat (Scenario D) and cleanup", (
     test.setTimeout(240_000);
     const { context, page } = await newSignedInSession(browser, "a");
     const word = uniqueWord();
-    const source = await createIndexedPage(page, "Lantern servicing", [
+    await createIndexedPage(page, "Lantern servicing", [
       "# Lantern servicing",
       "The lighthouse lantern is serviced every March by the harbor crew.",
       `Keep the ${word} logbook up to date.`,
@@ -202,11 +202,14 @@ test.describe("Voice: a spoken question in the chat (Scenario D) and cleanup", (
     });
     await expect(answers(page).first()).toContainText(/lantern is serviced every March/i);
 
-    // Validated citation chip → source page.
+    // Validated citation chip → the page it cites. User "a" keeps identical lantern pages
+    // from earlier runs, so the cited page may be an older copy of the one created above.
     const chip = answers(page).first().getByTestId("citation-chip").first();
     await expect(chip).toBeVisible();
+    const citedPage = /\/pages\/([0-9a-f-]{36})/.exec((await chip.getAttribute("href")) ?? "")?.[1];
+    expect(citedPage).toBeTruthy();
     await chip.click();
-    await expect(page).toHaveURL(new RegExp(`/pages/${source.id}`));
+    await expect(page).toHaveURL(new RegExp(`/pages/${citedPage}`));
     await expect(page.getByTestId("page-editor")).toContainText(
       /lighthouse|lantern|logbook|March/i,
       { timeout: 30_000 },

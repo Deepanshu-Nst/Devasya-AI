@@ -22,7 +22,7 @@ import { MAX_TASK_CHARS } from "../delegate/messages";
 import { CAPTURE_FILE_ACCEPT } from "../inbox/capture";
 import { VoiceLevel } from "../talk/mic-indicator";
 import type { TalkState } from "../talk/state";
-import { EMPTY_TASK, NOTHING_TO_SAVE, routeMessage, type RoutedMessage } from "./route-message";
+import { EMPTY_TASK, interpretMessage, NOTHING_TO_SAVE, type RoutedMessage } from "./route-message";
 import { ASK_MAX_QUESTION_CHARS } from "./use-ask-controller";
 
 export const HINTS = {
@@ -30,6 +30,12 @@ export const HINTS = {
   task: "Devasya will start a task and ask before changing anything",
 } as const;
 export const VOICE_NOT_SET_UP = "Voice isn't set up on this server";
+export const CONFIRM_TASK = "This task may remove or move content. Start it?";
+export const VOICE_CONFIRM = {
+  capture: "Save this as a page?",
+  task: "Start this task?",
+  ask: "This reads like a question now.",
+} as const;
 
 const MAX_TEXTAREA_PX = 224;
 /** Length counters appear only from this share of the limit. */
@@ -45,6 +51,19 @@ export interface ComposerVoice {
   start: () => void;
   end: () => void;
   stopSpeaking: () => void;
+  /** A spoken save or task waiting for the user to confirm (or correct) it. */
+  confirmation?: VoiceConfirmationView | null;
+}
+
+export interface VoiceConfirmationView {
+  utteranceId: string;
+  /** What speech recognition heard, unchanged. */
+  transcript: string;
+  /** Runs the (corrected) text: routed again, then saved or started. */
+  confirm: (text: string) => void;
+  /** Answers the (corrected) text instead. */
+  answerInstead: (text: string) => void;
+  cancel: () => void;
 }
 
 export interface ComposerProps {
@@ -82,6 +101,8 @@ const fmt = (n: number) => n.toLocaleString("en-US");
  * The one chat input: type, attach a text file, talk, send. Most messages get an answer;
  * a message that reads like "save …" or "update the … page" is saved or started as a task,
  * and a hint says so before sending, with a one-click way back to a normal answer.
+ * A typed task with destructive wording (delete, move, rename…) waits for "Start task";
+ * a spoken save or task always waits for a confirm (see `VoiceConfirm`).
  */
 export function Composer({
   value,
@@ -102,6 +123,8 @@ export function Composer({
   placeholder = "Message Devasya…",
 }: ComposerProps) {
   const [forceAsk, setForceAsk] = useState(false);
+  /** The exact text of a destructive task waiting for "Start task". */
+  const [confirming, setConfirming] = useState<string | null>(null);
   const ownRef = useRef<HTMLTextAreaElement | null>(null);
   const ref = textareaRef ?? ownRef;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -110,7 +133,8 @@ export function Composer({
   const errorId = useId();
 
   const trimmed = value.trim();
-  const detected = trimmed ? routeMessage(trimmed, { lastAnswer }) : null;
+  const interpreted = trimmed ? interpretMessage(trimmed, { lastAnswer }, "typed") : null;
+  const detected = interpreted?.route ?? null;
   const route: RoutedMessage | null =
     detected && forceAsk ? { kind: "ask", question: trimmed } : detected;
   const limit = route ? limitFor(route, trimmed) : { length: 0, max: ASK_MAX_QUESTION_CHARS };
@@ -118,6 +142,12 @@ export function Composer({
   const nearLimit = limit.length >= limit.max * NEAR_LIMIT;
   const canSend = route !== null && !streaming && !busy && !tooLong;
   const hint = detected && detected.kind !== "ask" && !forceAsk ? HINTS[detected.kind] : null;
+  const askConfirm =
+    confirming !== null &&
+    confirming === trimmed &&
+    !forceAsk &&
+    route?.kind === "task" &&
+    interpreted?.confirm === "destructive";
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -152,7 +182,25 @@ export function Composer({
       onError(EMPTY_TASK);
       return;
     }
+    // Destructive wording: only the "Start task" button starts it (Enter does not).
+    if (interpreted?.confirm === "destructive") {
+      setConfirming(trimmed);
+      return;
+    }
     if (await onTask(trimmed, route.request)) change("");
+  }
+
+  async function startConfirmed() {
+    if (!askConfirm || !route || route.kind !== "task" || streaming || busy || tooLong) return;
+    if (await onTask(trimmed, route.request)) {
+      setConfirming(null);
+      change("");
+    }
+  }
+
+  function cancelConfirm() {
+    setConfirming(null);
+    ref.current?.focus();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -182,7 +230,51 @@ export function Composer({
         void submit();
       }}
     >
-      {hint && !voice.open ? (
+      {voice.confirmation ? (
+        <VoiceConfirm
+          key={voice.confirmation.utteranceId}
+          confirmation={voice.confirmation}
+          lastAnswer={lastAnswer}
+          busy={busy}
+        />
+      ) : null}
+      {askConfirm && !voice.open ? (
+        <div
+          role="group"
+          aria-label="Confirm task"
+          data-testid="composer-confirm"
+          className="bg-surface-muted flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm"
+        >
+          <p className="font-medium">{CONFIRM_TASK}</p>
+          <p
+            data-testid="composer-confirm-text"
+            className="text-muted-foreground line-clamp-3 break-words whitespace-pre-wrap"
+          >
+            {trimmed}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={busy || streaming}
+              data-testid="composer-confirm-start"
+              onClick={() => void startConfirmed()}
+            >
+              Start task
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              data-testid="composer-confirm-cancel"
+              onClick={cancelConfirm}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {hint && !voice.open && !askConfirm ? (
         <p
           id={hintId}
           data-testid="composer-hint"
@@ -358,7 +450,7 @@ function MicButton({ voice, disabled }: { voice: ComposerVoice; disabled: boolea
   );
 }
 
-function voiceStatusText(state: TalkState): string {
+function voiceStatusText(state: TalkState, confirming = false): string {
   switch (state.status) {
     case "requesting-mic":
       return "Waiting for microphone permission…";
@@ -372,8 +464,10 @@ function voiceStatusText(state: TalkState): string {
       return "Voice is off";
     case "live":
       if (state.muted) return "Muted";
-      if (state.phase === "thinking") return "Thinking…";
       if (state.phase === "speaking") return "Speaking…";
+      // A spoken save or task is waiting for the user, not for Devasya.
+      if (confirming) return "Check what I heard above";
+      if (state.phase === "thinking") return "Thinking…";
       return "Listening…";
   }
 }
@@ -396,7 +490,7 @@ function VoiceBar({ voice }: { voice: ComposerVoice }) {
         <VoiceLevel state={state} />
         <div className="flex min-w-0 flex-1 flex-col">
           <p role="status" data-testid="voice-status" className="text-sm font-medium">
-            {voiceStatusText(state)}
+            {voiceStatusText(state, Boolean(voice.confirmation))}
           </p>
           {transcript ? (
             <p
@@ -431,6 +525,95 @@ function VoiceBar({ voice }: { voice: ComposerVoice }) {
           {notice.text}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * A spoken save or task, shown before anything runs: what was heard, a field to correct it,
+ * and the choices. The corrected text is routed again when the user confirms.
+ */
+function VoiceConfirm({
+  confirmation,
+  lastAnswer,
+  busy,
+}: {
+  confirmation: VoiceConfirmationView;
+  lastAnswer: string | null;
+  busy: boolean;
+}) {
+  const [text, setText] = useState(confirmation.transcript);
+  const inputId = useId();
+  const trimmed = text.trim();
+  const kind = trimmed ? interpretMessage(trimmed, { lastAnswer }, "voice").route.kind : "ask";
+  const run = () => {
+    if (!trimmed || busy) return;
+    if (kind === "ask") confirmation.answerInstead(trimmed);
+    else confirmation.confirm(trimmed);
+  };
+  return (
+    <div
+      role="group"
+      aria-label="Confirm what Devasya heard"
+      data-testid="voice-confirm"
+      data-route={kind}
+      className="bg-surface-muted flex flex-col gap-2 rounded-lg border px-3 py-2 text-sm"
+    >
+      <p className="font-medium" data-testid="voice-confirm-question">
+        {VOICE_CONFIRM[kind]}
+      </p>
+      <p data-testid="voice-confirm-heard" className="text-muted-foreground text-xs">
+        Heard: <span className="italic">{confirmation.transcript}</span>
+      </p>
+      <label htmlFor={inputId} className="sr-only">
+        Correct what Devasya heard
+      </label>
+      <input
+        id={inputId}
+        data-testid="voice-confirm-input"
+        value={text}
+        maxLength={MAX_TASK_CHARS}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            run();
+          }
+        }}
+        className="bg-surface focus-visible:ring-ring rounded-md border px-2 py-1 text-sm outline-none focus-visible:ring-2"
+      />
+      <div className="flex flex-wrap gap-2">
+        {kind !== "ask" ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={!trimmed || busy}
+            data-testid="voice-confirm-run"
+            onClick={run}
+          >
+            {kind === "capture" ? "Save as page" : "Start task"}
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          size="sm"
+          variant={kind === "ask" ? "default" : "outline"}
+          disabled={!trimmed || busy}
+          data-testid="voice-confirm-answer"
+          onClick={() => confirmation.answerInstead(trimmed)}
+        >
+          Just answer it
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          data-testid="voice-confirm-cancel"
+          onClick={confirmation.cancel}
+        >
+          Cancel
+        </Button>
+      </div>
     </div>
   );
 }

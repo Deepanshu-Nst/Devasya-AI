@@ -168,6 +168,24 @@ describe("VoiceSessionController", () => {
     controller.stop();
   });
 
+  it("lets the chat route transcripts: client_routing config, ask submits and acks", async () => {
+    const controller = make();
+    const started = controller.start({ mode: "ask", voice: null, clientRouting: true });
+    await vi.waitFor(() => expect(sockets.length).toBe(1));
+    const socket = sockets[0]!;
+    socket.onopen?.();
+    socket.serverSays({ type: "ready", session_id: ticket.session_id });
+    await started;
+    expect(socket.json()[1]).toMatchObject({ type: "config", client_routing: true });
+    controller.answerUtterance("u1", "  what is RL  ");
+    controller.acknowledge("u2", "saved");
+    expect(socket.json().slice(-2)).toEqual([
+      { type: "turn.submit", utterance_id: "u1", text: "what is RL", mode: "ask" },
+      { type: "turn.ack", utterance_id: "u2", outcome: "saved" },
+    ]);
+    controller.stop();
+  });
+
   it("continues the chat conversation passed to start()", async () => {
     const controller = make();
     const conversation = "55555555-5555-4555-8555-555555555555";

@@ -48,15 +48,32 @@ export function NewConversationButton({
   );
 }
 
-/** Up to eight recent conversations, newest first, from the conversation list query. */
-export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
-  const pathname = usePathname();
-  const activeId = activeConversationIdFromPath(pathname);
+/** The conversations listed under "Recent": up to eight, newest first. */
+function useRecentConversationItems() {
   const query = useConversationList();
   const items = (query.data?.pages.flatMap((page) => page.items) ?? []).slice(
     0,
     RECENT_CONVERSATION_LIMIT,
   );
+  return { query, items };
+}
+
+/**
+ * Whether the conversation open at `pathname` has a visible row under "Recent" (which is then
+ * the selected sidebar entry). False on error, while loading and for older conversations.
+ */
+export function useOpenConversationListed(pathname: string | null): boolean {
+  const activeId = activeConversationIdFromPath(pathname);
+  const { query, items } = useRecentConversationItems();
+  if (!activeId || query.isError) return false;
+  return items.some((item) => item.id === activeId);
+}
+
+/** Up to eight recent conversations, newest first, from the conversation list query. */
+export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) | undefined }) {
+  const pathname = usePathname();
+  const activeId = activeConversationIdFromPath(pathname);
+  const { query, items } = useRecentConversationItems();
 
   // Quiet by design: nothing while loading or when empty; one line on error.
   if (query.isError) {
@@ -90,7 +107,7 @@ export function RecentConversations({ onNavigate }: { onNavigate?: (() => void) 
                 className={cn(
                   "focus-visible:ring-ring block truncate rounded-md px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2",
                   active
-                    ? "bg-muted text-foreground font-medium"
+                    ? "bg-accent-subtle text-accent font-medium"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >

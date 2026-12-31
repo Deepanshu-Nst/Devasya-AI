@@ -67,10 +67,34 @@ describe("isNavItemActive", () => {
     expect(isNavItemActive(pages, null)).toBe(false);
   });
 
-  it("marks Home active on the chat and on a conversation", () => {
+  it("marks Home active on the landing only, never inside a conversation", () => {
     expect(isNavItemActive(home, "/ask")).toBe(true);
-    expect(isNavItemActive(home, "/ask/3f2b8a10-1111-4222-8333-444455556666")).toBe(true);
+    expect(isNavItemActive(home, "/ask/3f2b8a10-1111-4222-8333-444455556666")).toBe(false);
+    expect(
+      isNavItemActive(home, "/ask/3f2b8a10-1111-4222-8333-444455556666", {
+        conversationListed: true,
+      }),
+    ).toBe(false);
     expect(isNavItemActive(home, "/conversations")).toBe(false);
+  });
+
+  it("marks Conversations active in a conversation that has no Recent row", () => {
+    const conversations = PRIMARY_NAV_ITEMS.find((item) => item.id === "conversations")!;
+    expect(isNavItemActive(conversations, "/conversations")).toBe(true);
+    expect(isNavItemActive(conversations, "/ask/c1")).toBe(true);
+    expect(isNavItemActive(conversations, "/ask/c1", { conversationListed: true })).toBe(false);
+    expect(isNavItemActive(conversations, "/ask")).toBe(false);
+  });
+
+  it("selects at most one primary item on any path", () => {
+    for (const path of ["/ask", "/ask/c1", "/conversations", "/pages/p1", "/search"]) {
+      for (const conversationListed of [true, false]) {
+        const active = NAV_ITEMS.filter((item) =>
+          isNavItemActive(item, path, { conversationListed }),
+        );
+        expect(active.length).toBeLessThanOrEqual(1);
+      }
+    }
   });
 });
 

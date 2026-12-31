@@ -6,6 +6,8 @@
 #
 #   ask-lantern.wav     "When is the lighthouse lantern serviced?"
 #   delegate-note.wav   "Add a follow up note to the lighthouse page."
+#   save-note.wav       "Remember that the harbor bell is rung at noon." (the committed file was
+#                       synthesized with the local Kokoro TTS because `say` was unavailable)
 #   barge-in.wav        Q1 (long answer), 7 s gap while the answer is spoken, then Q2
 #
 # Needs macOS (say, afconvert) and python3. Not run in CI: the WAVs are committed.
@@ -23,6 +25,7 @@ speak ask "When is the lighthouse lantern serviced?"
 speak note "Add a follow up note to the lighthouse page."
 speak q1 "Tell me about the lighthouse lantern servicing schedule."
 speak q2 "Stop. When is the harbor bell rung?"
+speak save "Remember that the harbor bell is rung at noon."
 
 python3 - "$tmp" <<'PY'
 import sys, wave
@@ -47,6 +50,7 @@ def write(out, *parts):
 
 write("ask-lantern.wav", silence(1.0), pcm("ask"), silence(2.5))
 write("delegate-note.wav", silence(1.0), pcm("note"), silence(2.5))
+write("save-note.wav", silence(1.0), pcm("save"), silence(2.5))
 write("barge-in.wav", silence(1.0), pcm("q1"), silence(7.0), pcm("q2"), silence(2.5))
 PY
 ls -l ./*.wav

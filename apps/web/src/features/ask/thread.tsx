@@ -50,6 +50,29 @@ export function AskFailureNotice({
   );
 }
 
+/** What speech recognition heard, when the user corrected it before confirming. */
+export function heardText(message: Message): string | null {
+  const heard = message.metadata.original_text?.trim();
+  return heard && heard !== message.content.trim() ? heard : null;
+}
+
+function UserMessage({ message }: { message: Message }) {
+  const heard = heardText(message);
+  return (
+    <div className="flex flex-col gap-1">
+      <UserBubble text={message.content} />
+      {heard ? (
+        <p
+          data-testid="user-message-heard"
+          className="text-muted-foreground max-w-[85%] self-end text-right text-xs break-words"
+        >
+          Heard: <span className="italic">{heard}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function Thread({
   conversationId,
   stream,
@@ -132,7 +155,7 @@ export function Thread({
         ) : null}
         {history.map((message) =>
           message.role === "user" ? (
-            <UserBubble key={message.id} text={message.content} />
+            <UserMessage key={message.id} message={message} />
           ) : (
             <AssistantMessage
               key={message.id}

@@ -61,6 +61,8 @@ test("every nav item routes to a real page", async ({ page }) => {
 
 test("Ctrl+K opens the command palette and navigates", async ({ page }) => {
   await page.goto("/ask");
+  // The shortcut listener attaches on hydration; the enabled composer shows it has happened.
+  await expect(page.getByTestId("composer-input")).toBeEnabled({ timeout: 30_000 });
   await page.keyboard.press("Control+K");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();

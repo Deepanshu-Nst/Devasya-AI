@@ -1,0 +1,193 @@
+{
+ "run_id": "live-10q-20261231T061353Z-2d06918",
+ "created_at": "2026-12-31T06:13:53.563533+00:00",
+ "dataset_id": "devaysa-live-10q",
+ "dataset_version": "1.0.0",
+ "questions_status": "draft — pending user approval",
+ "content_sha256": "0a59cd4f18df6f492115b7586766ffcf56e5fc4c96a4f2d3f3b5428bc5b25d3d",
+ "database": "devasya_tmp_live10q",
+ "git_sha": "2d06918090e3a92a647e753e50f4ad9291bb91bd",
+ "git_dirty": true,
+ "llm": {
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "agent_model": "openai/gpt-oss-120b",
+  "base_url_host": "api.groq.com",
+  "max_retries": 0,
+  "temperature": 0.1,
+  "max_output_tokens": 800
+ },
+ "answer_mode": "hybrid",
+ "retries": {
+  "llm_max_retries": 0,
+  "agent_max_retries": 0
+ },
+ "router_check": {
+  "success": true,
+  "passed": 13,
+  "failed": 0,
+  "total": 13
+ },
+ "limitations": [
+  "Ten hand-written synthetic questions on one small fixture: a smoke-level quality check, not a benchmark.",
+  "Required-fact and forbidden-claim patterns are regular expressions; they suggest scores and flag candidates, the human reviewer decides.",
+  "Routing is verified by the web router unit test, not by this runner; the runner executes expected_route.",
+  "Graph RAG runs with the product default, but no graph extraction worker runs on the scratch database, so graph context is expected to be unused."
+ ],
+ "fixture": {
+  "user_label": "live-10q:80007ce6c64f4623942124bee2a74fb1",
+  "user_id": "fc801f7e-1625-5adc-9e31-3c80b4b25b43",
+  "workspace_id": "78d1959e-9c96-40cb-956c-1e6f04288e12",
+  "brief_page_id": "11e2cfa2-dad7-434b-be27-2433f13d4dd7",
+  "blocks": 13,
+  "embedder": "local",
+  "embedded": 13,
+  "document": {
+   "document_revision": 1,
+   "blocks": 13
+  }
+ },
+ "stopped": {
+  "at": "Q10",
+  "reason": "provider error",
+  "error": {
+   "request": 9,
+   "code": "llm_rate_limited",
+   "http_status": 429
+  }
+ },
+ "provider_usage": {
+  "requests": 9,
+  "prompt_tokens": 4100,
+  "completion_tokens": 2830,
+  "responses_with_usage": 8,
+  "latency_ms_p50": 784.1,
+  "latency_ms_max": 1717.4,
+  "errors": [
+   {
+    "request": 9,
+    "code": "llm_rate_limited",
+    "http_status": 429
+   }
+  ],
+  "aborted": true,
+  "abort_reason": {
+   "request": 9,
+   "code": "llm_rate_limited",
+   "http_status": 429
+  },
+  "request_interval_seconds": 0.0,
+  "paced_wait_seconds": 0.0,
+  "rate_limit_headers": [
+   {
+    "request": 1,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "99",
+     "x-ratelimit-reset-requests": "14m24s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "7417",
+     "x-ratelimit-reset-tokens": "4.372s"
+    }
+   },
+   {
+    "request": 2,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "98",
+     "x-ratelimit-reset-requests": "28m48s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "6875",
+     "x-ratelimit-reset-tokens": "8.437s"
+    }
+   },
+   {
+    "request": 3,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "97",
+     "x-ratelimit-reset-requests": "43m12s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "6557",
+     "x-ratelimit-reset-tokens": "10.822s"
+    }
+   },
+   {
+    "request": 4,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "96",
+     "x-ratelimit-reset-requests": "57m36s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "5851",
+     "x-ratelimit-reset-tokens": "16.117s"
+    }
+   },
+   {
+    "request": 5,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "95",
+     "x-ratelimit-reset-requests": "1h12m0s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "4323",
+     "x-ratelimit-reset-tokens": "27.577s"
+    }
+   },
+   {
+    "request": 6,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "94",
+     "x-ratelimit-reset-requests": "1h26m24s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "3892",
+     "x-ratelimit-reset-tokens": "30.81s"
+    }
+   },
+   {
+    "request": 7,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "93",
+     "x-ratelimit-reset-requests": "1h40m48s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "2997",
+     "x-ratelimit-reset-tokens": "37.522s"
+    }
+   },
+   {
+    "request": 8,
+    "http_status": 200,
+    "headers": {
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "92",
+     "x-ratelimit-reset-requests": "1h55m12s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "1847",
+     "x-ratelimit-reset-tokens": "46.147s"
+    }
+   },
+   {
+    "request": 9,
+    "http_status": 429,
+    "headers": {
+     "retry-after": "7",
+     "x-ratelimit-limit-requests": "100",
+     "x-ratelimit-remaining-requests": "92",
+     "x-ratelimit-reset-requests": "1h55m12s",
+     "x-ratelimit-limit-tokens": "8000",
+     "x-ratelimit-remaining-tokens": "2518",
+     "x-ratelimit-reset-tokens": "41.115s"
+    }
+   }
+  ]
+ }
+}

@@ -33,7 +33,12 @@ async def graph_ask(kenv: KnowledgeEnv, make_actor: Any, app: FastAPI) -> tuple[
     tenant = await kenv.tenant(make_actor("Alice"), GRAPH_PAGES)
     await build_graph(kenv, tenant)
     app.state.settings = kenv.settings.model_copy(
-        update={"ask_rate_limit_per_minute": 1000, "llm_model": "fake-model"}
+        update={
+            "ask_rate_limit_per_minute": 1000,
+            "llm_model": "fake-model",
+            # This contract checks the grounded prompt; hybrid has its own tests.
+            "ask_answer_mode": "grounded",
+        }
     )
     llm = FakeLLM()
     app.state.llm_provider = llm

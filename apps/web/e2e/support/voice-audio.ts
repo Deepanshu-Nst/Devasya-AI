@@ -25,6 +25,8 @@ export function fakeMicArgs(wav: string): string[] {
     // %noloop: the file plays once, then the device stays silent.
     `--use-file-for-fake-audio-capture=${fixturePath(wav)}%noloop`,
     "--autoplay-policy=no-user-gesture-required",
+    // Same opt-in flags as playwright.config.ts (empty by default).
+    ...(process.env.E2E_CHROMIUM_ARGS ?? "").split(/\s+/).filter(Boolean),
   ];
 }
 

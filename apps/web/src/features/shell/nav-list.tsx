@@ -15,6 +15,7 @@ import {
   SETTINGS_NAV_ITEM,
   type NavItem,
 } from "./nav-config";
+import { useOpenConversationListed } from "./recent-conversations";
 
 export interface NavListProps {
   collapsed?: boolean;
@@ -36,14 +37,17 @@ function NavEntry({
   collapsed,
   onNavigate,
   badge,
+  conversationListed = false,
 }: {
   item: NavItem;
   collapsed: boolean;
   onNavigate?: (() => void) | undefined;
   badge?: string | null;
+  /** The open conversation has a row under "Recent", which is then the selected entry. */
+  conversationListed?: boolean;
 }) {
   const pathname = usePathname();
-  const active = isNavItemActive(item, pathname);
+  const active = isNavItemActive(item, pathname, { conversationListed });
   const Icon = item.icon;
   const label = badge ? `${item.label}, ${badge} waiting` : item.label;
   const element = (
@@ -99,14 +103,26 @@ function NavEntry({
 
 export function NavList({ collapsed = false, onNavigate }: NavListProps) {
   const reviewBadge = useReviewBadge();
+  const pathname = usePathname();
+  // Also shown on the Review page itself, so the current place is always selected.
+  const onReview = isNavItemActive(REVIEW_NAV_ITEM, pathname);
+  // "Recent" is hidden in the collapsed sidebar, so Conversations stands in for the open one.
+  const listed = useOpenConversationListed(pathname);
+  const conversationListed = !collapsed && listed;
   return (
     <nav aria-label="Primary" className="flex flex-col">
       <ul className="flex flex-col gap-0.5">
         {PRIMARY_NAV_ITEMS.map((item) => (
-          <NavEntry key={item.id} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+          <NavEntry
+            key={item.id}
+            item={item}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+            conversationListed={conversationListed}
+          />
         ))}
-        {/* Review is a destination only while something waits for approval. */}
-        {reviewBadge ? (
+        {/* Review is a destination only while something waits for approval (or is open). */}
+        {reviewBadge || onReview ? (
           <NavEntry
             item={REVIEW_NAV_ITEM}
             collapsed={collapsed}

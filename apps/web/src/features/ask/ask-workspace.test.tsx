@@ -59,15 +59,28 @@ vi.mock("./use-chat-actions", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./use-chat-actions")>()),
   useChatActions: () => ({ ...actions, error: null, pending: false }),
 }));
+const voiceArgs = vi.hoisted(() => ({
+  current: null as null | {
+    onAction: import("./use-chat-voice").VoiceActionHandler;
+    lastAnswer: string | null;
+  },
+}));
 vi.mock("./use-chat-voice", () => ({
-  useChatVoice: () => ({
-    state: INITIAL_TALK_STATE,
-    open: false,
-    start: vi.fn(),
-    end: vi.fn(),
-    stopSpeaking: vi.fn(),
-    problem: null,
-  }),
+  useChatVoice: (args: NonNullable<typeof voiceArgs.current>) => {
+    voiceArgs.current = args;
+    return {
+      pending: null,
+      confirm: vi.fn(),
+      answerInstead: vi.fn(),
+      cancel: vi.fn(),
+      state: INITIAL_TALK_STATE,
+      open: false,
+      start: vi.fn(),
+      end: vi.fn(),
+      stopSpeaking: vi.fn(),
+      problem: null,
+    };
+  },
 }));
 vi.mock("./thread", () => ({ Thread: () => <div data-testid="thread" /> }));
 
@@ -167,6 +180,35 @@ describe("AskWorkspace landing", () => {
     await userEvent.type(screen.getByTestId("composer-input"), "note: buy tea{Enter}");
     expect(actions.saveText).toHaveBeenCalledWith("buy tea", "note: buy tea");
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("runs a confirmed spoken save or task and keeps what was heard if corrected", async () => {
+    renderChat();
+    const onAction = voiceArgs.current!.onAction;
+    await expect(
+      onAction(
+        { kind: "capture", content: "call Anna", useLastAnswer: false },
+        "save: call Anna",
+        "save: call Ana",
+      ),
+    ).resolves.toBe("saved");
+    expect(actions.saveText).toHaveBeenCalledWith("call Anna", "save: call Anna", "save: call Ana");
+    await expect(
+      onAction(
+        { kind: "task", request: "Create a page for X" },
+        "Create a page for X",
+        "Create a page for X",
+      ),
+    ).resolves.toBe("task_started");
+    expect(actions.startTask).toHaveBeenCalledWith(
+      "Create a page for X",
+      "Create a page for X",
+      undefined,
+    );
+    await expect(
+      onAction({ kind: "capture", content: "", useLastAnswer: true }, "save this", "save this"),
+    ).resolves.toBe("failed");
+    expect(actions.setError).toHaveBeenCalledWith("There's nothing to save yet.");
   });
 
   it("disables the mic with the reason when voice isn't set up", () => {

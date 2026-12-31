@@ -13,6 +13,12 @@ from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from devasya_api.core.config import Settings
 from devasya_api.voice import service
+from devasya_api.voice.access import (
+    VoiceAccessWatcher,
+    VoiceSessionRegistry,
+    asyncpg_dsn,
+    membership_check,
+)
 from devasya_api.voice.limits import SessionSlots
 from devasya_api.voice.session import VoiceRuntime
 from devasya_api.voice.tickets import TicketStore, TicketStoreUnavailableError
@@ -117,8 +123,19 @@ async def handle_voice_socket(websocket: WebSocket) -> None:
         changeset_port=service.changeset_port(app),
         on_closed=lambda: slots.release(claims.user_id, claims.session_id),
     )
+    registry = voice_registry(app)
+    registry.add(runtime)
     reason = "socket_closed"
     try:
+        # Closes the race between issuing the ticket and connecting: a member removed in
+        # between never gets a live session. Later removals arrive through the watcher.
+        if not await membership_check(app.state.session_factory)(
+            claims.workspace_id, claims.user_id
+        ):
+            registry.discard(runtime)
+            await _reject(websocket, CLOSE_POLICY, "access_revoked", "You no longer have access.")
+            await runtime.shutdown("access_revoked")
+            return
         await runtime.start()
         await _read_loop(websocket, runtime)
         if runtime.end_reason:
@@ -131,7 +148,26 @@ async def handle_voice_socket(websocket: WebSocket) -> None:
         logger.error("voice socket error", extra={"error_type": type(exc).__name__})  # noqa: TRY400
     finally:
         # Shielded: provider resources are released even when the server is shutting down.
+        registry.discard(runtime)
         await asyncio.shield(runtime.shutdown(reason, failed=reason == "error"))
+
+
+def voice_registry(app: Any) -> VoiceSessionRegistry:
+    """The process-wide registry; starts the access watcher on first use."""
+    registry: VoiceSessionRegistry | None = getattr(app.state, "voice_registry", None)
+    if registry is None:
+        registry = VoiceSessionRegistry()
+        app.state.voice_registry = registry
+    if getattr(app.state, "voice_access_watcher", None) is None:
+        settings: Settings = app.state.settings
+        watcher = VoiceAccessWatcher(
+            registry,
+            asyncpg_dsn(settings.database_url.get_secret_value()),
+            membership_check(app.state.session_factory),
+        )
+        watcher.start()
+        app.state.voice_access_watcher = watcher
+    return registry
 
 
 async def _load_session_meta(app: Any, session_id: Any, user_id: Any) -> dict[str, Any]:

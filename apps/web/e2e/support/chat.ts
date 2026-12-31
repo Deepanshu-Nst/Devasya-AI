@@ -51,6 +51,9 @@ export async function startTask(
 ): Promise<{ card: Locator; runId: string }> {
   const before = await taskCards(page).count();
   await sendMessage(page, text, "task");
+  // M10: destructive wording asks for confirmation before the task starts.
+  const confirm = page.getByTestId("composer-confirm");
+  if (await confirm.isVisible()) await confirm.getByTestId("composer-confirm-start").click();
   const card = taskCards(page).nth(before);
   await expect(card).toBeVisible({ timeout: 30_000 });
   const runId = (await card.getAttribute("data-run-id")) ?? "";

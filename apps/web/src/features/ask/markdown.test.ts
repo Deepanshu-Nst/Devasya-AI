@@ -80,4 +80,44 @@ describe("parseMarkdown", () => {
     expect(blocks[0]).toMatchObject({ type: "list", ordered: true });
     expect(blocks[1]).toMatchObject({ type: "quote" });
   });
+
+  // Shape taken from a live Groq answer (live-10q Q3): GFM table with <br> inside cells.
+  it("parses GFM tables, <br> in cells and horizontal rules", () => {
+    const blocks = parseMarkdown(
+      [
+        "| Step | What to Do | Why |",
+        "|------|:-----------|-----|",
+        "| **1. Agenda** | • Two bullets<br>• Share early | Everyone *prepares* [S1] |",
+        "| 2. Time-box | Use a timer | a \\| b |",
+        "",
+        "---",
+        "After",
+      ].join("\n"),
+    );
+    expect(blocks.map((b) => b.type)).toEqual(["table", "rule", "paragraph"]);
+    const table = blocks[0]!;
+    if (table.type !== "table") throw new Error("expected table");
+    expect(table.header).toHaveLength(3);
+    expect(table.rows).toHaveLength(2);
+    expect(table.rows[0]![0]).toEqual([
+      { type: "strong", children: [{ type: "text", text: "1. Agenda" }] },
+    ]);
+    expect(table.rows[0]![1]).toEqual([
+      { type: "text", text: "• Two bullets" },
+      { type: "break" },
+      { type: "text", text: "• Share early" },
+    ]);
+    expect(table.rows[0]![2]).toContainEqual({ type: "cite", refs: ["S1"] });
+    expect(table.rows[1]![2]).toEqual([{ type: "text", text: "a | b" }]);
+  });
+
+  it("keeps raw HTML other than a cell <br> literal, and needs a delimiter row for a table", () => {
+    expect(parseMarkdown("a | b\nnot a delimiter")[0]).toMatchObject({ type: "paragraph" });
+    const table = parseMarkdown("| x |\n|---|\n| <b>hi</b> |")[0]!;
+    if (table.type !== "table") throw new Error("expected table");
+    expect(table.rows[0]![0]).toEqual([{ type: "text", text: "<b>hi</b>" }]);
+    expect(parseMarkdown("text <br> stays")[0]).toMatchObject({
+      inline: [{ type: "text", text: "text <br> stays" }],
+    });
+  });
 });

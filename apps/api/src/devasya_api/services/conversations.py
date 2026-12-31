@@ -457,17 +457,23 @@ async def record_action(
     action: str,
     page_id: UUID | None,
     run_id: UUID | None,
+    original_text: str | None = None,
 ) -> tuple[UUID, MessageOut, MessageOut]:
     """Add a completed user message and an assistant "action" message to a conversation.
 
-    ``capture`` needs ``page_id`` (a live page of the workspace); ``task`` needs ``run_id``
+    ``capture`` needs ``page_id`` (a live page of the workspace) and edit access, like the
+    capture itself; ``task`` needs ``run_id``
     (a run of the workspace started by the caller). RLS applies to both lookups, so a page
     or run the caller cannot see is reported as not found. The assistant text is written
     here from stored titles; nothing the client sends becomes assistant content.
+    ``original_text`` (what speech recognition heard, when the user corrected it) is kept
+    in the user message's metadata only when it differs from ``text``.
     """
     await assert_can_ask(session, user_id, workspace_id, conversation_id)
     meta: dict[str, Any]
     if action == "capture":
+        # Only someone who can create pages can have saved one (captures need EDIT_PAGES).
+        await require_permission(session, user_id, workspace_id, Permission.EDIT_PAGES)
         if page_id is None:
             raise AppError(
                 "page_id is required for a capture.", code="validation_error", status_code=422
@@ -508,9 +514,15 @@ async def record_action(
     else:  # pragma: no cover - the request schema restricts the value
         raise AppError("Unknown action.", code="validation_error", status_code=422)
 
-    ids = await start_turn(
-        session, user_id, workspace_id, conversation_id, _clip(text, MAX_ACTION_TEXT_CHARS)
-    )
+    stored_text = _clip(text, MAX_ACTION_TEXT_CHARS)
+    ids = await start_turn(session, user_id, workspace_id, conversation_id, stored_text)
+    heard = _clip(original_text.strip(), MAX_ACTION_TEXT_CHARS) if original_text else ""
+    if heard and heard != stored_text.strip():
+        await session.execute(
+            update(Message)
+            .where(Message.id == ids.user_message_id)
+            .values(metadata_={"original_text": heard})
+        )
     assistant = await finish_assistant(
         session,
         user_id=user_id,

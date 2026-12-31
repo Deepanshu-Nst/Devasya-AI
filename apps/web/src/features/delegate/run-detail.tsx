@@ -8,16 +8,19 @@ import {
   CircleDashed,
   Loader2,
   XCircle,
+  ListX,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { Badge } from "@devasya/ui/components/badge";
 import { Button } from "@devasya/ui/components/button";
+import { EmptyState } from "@devasya/ui/components/empty-state";
 import { Spinner } from "@devasya/ui/components/spinner";
 
 import type { AgentRunDetail, PlanStep, ToolCall } from "@/lib/api/agents-schemas";
 import type { Citation } from "@/lib/api/ask-schemas";
+import { isApiError } from "@/lib/api/errors";
 
 import { MarkdownView } from "../ask/markdown-view";
 import { ExecutionTraceView, VerificationPanel } from "../workflows/execution-trace";
@@ -269,6 +272,22 @@ export function RunDetail({ runId }: { runId: string }) {
     );
   }
   if (query.isError) {
+    // Missing runs and other people's runs are indistinguishable by design (404).
+    if (isApiError(query.error, "not-found")) {
+      return (
+        <EmptyState
+          icon={ListX}
+          headingAs="h1"
+          title="Task not found"
+          description="This task does not exist, or you do not have access to it."
+          actions={
+            <Button asChild variant="outline">
+              <Link href="/conversations">Back to conversations</Link>
+            </Button>
+          }
+        />
+      );
+    }
     return (
       <div role="alert" className="flex flex-col items-start gap-2 text-sm">
         <p className="text-destructive">{delegateErrorMessage(query.error)}</p>

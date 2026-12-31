@@ -369,6 +369,94 @@ async def test_ping_mute_and_bad_messages() -> None:
     await rt.shutdown("test")
 
 
+# ------------------------------------------------------------------ client routing (chat)
+class RecordingTTS(FakeTTS):
+    def __init__(self) -> None:
+        super().__init__()
+        self.texts: list[str] = []
+
+    async def stream(self, text: str, voice: str | None = None) -> Any:  # type: ignore[override]
+        self.texts.append(text)
+        async for chunk in super().stream(text, voice):
+            yield chunk
+
+
+async def client_routed(transport: FakeTransport, tts: FakeTTS, script: list[str]) -> Any:
+    rt = make_runtime(transport, asr=FakeASR(script), tts=tts)
+    await rt.start()
+    await rt.on_text(json.dumps({"type": "config", "hands_free": True, "client_routing": True}))
+    return rt
+
+
+async def ack(rt: Any, uid: str, outcome: str) -> None:
+    await rt.on_text(json.dumps({"type": "turn.ack", "utterance_id": uid, "outcome": outcome}))
+
+
+async def test_client_routing_prompt_keeps_the_utterance_open_and_cancel_closes_it(
+    ask: AskScript,
+) -> None:
+    """M10: a spoken save waits for a confirm on screen; cancelling speaks a fixed line."""
+    transport, tts = FakeTransport(), RecordingTTS()
+    rt = await client_routed(transport, tts, ["save this as a page"])
+    await say(rt)
+    await wait_for(lambda: bool(transport.find("transcript.final")))
+    await asyncio.sleep(0.05)
+    assert "turn.started" not in transport.types()  # nothing runs from speech alone
+    uid = transport.find("transcript.final")[0]["utterance_id"]
+    await ack(rt, uid, "confirm_on_screen")
+    await wait_for(lambda: len(transport.find("turn.done")) == 1)
+    # The prompt is not an outcome: the same utterance can still be cancelled.
+    await ack(rt, uid, "cancelled")
+    await wait_for(lambda: len(transport.find("turn.done")) == 2)
+    assert [m["text"] for m in transport.find("answer.done")] == [
+        session_module.ACK_SENTENCES["confirm_on_screen"],
+        "Okay, I didn't do anything.",
+    ]
+    await ack(rt, uid, "saved")  # handled once
+    await asyncio.sleep(0.05)
+    assert transport.find("error")[-1]["code"] == "unknown_utterance"
+    assert ask.questions == []
+    await rt.shutdown("test")
+
+
+async def test_client_routing_ack_during_a_turn_is_spoken_after_it(ask: AskScript) -> None:
+    """Confirming on screen while the prompt is still spoken never drops the result."""
+    transport, tts = FakeTransport(), RecordingTTS()
+    rt = await client_routed(transport, tts, ["delete my notes about pricing"])
+    await say(rt)
+    await wait_for(lambda: bool(transport.find("transcript.final")))
+    uid = transport.find("transcript.final")[0]["utterance_id"]
+    await ack(rt, uid, "confirm_on_screen")
+    await ack(rt, uid, "task_started")  # the prompt turn is still running
+    await wait_for(lambda: len(transport.find("turn.done")) == 2)
+    assert transport.find("error") == []
+    assert tts.texts == [
+        session_module.ACK_SENTENCES["confirm_on_screen"],
+        session_module.ACK_SENTENCES["task_started"],
+    ]
+    await rt.shutdown("test")
+
+
+async def test_client_routing_never_uses_the_modification_hint(ask: AskScript) -> None:
+    """The chat decides; the server's looks_like_modification stays out of chat routing."""
+    transport, tts = FakeTransport(), RecordingTTS()
+    rt = await client_routed(transport, tts, ["rename the roadmap page to plan"])
+    await say(rt)
+    await wait_for(lambda: bool(transport.find("transcript.final")))
+    await asyncio.sleep(0.05)
+    assert "turn.started" not in transport.types()  # not auto-submitted, no hint spoken
+    uid = transport.find("transcript.final")[0]["utterance_id"]
+    await rt.on_text(
+        json.dumps(
+            {"type": "turn.submit", "utterance_id": uid, "text": "rename it?", "mode": "ask"}
+        )
+    )
+    await wait_for(lambda: "turn.done" in transport.types())
+    assert ask.questions == ["rename it?"]
+    assert "message box" not in transport.find("answer.done")[0]["text"]
+    await rt.shutdown("test")
+
+
 # ------------------------------------------------------------------ delegate + approvals
 def delegate_events(cs: list[Any]) -> list[RunEventView]:
     return [

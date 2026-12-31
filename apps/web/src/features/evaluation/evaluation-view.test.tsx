@@ -33,6 +33,20 @@ describe("report schemas", () => {
     expect(training.training?.train_examples).toBe(255);
   });
 
+  it("parses an answer-quality report, whose config is not a retrieval config", () => {
+    const report = reportSchema.parse({
+      run_id: "answers-mock-20261218T190545Z-6db8ded",
+      kind: "answers",
+      created_at: "2026-12-18T19:05:45Z",
+      title: "Answer quality (mock)",
+      dataset: "lumora-answers",
+      config: { ask_answer_mode: "hybrid", min_rerank_score: 0.5 },
+      summary: { queries: 12, citation_precision: 0.82 },
+    });
+    expect(report.config).toBeNull();
+    expect(report.summary.citation_precision).toBe(0.82);
+  });
+
   it("rejects a report that is not shaped like one", () => {
     expect(reportSchema.safeParse({ run_id: "x" }).success).toBe(false);
   });

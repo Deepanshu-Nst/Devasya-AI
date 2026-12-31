@@ -167,9 +167,12 @@ export async function* streamAsk(
   }
 }
 
-export type RecordActionInput =
-  | { conversationId: string | null; text: string; action: "capture"; pageId: string }
-  | { conversationId: string | null; text: string; action: "task"; runId: string };
+export type RecordActionInput = {
+  conversationId: string | null;
+  text: string;
+  /** What speech recognition heard, when the user corrected it before confirming. */
+  originalText?: string;
+} & ({ action: "capture"; pageId: string } | { action: "task"; runId: string });
 
 /**
  * V0/V1: records a capture or a started task in a conversation (a new one when
@@ -185,6 +188,9 @@ export function recordConversationAction(
     body: {
       ...(input.conversationId ? { conversation_id: input.conversationId } : {}),
       text: input.text,
+      ...(input.originalText && input.originalText !== input.text
+        ? { original_text: input.originalText }
+        : {}),
       action: input.action,
       ...(input.action === "capture" ? { page_id: input.pageId } : { run_id: input.runId }),
     },

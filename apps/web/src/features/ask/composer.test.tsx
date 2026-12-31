@@ -8,10 +8,13 @@ import { TooltipProvider } from "@devasya/ui/components/tooltip";
 import { INITIAL_TALK_STATE, type TalkState } from "../talk/state";
 import {
   Composer,
+  CONFIRM_TASK,
   HINTS,
+  VOICE_CONFIRM,
   VOICE_NOT_SET_UP,
   type ComposerProps,
   type ComposerVoice,
+  type VoiceConfirmationView,
 } from "./composer";
 
 function voice(patch: Partial<ComposerVoice> = {}): ComposerVoice {
@@ -166,6 +169,126 @@ describe("Composer", () => {
     expect(screen.getByTestId("composer-attach")).toHaveAccessibleName(
       "Attach a file: You have view-only access to this workspace.",
     );
+  });
+});
+
+describe("Composer: destructive tasks need a confirm", () => {
+  it("shows the exact text with Start task / Cancel and starts only on click", async () => {
+    const { onTask, input } = setup();
+    await userEvent.type(input, "Delete my notes about pricing{Enter}");
+    expect(onTask).not.toHaveBeenCalled();
+    const row = screen.getByTestId("composer-confirm");
+    expect(row).toHaveTextContent(CONFIRM_TASK);
+    expect(screen.getByTestId("composer-confirm-text")).toHaveTextContent(
+      "Delete my notes about pricing",
+    );
+    // Enter again is not a confirm.
+    await userEvent.keyboard("{Enter}");
+    expect(onTask).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId("composer-confirm-start"));
+    expect(onTask).toHaveBeenCalledWith(
+      "Delete my notes about pricing",
+      "Delete my notes about pricing",
+    );
+    expect(input).toHaveValue("");
+    expect(screen.queryByTestId("composer-confirm")).toBeNull();
+  });
+
+  it("Cancel keeps the text and starts nothing; editing the text hides the confirm", async () => {
+    const { onTask, input } = setup();
+    await userEvent.type(input, "Rename the Atlas page to Atlas launch");
+    await userEvent.click(screen.getByTestId("ask-send"));
+    await userEvent.click(screen.getByTestId("composer-confirm-cancel"));
+    expect(screen.queryByTestId("composer-confirm")).toBeNull();
+    expect(input).toHaveValue("Rename the Atlas page to Atlas launch");
+    expect(input).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByTestId("composer-confirm")).toBeInTheDocument();
+    await userEvent.type(input, "!");
+    expect(screen.queryByTestId("composer-confirm")).toBeNull();
+    expect(onTask).not.toHaveBeenCalled();
+  });
+
+  it("keeps saves and additive tasks one step", async () => {
+    const { onTask, onCapture, input } = setup();
+    await userEvent.type(input, "Create a page for the Q3 offsite{Enter}");
+    expect(onTask).toHaveBeenCalledTimes(1);
+    await userEvent.type(input, "Save: remove the old badge{Enter}");
+    expect(onCapture).toHaveBeenCalledWith("remove the old badge", "Save: remove the old badge");
+    expect(screen.queryByTestId("composer-confirm")).toBeNull();
+  });
+
+  it("keeps the text when the confirmed task fails", async () => {
+    const { input } = setup({ onTask: vi.fn(async () => false) });
+    await userEvent.type(input, "Delete my notes about pricing{Enter}");
+    await userEvent.click(screen.getByTestId("composer-confirm-start"));
+    expect(input).toHaveValue("Delete my notes about pricing");
+    expect(screen.getByTestId("composer-confirm")).toBeInTheDocument();
+  });
+});
+
+function confirmation(patch: Partial<VoiceConfirmationView> = {}): VoiceConfirmationView {
+  return {
+    utteranceId: "u1",
+    transcript: "save: call Ana on fried egg",
+    confirm: vi.fn(),
+    answerInstead: vi.fn(),
+    cancel: vi.fn(),
+    ...patch,
+  };
+}
+
+describe("Composer: spoken saves and tasks wait for a confirm", () => {
+  const live: TalkState = { ...INITIAL_TALK_STATE, status: "live", phase: "listening" };
+
+  it("shows what was heard, an editable field and the choices", async () => {
+    const c = confirmation();
+    setup({ voice: voice({ open: true, state: live, confirmation: c }) });
+    expect(screen.getByTestId("voice-confirm")).toHaveAttribute("data-route", "capture");
+    expect(screen.getByTestId("voice-confirm-question")).toHaveTextContent(VOICE_CONFIRM.capture);
+    expect(screen.getByTestId("voice-confirm-heard")).toHaveTextContent(
+      "Heard: save: call Ana on fried egg",
+    );
+    const field = screen.getByLabelText("Correct what Devasya heard");
+    expect(field).toHaveValue("save: call Ana on fried egg");
+    await userEvent.clear(field);
+    await userEvent.type(field, "save: call Anna on Friday");
+    await userEvent.click(screen.getByRole("button", { name: "Save as page" }));
+    expect(c.confirm).toHaveBeenCalledWith("save: call Anna on Friday");
+    expect(c.answerInstead).not.toHaveBeenCalled();
+  });
+
+  it("relabels the confirm button from the corrected text", async () => {
+    const c = confirmation({ transcript: "save this as a page" });
+    setup({ voice: voice({ open: true, state: live, confirmation: c }) });
+    const field = screen.getByTestId("voice-confirm-input");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Delete my notes about pricing");
+    expect(screen.getByTestId("voice-confirm-run")).toHaveTextContent("Start task");
+    await userEvent.clear(field);
+    await userEvent.type(field, "what is RL");
+    expect(screen.queryByTestId("voice-confirm-run")).toBeNull();
+    expect(screen.getByTestId("voice-confirm-question")).toHaveTextContent(VOICE_CONFIRM.ask);
+    await userEvent.keyboard("{Enter}");
+    expect(c.answerInstead).toHaveBeenCalledWith("what is RL");
+    expect(c.confirm).not.toHaveBeenCalled();
+  });
+
+  it("'Just answer it' and 'Cancel'", async () => {
+    const c = confirmation();
+    setup({ voice: voice({ open: true, state: live, confirmation: c }) });
+    await userEvent.click(screen.getByTestId("voice-confirm-answer"));
+    expect(c.answerInstead).toHaveBeenCalledWith("save: call Ana on fried egg");
+    await userEvent.click(screen.getByTestId("voice-confirm-cancel"));
+    expect(c.cancel).toHaveBeenCalled();
+  });
+
+  it("does not run while a save is already in progress", async () => {
+    const c = confirmation();
+    setup({ busy: true, voice: voice({ open: true, state: live, confirmation: c }) });
+    expect(screen.getByTestId("voice-confirm-run")).toBeDisabled();
+    await userEvent.type(screen.getByTestId("voice-confirm-input"), "{Enter}");
+    expect(c.confirm).not.toHaveBeenCalled();
   });
 });
 

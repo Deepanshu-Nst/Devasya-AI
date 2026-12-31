@@ -104,6 +104,9 @@ reranker-evaluate: ## Cross-Encoder ablation incl. the fine-tuned artifact if pr
 	./scripts/ai-eval.sh reranker $(if $(FINETUNED),--finetuned ../../$(FINETUNED))
 rag-evaluate: ## Answer/citation metrics through the real Ask pipeline (LLM_* env, or MOCK=1)
 	./scripts/rag-eval.sh
+.PHONY: live-10q-evaluate
+live-10q-evaluate: ## Ten-question live AI eval: dry run + seed check by default; LIVE=1 DEVASYA_LIVE_EVAL_APPROVAL=<hash prefix> spends quota
+	./scripts/live-10q-eval.sh
 ai-evaluation: ## Embedding + retrieval + reranker evaluations on one seeded scratch DB
 	./scripts/ai-eval.sh all $(if $(FINETUNED),--finetuned ../../$(FINETUNED))
 benchmark: ## Indexing/query benchmark at 100 / 1,000 / 10,000 synthetic blocks (scratch DB)

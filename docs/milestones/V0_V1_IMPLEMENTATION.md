@@ -160,3 +160,19 @@ Nothing is committed. No migrations. No new services.
 - `staleTime` is 5 seconds for the page tree, recent pages, pending changes and conversations.
   Search results are never cached.
 - The collaborative editor content is live through Yjs and needs no refresh.
+
+## Phase 5: validation and gap closure (uncommitted, on top of `2d06918`)
+
+- Voice routing: final transcripts go through `routeMessage` (`use-chat-voice.ts`
+  `onTranscript`, wired in `ask-workspace.tsx`). The session starts with
+  `clientRouting: true`, which sends `client_routing: true` in the config. The server then
+  never auto-submits. The client sends `turn.submit` (answer) or `turn.ack` with
+  `saved | task_started | failed`, and the server speaks the fixed sentence from
+  `ACK_SENTENCES` (`voice/session.py`).
+- Review badge sync: `useRefreshChangesetsOn(run.status)` in `TaskCard` invalidates the
+  changeset queries when a run's status changes.
+- Task card result: shows `run.result.answer`, not `run.summary`, which contains step counts
+  and ids.
+- Test harness: `E2E_CHROMIUM_ARGS` (opt-in extra Chromium flags); new fixture
+  `save-note.wav`.
+- Results and evidence: `V0_V1_FINAL_REPORT.md`.
